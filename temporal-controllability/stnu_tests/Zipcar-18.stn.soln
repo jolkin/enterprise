@@ -1,0 +1,20 @@
+NIL
+
+((#<SIMPLE-TEMPORAL-CONSTRAINT
+    #<Printer Error, obj=#x10000000af9: No methods applicable for generic function
+#<STANDARD-GENERIC-FUNCTION NAME> with args (NIL) of classes (NULL)>>
+  :LB)
+ (#<SIMPLE-CONTINGENT-TEMPORAL-CONSTRAINT
+    from: #<TEMPORAL-EVENT
+            ID-bb29ad2b-3bb8-4e01-983c-4845d4d3e55e>, to: #<TEMPORAL-EVENT
+                                                            ID-20c74969-ebe2-4b8a-8ff4-693a689151fa>, network: G6481>
+  :UB)
+ (#<SIMPLE-TEMPORAL-CONSTRAINT
+    #<Printer Error, obj=#x10000000af9: No methods applicable for generic function
+#<STANDARD-GENERIC-FUNCTION NAME> with args (NIL) of classes (NULL)>>
+  :UB)
+ (#<SIMPLE-CONTINGENT-TEMPORAL-CONSTRAINT
+    from: #<TEMPORAL-EVENT
+            ID-bb29ad2b-3bb8-4e01-983c-4845d4d3e55e>, to: #<TEMPORAL-EVENT
+                                                            ID-20c74969-ebe2-4b8a-8ff4-693a689151fa>, network: G6481>
+  :LB))

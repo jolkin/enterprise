@@ -1,0 +1,15 @@
+#+TITLE: mtk-common
+
+/The collection of systems used in (almost) every MERS executive and solver/
+
+Exposes the following systems:
+
+- ~temporal-networks~: Modeling temporal constraints between events
+- ~temporal-controllability~: Determining whether a set of constraints are consistent
+- ~odo~: A malleable interface for modeling problems
+- ~itc-v2~: Iteratively checking consistency of temporal constraints
+- ~OpSAT~: Operational Satisfiability - an SMT-like solver for constraint satisfaction problems (CSPs)
+- ~mtk-executive~: A set of wrapper functions that make it easy for executives to implement the Executive API over HTTP
+
+** Installation and Usage
+** Development

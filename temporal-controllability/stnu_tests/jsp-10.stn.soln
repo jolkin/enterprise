@@ -1,0 +1,47 @@
+NIL
+
+((#<SIMPLE-TEMPORAL-CONSTRAINT
+    #<Printer Error, obj=#x10000000af9: No methods applicable for generic function
+#<STANDARD-GENERIC-FUNCTION NAME> with args (NIL) of classes (NULL)>>
+  :LB)
+ (#<SIMPLE-CONTINGENT-TEMPORAL-CONSTRAINT
+    from: #<TEMPORAL-EVENT
+            ID-0bb93374-5e8a-4552-ab64-800c85b8bf0b>, to: #<TEMPORAL-EVENT
+                                                            ID-a7207fe6-4f99-4f79-ac3e-d3a80ac3ab93>, network: G7953>
+  :UB)
+ (#<SIMPLE-TEMPORAL-CONSTRAINT
+    #<Printer Error, obj=#x10000000af9: No methods applicable for generic function
+#<STANDARD-GENERIC-FUNCTION NAME> with args (NIL) of classes (NULL)>>
+  :LB)
+ (#<SIMPLE-CONTINGENT-TEMPORAL-CONSTRAINT
+    from: #<TEMPORAL-EVENT
+            ID-d27ef8a5-a02a-4160-a2a3-a148ff1f0438>, to: #<TEMPORAL-EVENT
+                                                            ID-bc0a7445-2292-472b-8b1e-da1af0d26215>, network: G7953>
+  :UB)
+ (#<SIMPLE-TEMPORAL-CONSTRAINT
+    #<Printer Error, obj=#x10000000af9: No methods applicable for generic function
+#<STANDARD-GENERIC-FUNCTION NAME> with args (NIL) of classes (NULL)>>
+  :LB)
+ (#<SIMPLE-CONTINGENT-TEMPORAL-CONSTRAINT
+    from: #<TEMPORAL-EVENT
+            ID-feed123d-f919-4240-8fb7-9dade467bf4b>, to: #<TEMPORAL-EVENT
+                                                            ID-f824fe42-2de7-4847-8c84-bd88d7ae5da6>, network: G7953>
+  :UB)
+ (#<SIMPLE-TEMPORAL-CONSTRAINT
+    #<Printer Error, obj=#x10000000af9: No methods applicable for generic function
+#<STANDARD-GENERIC-FUNCTION NAME> with args (NIL) of classes (NULL)>>
+  :UB)
+ (#<SIMPLE-CONTINGENT-TEMPORAL-CONSTRAINT
+    from: #<TEMPORAL-EVENT
+            ID-feed123d-f919-4240-8fb7-9dade467bf4b>, to: #<TEMPORAL-EVENT
+                                                            ID-f824fe42-2de7-4847-8c84-bd88d7ae5da6>, network: G7953>
+  :LB)
+ (#<SIMPLE-TEMPORAL-CONSTRAINT
+    #<Printer Error, obj=#x10000000af9: No methods applicable for generic function
+#<STANDARD-GENERIC-FUNCTION NAME> with args (NIL) of classes (NULL)>>
+  :UB)
+ (#<SIMPLE-CONTINGENT-TEMPORAL-CONSTRAINT
+    from: #<TEMPORAL-EVENT
+            ID-9249c2cb-b0e7-4d23-a4b0-4945cb27a890>, to: #<TEMPORAL-EVENT
+                                                            ID-6060d560-ad5b-4618-9f8a-ce5bf57cae6d>, network: G7953>
+  :LB))
