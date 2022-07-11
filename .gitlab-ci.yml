@@ -2,9 +2,9 @@ include:
   project: 'clci/gitlab-ci'
   ref: v2-stable
   file:
+    - definitions.gitlab-ci.yml
     - guarded-linux-test-pipeline.gitlab-ci.yml
     - guarded-release-pipeline.gitlab-ci.yml
-    - guarded-clpm-dep-update-pipeline.gitlab-ci.yml
 
 variables:
   CLCI_INSTALL_QUICKLISP_CLIENT: "yes"
