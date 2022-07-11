@@ -17,14 +17,14 @@
 
 (asdf:defsystem #:temporal-networks
   :name "Temporal Networks"
-  :version (:read-file-form "version.lisp-expr")
+  :version (:read-file-form "temporal-networks/version.lisp-expr")
   :description "This package contains the definitions of data
 structures used to specify temporal networks, including simple
 temporal networks, and methods used to manipulate and read/write the
 networks."
   :author "Eric Timmons"
   :maintainer "MIT MERS Group"
-  :pathname "src"
+  :pathname "temporal-networks/src"
   :serial t
   :components ((:file "package")
                (:file "infinity")
@@ -50,11 +50,11 @@ networks."
 
 (asdf:defsystem #:temporal-networks/serialization
   :name "Temporal Networks Serialization"
-  :version (:read-file-form "version.lisp-expr")
+  :version (:read-file-form "temporal-networks/version.lisp-expr")
   :description "Serialization for temporal networks."
   :author "Eric Timmons"
   :maintainer "MIT MERS Group"
-  :pathname "src"
+  :pathname "temporal-networks/src"
   :serial t
   :components ((:module "serialization"
                         :serial t
@@ -68,12 +68,12 @@ networks."
 
 (asdf:defsystem #:temporal-networks/constraint-system
   :name "Temporal Networks Constraint System Wrapper"
-  :version (:read-file-form "version.lisp-expr")
+  :version (:read-file-form "temporal-networks/version.lisp-expr")
   :description "Makes temporal networks behave like a constraint system usable
 by OpSAT."
   :author "Eric Timmons"
   :maintainer "MIT MERS Group"
-  :pathname "src/constraint-system"
+  :pathname "temporal-networks/src/constraint-system"
   :serial t
   :components ((:file "package")
                (:file "constraint-system")

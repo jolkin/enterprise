@@ -12,12 +12,12 @@
 
 (defsystem #:temporal-controllability
   :name "Temporal Controllability"
-  :version (:read-file-form "version.lisp-expr")
+  :version (:read-file-form "temporal-controllability/version.lisp-expr")
   :description "Contains algorithms for checking temporal controllability."
   :maintainer "MIT MERS Group"
   :components
   ((:file "package")
-   (:module "src"
+   (:module "temporal-controllability/osrc"
             :serial t
             :components
             ((:file "infinity")
@@ -42,10 +42,10 @@
   :perform (test-op (op c) (symbol-call :fiveam :run! :temporal-controllability)))
 
 (defsystem #:temporal-controllability/test
-  :version (:read-file-form "version.lisp-expr")
+  :version (:read-file-form "temporal-controllability/version.lisp-expr")
   :serial nil
   :components
-  ((:module "tests"
+  ((:module "temporal-controllability/tests"
             :serial t
             :components
             ((:file "package")

@@ -21,7 +21,7 @@
   :description "Tests for temporal networks package."
   :author "Eric Timmons"
   :maintainer "MIT MERS Group"
-  :pathname "tests"
+  :pathname "temporal-networks/tests"
   :serial t
   :components ((:file "package")
                (:file "test-suite")

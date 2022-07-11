@@ -6,17 +6,8 @@ include:
     - guarded-release-pipeline.gitlab-ci.yml
     - guarded-clpm-dep-update-pipeline.gitlab-ci.yml
 
-# This section is not strictly required, but prevents Gitlab CI from launching
-# multiple redundent pipelines when a Merge Request is opened.
-workflow:
-  rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-    - if: '$CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS'
-      when: never
-    - if: '$CI_COMMIT_BRANCH'
-    - if: '$CI_COMMIT_TAG'
-
 variables:
+  CLCI_INSTALL_QUICKLISP_CLIENT: "yes"
   CLCI_TEST_ABCL: "no"
   CLCI_TEST_CCL: "no"
   CLCI_TEST_CLASP: "no"
@@ -25,7 +16,7 @@ variables:
   CLCI_TEST_ECL: "no"
 
 # This section is not strictly required, but prevents Gitlab CI from launching
-# multiple redundent pipelines when a Merge Request is opened.
+# multiple redundant pipelines when a Merge Request is opened.
 workflow:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
