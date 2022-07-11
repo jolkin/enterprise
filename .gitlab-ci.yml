@@ -1,23 +1,16 @@
 include:
   project: 'clci/gitlab-ci'
-  ref: v2-stable
+  ref: release/v2-dev
   file:
     - definitions.gitlab-ci.yml
-    - guarded-linux-test-pipeline.gitlab-ci.yml
-    - guarded-release-pipeline.gitlab-ci.yml
+    - test-pipeline.gitlab-ci.yml
+    - release-pipeline.gitlab-ci.yml
 
 variables:
   CLCI_INSTALL_QUICKLISP_CLIENT: "yes"
-  CLCI_QL_CLIENT_VERSION: "latest"
-  CLCI_TEST_ABCL: "no"
-  CLCI_TEST_CCL: "no"
-  CLCI_TEST_CLASP: "no"
-  CLCI_TEST_CLISP: "no"
-  CLCI_TEST_CMUCL: "no"
-  CLCI_TEST_ECL: "no"
 
 # This section is not strictly required, but prevents Gitlab CI from launching
-# multiple redundant pipelines when a Merge Request is opened.
+# multiple redundent pipelines when a Merge Request is opened.
 workflow:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
@@ -25,4 +18,3 @@ workflow:
       when: never
     - if: '$CI_COMMIT_BRANCH'
     - if: '$CI_COMMIT_TAG'
-
