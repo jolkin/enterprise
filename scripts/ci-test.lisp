@@ -6,6 +6,7 @@
 (asdf:test-system :itc-v2)
 (asdf:test-system :odo)
 (asdf:test-system :rmpl)
-(asdf:test-system :simple-dot)
+;; not passing due to missing `dot' in the CLCI image
+;; (asdf:test-system :simple-dot)
 (asdf:test-system :temporal-networks)
 (asdf:test-system :temporal-controllability)
