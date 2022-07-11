@@ -1,0 +1,1886 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://autonomyforeveryone.org/schemas/json/v0.3.0/state-plan.json",
+  "title": "State Plan",
+  "description": "Describes the evolution of a state space over time.",
+  "type": "object",
+  "properties": {
+    "$id": {
+      "$ref": "#/definitions/id"
+    },
+    "$type": {
+      "const": "statePlan"
+    },
+    "$features": {
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/statePlanFeature"
+      }
+    },
+    "$annotations": {
+      "$ref": "#/definitions/annotations"
+    },
+    "startEvent": {
+      "$ref": "#/definitions/id"
+    },
+    "stateSpace": {
+      "$ref": "#/definitions/stateSpace"
+    },
+    "observations": {
+      "description": "A list of all observations performed in the state plan.",
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/observation"
+      }
+    },
+    "constraints": {
+      "description": "All constraints on the state plan.",
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/constraint"
+      }
+    },
+    "episodes": {
+      "description": "All episodes in the state plan.",
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/episode"
+      }
+    },
+    "objective": {
+      "$ref": "#/definitions/statePlanObjective"
+    },
+    "$version": {
+      "const": "0.3-0"
+    }
+  },
+  "required": [
+    "$features",
+    "startEvent",
+    "stateSpace",
+    "constraints",
+    "episodes"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "$features": {
+            "contains": {
+              "const": "chanceConstraints"
+            }
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "chanceConstraints": {
+            "type": "array",
+            "items": {
+              "$ref": "#/definitions/chanceConstraint"
+            }
+          }
+        },
+        "required": [
+          "chanceConstraints"
+        ]
+      }
+    }
+  ],
+  "definitions": {
+    "annotations": {
+      "title": "Annotations",
+      "description": "Describes arbitrary key/value pairs that can be attached to objects.",
+      "type": "object"
+    },
+    "chanceConstraint": {
+      "title": "Chance Constraint",
+      "description": "A chance constraint describes a set of constraints that can be violated with a specified probability.",
+      "type": "object",
+      "properties": {
+        "$id": {
+          "$ref": "#/definitions/id"
+        },
+        "$type": {
+          "const": "chanceConstraint"
+        },
+        "$annotations": {
+          "$ref": "#/definitions/annotations"
+        },
+        "constraints": {
+          "description": "References to constraints contained in the chance constraint.",
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/id"
+          }
+        },
+        "failureProbability": {
+          "description": "The maximum allowed probability of violating the constraints.",
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "exclusiveMaximum": 1
+        }
+      },
+      "required": [
+        "$id",
+        "constraints",
+        "failureProbability"
+      ]
+    },
+    "id": {
+      "title": "ID",
+      "description": "Many objects require an ID. An ID can be either a string or integer.",
+      "oneOf": [
+        {
+          "type": "string"
+        },
+        {
+          "type": "integer"
+        }
+      ]
+    },
+    "constraint": {
+      "title": "Constraint",
+      "description": "A constraint over variables.",
+      "type": "object",
+      "properties": {
+        "$id": {
+          "$ref": "#/definitions/id"
+        },
+        "$type": {
+          "const": "constraint"
+        },
+        "$annotations": {
+          "$ref": "#/definitions/annotations"
+        },
+        "expression": {
+          "$ref": "#/definitions/expression"
+        }
+      },
+      "required": [
+        "expression"
+      ]
+    },
+    "expression": {
+      "title": "Expression",
+      "description": "Represents an expression.",
+      "oneOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "string"
+        },
+        {
+          "$ref": "#/definitions/expressions/application"
+        },
+        {
+          "$ref": "#/definitions/stateSpaceRef"
+        }
+      ]
+    },
+    "expressions": {
+      "application": {
+        "title": "Application Expression",
+        "description": "Represents the application of a function.",
+        "allOf": [
+          {
+            "if": {
+              "properties": {
+                "$type": {
+                  "const": "activepApplication"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/expressions/applications/activep"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "$type": {
+                  "const": "allDiffExceptApplication"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/expressions/applications/allDiffExcept"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "$type": {
+                  "const": "allDiffApplication"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/expressions/applications/allDiff"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "$type": {
+                  "const": "andApplication"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/expressions/applications/and"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "$type": {
+                  "const": "circuitApplication"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/expressions/applications/circuit"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "$type": {
+                  "const": "cumulativeApplication"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/expressions/applications/cumulative"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "$type": {
+                  "const": "elementApplication"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/expressions/applications/element"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "$type": {
+                  "const": "equalApplication"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/expressions/applications/equal"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "$type": {
+                  "const": "<->Application"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/expressions/applications/equivalence"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "$type": {
+                  "const": "geApplication"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/expressions/applications/ge"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "$type": {
+                  "const": "gtApplication"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/expressions/applications/gt"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "$type": {
+                  "const": "->Application"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/expressions/applications/implication"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "$type": {
+                  "const": "leApplication"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/expressions/applications/le"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "$type": {
+                  "const": "linear=Application"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/expressions/applications/linearEq"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "$type": {
+                  "const": "linear>=Application"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/expressions/applications/linearGe"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "$type": {
+                  "const": "linear>Application"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/expressions/applications/linearGt"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "$type": {
+                  "const": "linear<=Application"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/expressions/applications/linearLe"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "$type": {
+                  "const": "linear<Application"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/expressions/applications/linearLt"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "$type": {
+                  "const": "ltApplication"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/expressions/applications/lt"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "$type": {
+                  "const": "normalCdfApplication"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/expressions/applications/normalCdf"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "$type": {
+                  "const": "notApplication"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/expressions/applications/not"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "$type": {
+                  "const": "orApplication"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/expressions/applications/or"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "$type": {
+                  "const": "stateVarApplication"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/expressions/applications/stateVariable"
+            }
+          },
+          {
+            "if": {
+              "properties": {
+                "$type": {
+                  "const": "subcircuitApplication"
+                }
+              }
+            },
+            "then": {
+              "$ref": "#/definitions/expressions/applications/subcircuit"
+            }
+          }
+        ]
+      },
+      "applications": {
+        "activep": {
+          "title": "activep Application",
+          "description": "Describes a activep application expression.",
+          "type": "object",
+          "properties": {
+            "$type": {
+              "const": "activepApplication"
+            },
+            "x": {
+              "$ref": "#/definitions/expression"
+            }
+          },
+          "required": [
+            "x"
+          ]
+        },
+        "allDiffExcept": {
+          "title": "allDiffExcept Application",
+          "description": "Describes a allDiffExcept application expression.",
+          "type": "object",
+          "properties": {
+            "$type": {
+              "const": "allDiffExceptApplication"
+            },
+            "except": {
+              "$ref": "#/definitions/expression"
+            },
+            "values": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/expression"
+              }
+            }
+          },
+          "required": [
+            "values",
+            "except"
+          ]
+        },
+        "allDiff": {
+          "title": "allDiff Application",
+          "description": "Describes a allDiff application expression.",
+          "type": "object",
+          "properties": {
+            "$type": {
+              "const": "allDiffApplication"
+            },
+            "values": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/expression"
+              }
+            }
+          },
+          "required": [
+            "values"
+          ]
+        },
+        "and": {
+          "title": "and Application",
+          "description": "Describes a and application expression.",
+          "type": "object",
+          "properties": {
+            "$type": {
+              "const": "andApplication"
+            },
+            "values": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/expression"
+              }
+            }
+          },
+          "required": [
+            "values"
+          ]
+        },
+        "circuit": {
+          "title": "circuit Application",
+          "description": "Describes a circuit application expression.",
+          "type": "object",
+          "properties": {
+            "$type": {
+              "const": "circuitApplication"
+            },
+            "values": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/expression"
+              }
+            },
+            "isOneIndexed": {
+              "description": "Assumed false if omitted.",
+              "type": "boolean",
+              "default": false
+            },
+            "indices": {
+              "description": "An array the same length as values that names each element in values.",
+              "type": "array"
+            }
+          },
+          "required": [
+            "values"
+          ]
+        },
+        "cumulative": {
+          "title": "cumulative Application",
+          "description": "Describes a cumulative application expression.",
+          "type": "object",
+          "properties": {
+            "$type": {
+              "const": "cumulativeApplication"
+            },
+            "starts": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/expression"
+              }
+            },
+            "durations": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/expression"
+              }
+            },
+            "resources": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/expression"
+              }
+            },
+            "capacity": {
+              "$ref": "#/definitions/expression"
+            }
+          },
+          "required": [
+            "starts",
+            "durations",
+            "resources",
+            "capacity"
+          ]
+        },
+        "element": {
+          "title": "element Application",
+          "description": "Describes a element application expression.",
+          "type": "object",
+          "properties": {
+            "$type": {
+              "const": "elementApplication"
+            },
+            "elements": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/expression"
+              }
+            },
+            "index": {
+              "$ref": "#/definitions/expression"
+            },
+            "value": {
+              "$ref": "#/definitions/expression"
+            },
+            "isOneIndexed": {
+              "description": "Assumed false if omitted.",
+              "type": "boolean",
+              "default": false
+            },
+            "indices": {
+              "description": "An array the same length as values that names each element in values.",
+              "type": "array"
+            }
+          },
+          "required": [
+            "elements",
+            "index",
+            "value"
+          ]
+        },
+        "equal": {
+          "title": "equal Application",
+          "description": "Describes a equal application expression.",
+          "type": "object",
+          "properties": {
+            "$type": {
+              "const": "equalApplication"
+            },
+            "left": {
+              "$ref": "#/definitions/expression"
+            },
+            "right": {
+              "$ref": "#/definitions/expression"
+            }
+          },
+          "required": [
+            "left",
+            "right"
+          ]
+        },
+        "equivalence": {
+          "title": "<-> Application",
+          "description": "Describes a <-> application expression.",
+          "type": "object",
+          "properties": {
+            "$type": {
+              "const": "<->Application"
+            },
+            "left": {
+              "$ref": "#/definitions/expression"
+            },
+            "right": {
+              "$ref": "#/definitions/expression"
+            }
+          },
+          "required": [
+            "left",
+            "right"
+          ]
+        },
+        "ge": {
+          "title": "ge Application",
+          "description": "Describes a ge application expression.",
+          "type": "object",
+          "properties": {
+            "$type": {
+              "const": "geApplication"
+            },
+            "numbers": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/expression"
+              }
+            }
+          },
+          "required": [
+            "numbers"
+          ]
+        },
+        "gt": {
+          "title": "gt Application",
+          "description": "Describes a gt application expression.",
+          "type": "object",
+          "properties": {
+            "$type": {
+              "const": "gtApplication"
+            },
+            "numbers": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/expression"
+              }
+            }
+          },
+          "required": [
+            "numbers"
+          ]
+        },
+        "implication": {
+          "title": "-> Application",
+          "description": "Describes a -> application expression.",
+          "type": "object",
+          "properties": {
+            "$type": {
+              "const": "->Application"
+            },
+            "left": {
+              "$ref": "#/definitions/expression"
+            },
+            "right": {
+              "$ref": "#/definitions/expression"
+            }
+          },
+          "required": [
+            "left",
+            "right"
+          ]
+        },
+        "le": {
+          "title": "le Application",
+          "description": "Describes a le application expression.",
+          "type": "object",
+          "properties": {
+            "$type": {
+              "const": "leApplication"
+            },
+            "numbers": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/expression"
+              }
+            }
+          },
+          "required": [
+            "numbers"
+          ]
+        },
+        "linearEq": {
+          "title": "linear= Application",
+          "description": "Describes a linear= application expression.",
+          "type": "object",
+          "properties": {
+            "$type": {
+              "const": "linear=Application"
+            },
+            "c": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/expression"
+              }
+            },
+            "x": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/expression"
+              }
+            },
+            "b": {
+              "$ref": "#/definitions/expression"
+            }
+          },
+          "required": [
+            "c",
+            "x",
+            "b"
+          ]
+        },
+        "linearGe": {
+          "title": "linear>= Application",
+          "description": "Describes a linear>= application expression.",
+          "type": "object",
+          "properties": {
+            "$type": {
+              "const": "linear>=Application"
+            },
+            "c": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/expression"
+              }
+            },
+            "x": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/expression"
+              }
+            },
+            "b": {
+              "$ref": "#/definitions/expression"
+            }
+          },
+          "required": [
+            "c",
+            "x",
+            "b"
+          ]
+        },
+        "linearGt": {
+          "title": "linear> Application",
+          "description": "Describes a linear> application expression.",
+          "type": "object",
+          "properties": {
+            "$type": {
+              "const": "linear>Application"
+            },
+            "c": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/expression"
+              }
+            },
+            "x": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/expression"
+              }
+            },
+            "b": {
+              "$ref": "#/definitions/expression"
+            }
+          },
+          "required": [
+            "c",
+            "x",
+            "b"
+          ]
+        },
+        "linearLe": {
+          "title": "linear<= Application",
+          "description": "Describes a linear<= application expression.",
+          "type": "object",
+          "properties": {
+            "$type": {
+              "const": "linear<=Application"
+            },
+            "c": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/expression"
+              }
+            },
+            "x": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/expression"
+              }
+            },
+            "b": {
+              "$ref": "#/definitions/expression"
+            }
+          },
+          "required": [
+            "c",
+            "x",
+            "b"
+          ]
+        },
+        "linearLt": {
+          "title": "linear< Application",
+          "description": "Describes a linear< application expression.",
+          "type": "object",
+          "properties": {
+            "$type": {
+              "const": "linear<Application"
+            },
+            "c": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/expression"
+              }
+            },
+            "x": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/expression"
+              }
+            },
+            "b": {
+              "$ref": "#/definitions/expression"
+            }
+          },
+          "required": [
+            "c",
+            "x",
+            "b"
+          ]
+        },
+        "lt": {
+          "title": "lt Application",
+          "description": "Describes a lt application expression.",
+          "type": "object",
+          "properties": {
+            "$type": {
+              "const": "ltApplication"
+            },
+            "numbers": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/expression"
+              }
+            }
+          },
+          "required": [
+            "numbers"
+          ]
+        },
+        "normalCdf": {
+          "title": "normalCdf Application",
+          "description": "Describes a normalCdf application expression.",
+          "type": "object",
+          "properties": {
+            "$type": {
+              "const": "normalCdfApplication"
+            },
+            "mu": {
+              "$ref": "#/definitions/expression"
+            },
+            "sigma": {
+              "$ref": "#/definitions/expression"
+            },
+            "x": {
+              "$ref": "#/definitions/expression"
+            },
+            "b": {
+              "$ref": "#/definitions/expression"
+            },
+            "tolerance": {
+              "allOf": [
+                {
+                  "$ref": "#/definitions/expression"
+                },
+                {
+                  "default": 0.000001
+                }
+              ]
+            }
+          },
+          "required": [
+            "mu",
+            "sigma",
+            "x",
+            "b"
+          ]
+        },
+        "not": {
+          "title": "not Application",
+          "description": "Describes a not application expression.",
+          "type": "object",
+          "properties": {
+            "$type": {
+              "const": "notApplication"
+            },
+            "x": {
+              "$ref": "#/definitions/expression"
+            }
+          },
+          "required": [
+            "x"
+          ]
+        },
+        "or": {
+          "title": "or Application",
+          "description": "Describes a or application expression.",
+          "type": "object",
+          "properties": {
+            "$type": {
+              "const": "orApplication"
+            },
+            "values": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/expression"
+              }
+            }
+          },
+          "required": [
+            "values"
+          ]
+        },
+        "stateVariable": {
+          "title": "stateVar Application",
+          "description": "Describes a stateVar application expression.",
+          "type": "object",
+          "properties": {
+            "$type": {
+              "const": "stateVarApplication"
+            },
+            "stateVar": {
+              "$ref": "#/definitions/id"
+            },
+            "currentTime": {
+              "description": "If true, the state variable is evaluated at the \"current\" time, this is used by state and transition constraints.",
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "stateVar",
+            "currentTime"
+          ]
+        },
+        "subcircuit": {
+          "title": "subcircuit Application",
+          "description": "Describes a subcircuit application expression.",
+          "type": "object",
+          "properties": {
+            "$type": {
+              "const": "subcircuitApplication"
+            },
+            "values": {
+              "type": "array",
+              "items": {
+                "$ref": "#/definitions/expression"
+              }
+            },
+            "isOneIndexed": {
+              "description": "Assumed false if omitted.",
+              "type": "boolean",
+              "default": false
+            },
+            "indices": {
+              "description": "An array the same length as values that names each element in values.",
+              "type": "array"
+            }
+          },
+          "required": [
+            "values"
+          ]
+        }
+      }
+    },
+    "stateSpaceRef": {
+      "title": "State Space Reference",
+      "description": "Represents a reference that must refer to an object in a state space.",
+      "allOf": [
+        {
+          "$ref": "#/definitions/ref"
+        },
+        {
+          "namespace": {
+            "const": "stateSpace"
+          }
+        }
+      ]
+    },
+    "ref": {
+      "title": "Reference",
+      "description": "Represents a namespaced reference to an object.",
+      "type": "object",
+      "properties": {
+        "namespace": {
+          "description": "The namespace containing the object being reference.\n\"stateSpace\" refers to an object in the relevant state space, such as an event, variable, or state variable.",
+          "enum": [
+            "stateSpace"
+          ],
+          "default": "stateSpace"
+        },
+        "ref": {
+          "$ref": "#/definitions/id"
+        }
+      },
+      "required": [
+        "ref"
+      ]
+    },
+    "episode": {
+      "title": "Episode",
+      "description": "An episode relates two events as well as constraints that must hold between the events.",
+      "type": "object",
+      "properties": {
+        "$id": {
+          "$ref": "#/definitions/id"
+        },
+        "$type": {
+          "const": "episode"
+        },
+        "$annotations": {
+          "$ref": "#/definitions/annotations"
+        },
+        "startEvent": {
+          "$ref": "#/definitions/id"
+        },
+        "endEvent": {
+          "$ref": "#/definitions/id"
+        },
+        "duration": {
+          "$ref": "#/definitions/duration"
+        },
+        "startConstraints": {
+          "$ref": "#/definitions/episodeConstraintArray"
+        },
+        "endConstraints": {
+          "$ref": "#/definitions/episodeConstraintArray"
+        },
+        "overAllConstraints": {
+          "$ref": "#/definitions/episodeConstraintArray"
+        },
+        "onceConstraints": {
+          "$ref": "#/definitions/episodeConstraintArray"
+        },
+        "activityName": {
+          "type": "string"
+        },
+        "activityArgs": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "$ref": "#/definitions/stateSpaceRef"
+              }
+            ]
+          }
+        }
+      },
+      "required": [
+        "startEvent",
+        "endEvent"
+      ]
+    },
+    "duration": {
+      "title": "Duration",
+      "description": "A duration",
+      "oneOf": [
+        {
+          "$ref": "#/definitions/durations/probabilistic"
+        },
+        {
+          "$ref": "#/definitions/durations/simpleContingent"
+        },
+        {
+          "$ref": "#/definitions/durations/simple"
+        }
+      ]
+    },
+    "durations": {
+      "probabilistic": {
+        "title": "Probabilistic Duration",
+        "description": "A probabilistic duration.",
+        "type": "object",
+        "properties": {
+          "$type": {
+            "const": "probabilisticDistribution"
+          },
+          "distribution": {
+            "$ref": "#/definitions/distribution"
+          }
+        },
+        "required": [
+          "distribution"
+        ]
+      },
+      "simpleContingent": {
+        "title": "Simple Contingent Duration",
+        "description": "A simple, bounded contingent duration.",
+        "type": "object",
+        "properties": {
+          "$type": {
+            "const": "simpleContingentDuration"
+          },
+          "lowerBound": {
+            "allOf": [
+              {
+                "$ref": "#/definitions/extendedNumber"
+              },
+              {
+                "not": {
+                  "const": "NaN"
+                }
+              },
+              {
+                "not": {
+                  "const": "Infinity"
+                }
+              }
+            ],
+            "default": "-Infinity"
+          },
+          "upperBound": {
+            "allOf": [
+              {
+                "$ref": "#/definitions/extendedNumber"
+              },
+              {
+                "not": {
+                  "const": "NaN"
+                }
+              },
+              {
+                "not": {
+                  "const": "-Infinity"
+                }
+              }
+            ],
+            "default": "Infinity"
+          }
+        }
+      },
+      "simple": {
+        "title": "Simple Duration",
+        "description": "A simple, bounded duration.",
+        "type": "object",
+        "properties": {
+          "$type": {
+            "const": "simpleDuration"
+          },
+          "lowerBound": {
+            "allOf": [
+              {
+                "$ref": "#/definitions/extendedNumber"
+              },
+              {
+                "not": {
+                  "const": "NaN"
+                }
+              },
+              {
+                "not": {
+                  "const": "Infinity"
+                }
+              }
+            ],
+            "default": "-Infinity"
+          },
+          "upperBound": {
+            "allOf": [
+              {
+                "$ref": "#/definitions/extendedNumber"
+              },
+              {
+                "not": {
+                  "const": "NaN"
+                }
+              },
+              {
+                "not": {
+                  "const": "-Infinity"
+                }
+              }
+            ],
+            "default": "Infinity"
+          }
+        }
+      }
+    },
+    "distribution": {
+      "title": "Probability Distributions",
+      "description": "A probability distribution",
+      "oneOf": [
+        {
+          "$ref": "#/definitions/distributions/normal"
+        }
+      ]
+    },
+    "distributions": {
+      "normal": {
+        "title": "Normal Distribution",
+        "distribution": "A normal probability distribution over a single variable",
+        "type": "object",
+        "properties": {
+          "$type": {
+            "const": "normalDistribution"
+          },
+          "mean": {
+            "description": "The mean of the distribution.",
+            "type": "number"
+          },
+          "standardDeviation": {
+            "description": "The standard deviation of the distribution.",
+            "type": "number",
+            "exclusiveMinimum": 0
+          }
+        },
+        "required": [
+          "mean",
+          "standardDeviation"
+        ]
+      }
+    },
+    "extendedNumber": {
+      "title": "Extended Number",
+      "description": "JSON does not define infinities or NaN, so this exists to describe numbers that can range to infinity or not be a number.",
+      "oneOf": [
+        {
+          "type": "number"
+        },
+        {
+          "const": "Infinity"
+        },
+        {
+          "const": "-Infinity"
+        },
+        {
+          "const": "NaN"
+        }
+      ]
+    },
+    "episodeConstraintArray": {
+      "title": "Episode constraint array",
+      "type": "array",
+      "items": {
+        "oneOf": [
+          {
+            "$ref": "#/definitions/stateConstraint"
+          },
+          {
+            "$ref": "#/definitions/transitionConstraint"
+          }
+        ]
+      }
+    },
+    "stateConstraint": {
+      "title": "State Constraint",
+      "description": "A constraint over (state) variables that must hold at a single time point.",
+      "type": "object",
+      "properties": {
+        "$id": {
+          "$ref": "#/definitions/id"
+        },
+        "$type": {
+          "const": "stateConstraint"
+        },
+        "$annotations": {
+          "$ref": "#/definitions/annotations"
+        },
+        "expression": {
+          "$ref": "#/definitions/expression"
+        }
+      },
+      "required": [
+        "expression"
+      ]
+    },
+    "transitionConstraint": {
+      "title": "Transition Constraint",
+      "description": "A constraint over (state) variables at successive time points.",
+      "type": "object",
+      "properties": {
+        "$id": {
+          "$ref": "#/definitions/id"
+        },
+        "$type": {
+          "const": "transitionConstraint"
+        },
+        "$annotations": {
+          "$ref": "#/definitions/annotations"
+        },
+        "expression": {
+          "$ref": "#/definitions/expression"
+        }
+      },
+      "required": [
+        "expression"
+      ]
+    },
+    "observation": {
+      "title": "Observation",
+      "description": "Describes the observation of some uncontrollable value.",
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "$type": {
+                "const": "eventObservation"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/definitions/observations/event"
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "$type": {
+                "const": "varObservation"
+              }
+            }
+          },
+          "then": {
+            "$ref": "#/definitions/observations/var"
+          }
+        }
+      ]
+    },
+    "observations": {
+      "event": {
+        "title": "Event observation",
+        "description": "Describes the observation of an event's execution time (observedEvent) at an event.",
+        "type": "object",
+        "properties": {
+          "$type": {
+            "const": "eventObservation"
+          },
+          "event": {
+            "$ref": "#/definitions/id"
+          },
+          "observedEvent": {
+            "$ref": "#/definitions/id"
+          }
+        },
+        "required": [
+          "event",
+          "observedEvent"
+        ]
+      },
+      "var": {
+        "title": "Variable observation",
+        "description": "Describes the observation of a variable var's value at an event.",
+        "type": "object",
+        "properties": {
+          "$type": {
+            "const": "variableObservation"
+          },
+          "event": {
+            "$ref": "#/definitions/id"
+          },
+          "var": {
+            "$ref": "#/definitions/id"
+          }
+        },
+        "required": [
+          "event",
+          "var"
+        ]
+      }
+    },
+    "statePlanFeature": {
+      "title": "A feature for state plans",
+      "enum": [
+        "chanceConstraints",
+        "activities"
+      ]
+    },
+    "statePlanObjective": {
+      "title": "State plan objective",
+      "description": "The objective function for a state plan.",
+      "oneOf": [
+        {
+          "enum": [
+            "minTime"
+          ]
+        },
+        {
+          "$ref": "#/definitions/objective"
+        }
+      ]
+    },
+    "objective": {
+      "title": "Objective",
+      "description": "Describes the objective of a problem.",
+      "type": "object",
+      "properties": {
+        "$annotations": {
+          "$ref": "#/definitions/annotations"
+        },
+        "direction": {
+          "enum": [
+            "min",
+            "max"
+          ]
+        },
+        "expression": {
+          "$ref": "#/definitions/expression"
+        }
+      },
+      "required": [
+        "direction",
+        "expression"
+      ]
+    },
+    "stateSpace": {
+      "title": "State Space",
+      "description": "A state space describes a set of possible values to a set of variables.",
+      "type": "object",
+      "properties": {
+        "$id": {
+          "$ref": "#/definitions/id"
+        },
+        "$annotations": {
+          "$ref": "#/definitions/annotations"
+        },
+        "events": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/event"
+          }
+        },
+        "stateVariables": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/stateVariable"
+          }
+        },
+        "variables": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/variable"
+          }
+        }
+      }
+    },
+    "event": {
+      "title": "Event",
+      "description": "An event is a special type of variable that represents a point in time. It must have a numeric domain.",
+      "type": "object",
+      "properties": {
+        "$id": {
+          "$ref": "#/definitions/id"
+        },
+        "$type": {
+          "const": "event"
+        },
+        "$annotations": {
+          "$ref": "#/definitions/annotations"
+        },
+        "conditional": {
+          "description": "If true, this variable is conditional. Its activation can be controlled using the activep expression.",
+          "type": "boolean",
+          "default": false
+        },
+        "domain": {
+          "oneOf": [
+            {
+              "$ref": "#/definitions/domains/integer"
+            },
+            {
+              "$ref": "#/definitions/domains/real"
+            }
+          ]
+        },
+        "uncontrollable": {
+          "description": "If true, the value of this variable is chosen by the environment or another agent.",
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "required": [
+        "domain"
+      ]
+    },
+    "domains": {
+      "integer": {
+        "title": "Integer Domain",
+        "description": "Describes an integer domain",
+        "type": "object",
+        "properties": {
+          "$type": {
+            "const": "integerDomain"
+          },
+          "$annotations": {
+            "$ref": "#/definitions/annotations"
+          }
+        },
+        "required": [
+          "$type"
+        ],
+        "oneOf": [
+          {
+            "properties": {
+              "maxValue": {
+                "$ref": "#/definitions/extendedInteger"
+              },
+              "minValue": {
+                "$ref": "#/definitions/extendedInteger"
+              }
+            },
+            "required": [
+              "maxValue",
+              "minValue"
+            ]
+          },
+          {
+            "properties": {
+              "ranges": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/definitions/integerRange"
+                },
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "ranges"
+            ]
+          },
+          {
+            "properties": {
+              "value": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "value"
+            ]
+          }
+        ]
+      },
+      "real": {
+        "title": "Real Domain",
+        "description": "Describes a real valued domain.",
+        "type": "object",
+        "properties": {
+          "$type": {
+            "const": "realDomain"
+          },
+          "$annotations": {
+            "$ref": "#/definitions/annotations"
+          }
+        },
+        "required": [
+          "$type"
+        ],
+        "oneOf": [
+          {
+            "$ref": "#/definitions/numberRange"
+          },
+          {
+            "properties": {
+              "ranges": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/definitions/numberRange"
+                },
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "ranges"
+            ]
+          },
+          {
+            "properties": {
+              "value": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "value"
+            ]
+          }
+        ]
+      },
+      "boolean": {
+        "title": "Boolean Domain",
+        "description": "describes a boolean valued domain.",
+        "type": "object",
+        "properties": {
+          "$type": {
+            "const": "booleanDomain"
+          },
+          "$annotations": {
+            "$ref": "#/definitions/annotations"
+          },
+          "value": {
+            "description": "Optional. If present, the boolean domain has a single element. Else, both true and false are in the domain.",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "$type"
+        ]
+      },
+      "enumerated": {
+        "title": "Enumerated Domain",
+        "description": "Describes a domain whose values are simply enumerated",
+        "type": "object",
+        "properties": {
+          "$type": {
+            "const": "enumeratedDomain"
+          },
+          "$annotations": {
+            "$ref": "#/definitions/annotations"
+          },
+          "value": {
+            "type": "array",
+            "items": {
+              "not": {
+                "type": "object"
+              }
+            },
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "$type",
+          "values"
+        ]
+      }
+    },
+    "extendedInteger": {
+      "title": "Extended Integer",
+      "description": "JSON does not define infinities, so this exists to describe integers that can range to infinity.",
+      "oneOf": [
+        {
+          "type": "integer"
+        },
+        {
+          "const": "Infinity"
+        },
+        {
+          "const": "-Infinity"
+        }
+      ]
+    },
+    "integerRange": {
+      "title": "Integer Range",
+      "description": "Defines a range of integers.",
+      "type": "array",
+      "items": {
+        "$ref": "#/definitions/extendedInteger"
+      },
+      "maxItems": 2,
+      "minItems": 2,
+      "uniqueItems": true
+    },
+    "numberRange": {
+      "title": "Number Range",
+      "description": "Defines a range of numbers.",
+      "type": "object",
+      "properties": {
+        "bounds": {
+          "type": "array",
+          "items": {
+            "allOf": [
+              {
+                "$ref": "#/definitions/extendedNumber"
+              },
+              {
+                "not": {
+                  "const": "NaN"
+                }
+              }
+            ]
+          },
+          "maxItems": 2,
+          "minItems": 2,
+          "uniqueItems": true
+        },
+        "maxClosed": {
+          "type": "boolean",
+          "default": true
+        },
+        "minClosed": {
+          "type": "boolean",
+          "default": true
+        }
+      },
+      "required": [
+        "bounds"
+      ]
+    },
+    "stateVariable": {
+      "title": "State Variable",
+      "description": "Describes a variable whose value can change over time.",
+      "type": "object",
+      "properties": {
+        "$id": {
+          "$ref": "#/definitions/id"
+        },
+        "$type": {
+          "const": "stateVariable"
+        },
+        "$annotations": {
+          "$ref": "#/definitions/annotations"
+        },
+        "conditional": {
+          "description": "If true, this variable is conditional. Its activation can be controlled using the activep expression.",
+          "type": "boolean",
+          "default": false
+        },
+        "range": {
+          "$ref": "#/definitions/domain"
+        },
+        "timeDomain": {
+          "$ref": "#/definitions/domain"
+        },
+        "uncontrollable": {
+          "description": "If true, the value of this variable is chosen by the environment or another agent.",
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "required": [
+        "range",
+        "timeDomain"
+      ]
+    },
+    "domain": {
+      "title": "Domain",
+      "description": "Describes a domain.",
+      "type": "object",
+      "oneOf": [
+        {
+          "$ref": "#/definitions/domains/boolean"
+        },
+        {
+          "$ref": "#/definitions/domains/enumerated"
+        },
+        {
+          "$ref": "#/definitions/domains/integer"
+        },
+        {
+          "$ref": "#/definitions/domains/real"
+        }
+      ]
+    },
+    "variable": {
+      "title": "Variable",
+      "description": "Describes a variable that can take a value from a domain.",
+      "type": "object",
+      "properties": {
+        "$id": {
+          "$ref": "#/definitions/id"
+        },
+        "$type": {
+          "const": "variable"
+        },
+        "$annotations": {
+          "$ref": "#/definitions/annotations"
+        },
+        "conditional": {
+          "description": "If true, this variable is conditional. Its activation can be controlled using the activep expression.",
+          "type": "boolean",
+          "default": false
+        },
+        "domain": {
+          "$ref": "#/definitions/domain"
+        },
+        "uncontrollable": {
+          "description": "If true, the value of this variable is chosen by the environment or another agent.",
+          "type": "boolean",
+          "default": false
+        }
+      },
+      "required": [
+        "domain"
+      ]
+    }
+  }
+}

@@ -16,7 +16,7 @@ variables:
   CLCI_TEST_ECL: "no"
 
 # This section is not strictly required, but prevents Gitlab CI from launching
-# multiple redundent pipelines when a Merge Request is opened.
+# multiple redundant pipelines when a Merge Request is opened.
 workflow:
   rules:
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'

@@ -1,0 +1,1 @@
+[![pipeline status](https://git.mers.csail.mit.edu/mars-toolkit/simple-dot/badges/master/pipeline.svg)](https://git.mers.csail.mit.edu/mars-toolkit/simple-dot/-/commits/master) [![coverage report](https://git.mers.csail.mit.edu/mars-toolkit/simple-dot/badges/master/coverage.svg)](https://git.mers.csail.mit.edu/mars-toolkit/simple-dot/-/commits/master)

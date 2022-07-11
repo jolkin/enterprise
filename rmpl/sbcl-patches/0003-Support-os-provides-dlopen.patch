@@ -1,0 +1,753 @@
+From 0317da9c171fdeba8dc1eec7d9ba7e445f7b53d2 Mon Sep 17 00:00:00 2001
+From: Eric Timmons <etimmons@mit.edu>
+Date: Wed, 28 Oct 2020 16:50:05 -0400
+Subject: [PATCH 3/4] Support -os-provides-dlopen
+
+Add a new C function - arch_read_linkage_entry - that backs out the true
+foreign address of the corresponding symbol from the data in the linkage table.
+
+Add a Lisp function - FIND-LINKAGE-TABLE-FOREIGN-SYMBOL-ADDRESS - that uses
+this new C function to return the address, while accounting for undefined
+symbols (so as to not accidentally return a reference to a guard page).
+
+Teach FIND-FOREIGN-SYMBOL-ADDRESS to use
+FIND-LINKAGE-TABLE-FOREIGN-SYMBOL-ADDRESS when libdl is not available. Replace
+all calls to FIND-DYNAMIC-FOREIGN-SYMBOL-ADDRESS with
+FIND-FOREIGN-SYMBOL-ADDRESS as the former is not available on
+-os-provides-dlopen and the latter correctly falls back the the best option
+based on *FEATURES*.
+---
+ .gitignore                                |  1 +
+ contrib/sb-bsd-sockets/sb-bsd-sockets.asd |  2 +-
+ make-config.sh                            | 21 +++++++++-
+ make-genesis-2.lisp                       |  5 ++-
+ package-data-list.lisp-expr               |  3 ++
+ src/code/debug-int.lisp                   |  2 +-
+ src/code/foreign.lisp                     | 15 ++++++--
+ src/code/linkage-table.lisp               | 29 ++++++++++++++
+ src/compiler/generic/genesis.lisp         | 47 ++++++++++++++++++++++-
+ src/compiler/target-main.lisp             |  2 +-
+ src/runtime/Config.arm-android            |  1 -
+ src/runtime/GNUmakefile                   | 15 +++++++-
+ src/runtime/arch.h                        |  1 +
+ src/runtime/arm-arch.c                    | 12 ++++++
+ src/runtime/arm64-arch.c                  | 11 ++++++
+ src/runtime/mips-arch.c                   |  8 ++++
+ src/runtime/os-common.c                   | 24 +++++++-----
+ src/runtime/ppc-arch.c                    | 40 +++++++++++++++++++
+ src/runtime/riscv-arch.c                  |  8 ++++
+ src/runtime/sparc-arch.c                  | 19 +++++++++
+ src/runtime/validate.c                    | 16 ++++----
+ src/runtime/x86-64-arch.c                 | 11 ++++++
+ src/runtime/x86-arch.c                    | 14 +++++++
+ tests/foreign.test.sh                     | 22 +++++++++++
+ 24 files changed, 301 insertions(+), 28 deletions(-)
+
+diff --git a/.gitignore b/.gitignore
+index df659c05c..d7ce060b5 100644
+--- a/.gitignore
++++ b/.gitignore
+@@ -22,6 +22,7 @@ src/compiler/target
+ src/runtime/Config
+ src/runtime/TAGS
+ src/runtime/genesis
++src/runtime/linkage-table-prefill-info.c
+ src/runtime/openbsd-sigcontext.h
+ src/runtime/sbcl
+ src/runtime/sbcl.exe
+diff --git a/contrib/sb-bsd-sockets/sb-bsd-sockets.asd b/contrib/sb-bsd-sockets/sb-bsd-sockets.asd
+index 2bdaf22d5..847e0be3a 100644
+--- a/contrib/sb-bsd-sockets/sb-bsd-sockets.asd
++++ b/contrib/sb-bsd-sockets/sb-bsd-sockets.asd
+@@ -6,7 +6,7 @@
+ ;;; 1003.1-2003 defines an alternative API, which is specified in the
+ ;;; RFC to be thread-safe. If it seems to be available, use it.
+ 
+-(when (sb-alien::find-dynamic-foreign-symbol-address "getaddrinfo")
++(when (sb-alien::find-foreign-symbol-address "getaddrinfo")
+   (pushnew :sb-bsd-sockets-addrinfo *features*))
+ 
+ (defsystem "sb-bsd-sockets"
+diff --git a/make-config.sh b/make-config.sh
+index 91b2812e8..1fca9df48 100755
+--- a/make-config.sh
++++ b/make-config.sh
+@@ -88,7 +88,10 @@ do
+         ;;
+       --without)
+         WITHOUT_FEATURES="$WITHOUT_FEATURES :$optarg"
+-	;;
++	    ;;
++      --extra-linkage-table-entries=)
++        $optarg_ok && SBCL_EXTRA_LINKAGE_TABLE_ENTRIES=$optarg
++        ;;
+       --fancy)
+         WITH_FEATURES="$WITH_FEATURES $FANCY_FEATURES"
+         # Lower down we add :sb-thread for platforms where it can be built.
+@@ -213,6 +216,17 @@ Options:
+                   Transfer the files to/from directory /home/user/sbcl
+                   on host-machine.
+ 
++  --extra-linkage-table-entries=<path> Specify extra C symbols to include in
++                                       the linkage table
++
++      Path to a file specifying symbols that must be included in the
++      SBCL linkage table. Useful for statically linking libraries
++      into the runtime and ensuring the linker does not remove them.
++      The file must contain a single list of two element lists. Each
++      sublist must have a string naming a C symbol as its first
++      element and NIL or T (if the symbol names a variable) as its
++      second element.
++
+ EOF
+   exit 1
+ fi
+@@ -254,6 +268,11 @@ find_gnumake
+ 
+ ./generate-version.sh
+ 
++# Copy the extra linkage entries to output folder for Genesis to find.
++if [ -n "$SBCL_EXTRA_LINKAGE_TABLE_ENTRIES" ] && [ -f "$SBCL_EXTRA_LINKAGE_TABLE_ENTRIES" ]; then
++    cp "$SBCL_EXTRA_LINKAGE_TABLE_ENTRIES" output/extra-linkage-table-entries.lisp-expr
++fi
++
+ # Now that we've done our option parsing and found various
+ # dependencies, write them out to a file to be sourced by other
+ # scripts.
+diff --git a/make-genesis-2.lisp b/make-genesis-2.lisp
+index cb17160e1..a4a58e308 100644
+--- a/make-genesis-2.lisp
++++ b/make-genesis-2.lisp
+@@ -24,7 +24,10 @@
+          :core-file-name "output/cold-sbcl.core"
+          ;; The map file is not needed by the system, but can be
+          ;; very handy when debugging cold init problems.
+-         :map-file-name "output/cold-sbcl.map")
++         :map-file-name "output/cold-sbcl.map"
++         :linkage-table-prefill-info-c-name "src/runtime/linkage-table-prefill-info.c"
++         :extra-linkage-table-entries (when (probe-file "output/extra-linkage-table-entries.lisp-expr")
++                                        (read-from-file "output/extra-linkage-table-entries.lisp-expr")))
+ #+cmu (ext:quit)
+ #+clisp (ext:quit)
+ #+abcl (ext:quit)
+diff --git a/package-data-list.lisp-expr b/package-data-list.lisp-expr
+index 4dafb8368..fe018d41f 100644
+--- a/package-data-list.lisp-expr
++++ b/package-data-list.lisp-expr
+@@ -2804,6 +2804,7 @@ SB-KERNEL) have been undone, but probably more remain."
+                "FIND-DYNAMIC-FOREIGN-SYMBOL-ADDRESS"
+                "FIND-FOREIGN-SYMBOL-ADDRESS"
+                "FIND-FOREIGN-SYMBOL-IN-TABLE"
++               "FIND-LINKAGE-TABLE-FOREIGN-SYMBOL-ADDRESS"
+                "FOREIGN-SYMBOL-SAP"
+                "FOREIGN-SYMBOL-ADDRESS"
+                "FOREIGN-SYMBOL-DATAREF-SAP"
+@@ -2814,6 +2815,8 @@ SB-KERNEL) have been undone, but probably more remain."
+                "INVALIDATE-DESCRIPTOR"
+                "INVOKE-INTERRUPTION"
+                "IO-TIMEOUT"
++               "LINKAGE-TABLE-ADDRESS"
++               "LINKAGE-TABLE-INDEX"
+                "LIST-DYNAMIC-FOREIGN-SYMBOLS"
+                "MACRO" "MAKE-FD-STREAM"
+                "MEMORY-FAULT-ERROR"
+diff --git a/src/code/debug-int.lisp b/src/code/debug-int.lisp
+index e125180d8..e9a0c8e1d 100644
+--- a/src/code/debug-int.lisp
++++ b/src/code/debug-int.lisp
+@@ -3486,7 +3486,7 @@ (defun get-fun-end-breakpoint-values (scp)
+ (defun make-bpt-lra (real-lra)
+   (declare (type #-(or x86 x86-64) lra #+(or x86 x86-64) system-area-pointer real-lra))
+   (macrolet ((symbol-addr (name)
+-               `(find-dynamic-foreign-symbol-address ,name))
++               `(find-foreign-symbol-address ,name))
+              (trap-offset ()
+                `(- (symbol-addr "fun_end_breakpoint_trap") src-start)))
+     ;; These are really code labels, not variables: but this way we get
+diff --git a/src/code/foreign.lisp b/src/code/foreign.lisp
+index 6aa32fd19..55aa10d03 100644
+--- a/src/code/foreign.lisp
++++ b/src/code/foreign.lisp
+@@ -14,7 +14,10 @@
+ (defun find-foreign-symbol-address (name)
+   "Returns the address of the foreign symbol NAME, or NIL. Does not enter the
+ symbol in the linkage table, and never returns an address in the linkage-table."
+-  (find-dynamic-foreign-symbol-address name))
++  #+os-provides-dlopen
++  (find-dynamic-foreign-symbol-address name)
++  #-os-provides-dlopen
++  (find-linkage-table-foreign-symbol-address name))
+ 
+ ;;; Note that much conditionalization is for nothing at this point, because all
+ ;;; platforms that we care about implement dlopen(). But if one did not, only
+@@ -32,7 +35,13 @@ (defun foreign-symbol-address (name &optional datap)
+ The returned address is always a linkage-table address.
+ Symbols are entered into the linkage-table if they aren't there already."
+   (declare (ignorable datap))
+-  (values (ensure-foreign-symbol-linkage name datap) t))
++  (values
++   #+os-provides-dlopen
++   (ensure-foreign-symbol-linkage name datap)
++   #-os-provides-dlopen
++   (or (linkage-table-address name datap)
++       (error 'undefined-alien-error :name name))
++   t))
+ 
+ (defun foreign-symbol-sap (symbol &optional datap)
+   "Returns a SAP corresponding to the foreign symbol. DATAP must be true if the
+@@ -51,7 +60,7 @@ (defun foreign-symbol-sap (symbol &optional datap)
+ 
+ (defun foreign-reinit ()
+   #+os-provides-dlopen (reopen-shared-objects)
+-  (update-linkage-table t))
++  #+os-provides-dlopen (update-linkage-table t))
+ 
+ ;;; Cleanups before saving a core
+ (defun foreign-deinit ()
+diff --git a/src/code/linkage-table.lisp b/src/code/linkage-table.lisp
+index 6ae3f2326..f6f1847b2 100644
+--- a/src/code/linkage-table.lisp
++++ b/src/code/linkage-table.lisp
+@@ -22,6 +22,9 @@
+ (define-alien-routine arch-write-linkage-table-entry void
+   (index int) (real-address unsigned) (datap int))
+ 
++(define-alien-routine arch-read-linkage-table-entry (* t)
++  (index int) (datap int))
++
+ (define-load-time-global *linkage-info*
+     ;; CDR of the cons is the list of undefineds
+     (list (make-hash-table :test 'equal :synchronized t)))
+@@ -29,6 +32,7 @@ (define-load-time-global *linkage-info*
+ 
+ (define-alien-variable undefined-alien-address unsigned)
+ 
++#+os-provides-dlopen
+ (macrolet ((dlsym-wrapper (&optional warn)
+              ;; Produce two values: an indicator of whether the foreign symbol was
+              ;; found; and the address as an integer if found, or a guard address
+@@ -114,3 +118,28 @@ (defun update-linkage-table (full-scan)
+             (recheck key (the (not null) (gethash key ht)))))
+       (setf (cdr info) notdef)))))
+ )
++
++(defun linkage-table-index (name datap)
++  "Returns the index of the foreign symbol in the linkage table or NIL if it is
++not present."
++  (let* ((key (if datap (list name) name))
++         (info *linkage-info*)
++         (ht (car info)))
++    (with-system-mutex ((hash-table-lock ht))
++      (gethash key ht))))
++
++(defun linkage-table-address (name datap)
++  "Returns the address of the foreign symbol's entry in the linkage table or NIL
++if it is not present."
++  (awhen (linkage-table-index name datap)
++    (sb-vm::linkage-table-entry-address it)))
++
++(defun find-linkage-table-foreign-symbol-address (name)
++  "Returns the address of the foreign symbol NAME, or NIL. Consults only the
++linkage table to find the address."
++  (multiple-value-bind (index datap)
++      (or (linkage-table-index name nil)
++          (values (linkage-table-index name t) t))
++    (when (and index
++               (not (member (if datap (list name) name) (cdr *linkage-info*) :test #'equal)))
++      (sap-int (alien-sap (arch-read-linkage-table-entry index (if datap 1 0)))))))
+diff --git a/src/compiler/generic/genesis.lisp b/src/compiler/generic/genesis.lisp
+index 8934c4ad9..cd746ac5e 100644
+--- a/src/compiler/generic/genesis.lisp
++++ b/src/compiler/generic/genesis.lisp
+@@ -2191,6 +2191,40 @@ (defun foreign-symbols-to-core ()
+                (cold-cons (cold-intern (first rtn)) (make-fixnum-descriptor (cdr rtn))))
+              '*!initial-assembler-routines*)))
+ 
++(defun foreign-symbols-to-c (output-pathname)
++  (with-open-file (output output-pathname
++                          :direction :output
++                          :if-exists :supersede)
++    (let ((sorted-pairs (sort (%hash-table-alist *cold-foreign-symbol-table*) #'< :key #'cdr)))
++      ;; Needed for uintptr_t. We use the raw uintptr_t as we don't want to have
++      ;; to include any SBCL headers just to get at lispobj.
++      (format output "#include <stdint.h>~%~%")
++
++      ;; Write out the extern definitions. Everything is a void function (even
++      ;; variables) because compilers don't like void variables. Remove
++      ;; lisp_linkage_values as we need to write to it, so we should use the
++      ;; actual type.
++      (format output "extern void ~{~A()~^, ~};~%~%"
++              (remove "lisp_linkage_values"
++                      (mapcar (lambda (x)
++                                (if (listp (car x))
++                                    (caar x)
++                                    (car x)))
++                              sorted-pairs)
++                      :test #'equal))
++
++      (format output "uintptr_t lisp_linkage_table[] = {~%")
++
++      (format output "  ~D,~%" (length sorted-pairs))
++      (dolist (pair sorted-pairs)
++        (when (listp (car pair))
++          ;; This is data, put -1 in to indicate that.
++          (format output "  (uintptr_t)-1,~%"))
++        (format output "  (uintptr_t)&~A,~%" (if (listp (car pair))
++                                                 (caar pair)
++                                                 (car pair))))
++      (format output "};~%"))))
++
+ 
+ ;;;; general machinery for cold-loading FASL files
+ 
+@@ -3540,11 +3574,15 @@ (defun write-initial-core-file (filename verbose)
+ ;;;   CORE-FILE-NAME gets a Lisp core.
+ ;;;   C-HEADER-DIR-NAME gets the path in which to place generated headers
+ ;;;   MAP-FILE-NAME gets the name of the textual 'cold-sbcl.map' file
++;;;   LINKAGE-TABLE-PREFILL-INFO-C-NAME gets a .c file used to store the
++;;;     data used to link the runtime before entering Lisp.
+ (defun sb-cold:genesis (&key object-file-names tls-init
+                              defstruct-descriptions
+                              core-file-name c-header-dir-name map-file-name
+-                             symbol-table-file-name (verbose t))
+-  (declare (ignorable symbol-table-file-name))
++                             symbol-table-file-name (verbose t)
++                             linkage-table-prefill-info-c-name
++                             extra-linkage-table-entries)
++  (declare (ignorable symbol-table-file-name linkage-table-prefill-info-c-name))
+ 
+   (when verbose
+     (format t
+@@ -3562,6 +3600,8 @@ (defun sb-cold:genesis (&key object-file-names tls-init
+     ;; Prefill some linkage table entries perhaps
+     (loop for (name datap) in sb-vm::*linkage-space-predefined-entries*
+           do (linkage-table-note-symbol name datap))
++    (loop for (name datap) in extra-linkage-table-entries
++          do (linkage-table-note-symbol name datap))
+     #-(or linkage-table crossbuild-test)
+     (when core-file-name
+       (if symbol-table-file-name
+@@ -3737,6 +3777,9 @@ (defun sb-cold:genesis (&key object-file-names tls-init
+       (resolve-deferred-known-funs)
+       (resolve-static-call-fixups)
+       (foreign-symbols-to-core)
++      #-os-provides-dlopen
++      (when linkage-table-prefill-info-c-name
++        (foreign-symbols-to-c linkage-table-prefill-info-c-name))
+       #+(or x86 immobile-space)
+       (dolist (pair (sort (%hash-table-alist *code-fixup-notes*) #'< :key #'car))
+         (write-wordindexed (make-random-descriptor (car pair))
+diff --git a/src/compiler/target-main.lisp b/src/compiler/target-main.lisp
+index e3b22265e..79ac6134b 100644
+--- a/src/compiler/target-main.lisp
++++ b/src/compiler/target-main.lisp
+@@ -47,7 +47,7 @@ (defun compile-in-lexenv (form *lexenv* name source-info tlf ephemeral errorp)
+                    (make-compilation
+                     :msan-unpoison
+                     (and (member :msan *features*)
+-                         (find-dynamic-foreign-symbol-address "__msan_unpoison"))
++                         (find-foreign-symbol-address "__msan_unpoison"))
+                     :block-compile nil))
+                   (*current-path* nil)
+                   (*last-message-count* (list* 0 nil nil))
+diff --git a/src/runtime/Config.arm-android b/src/runtime/Config.arm-android
+index ba1cd15f2..97a7c0b25 100644
+--- a/src/runtime/Config.arm-android
++++ b/src/runtime/Config.arm-android
+@@ -17,7 +17,6 @@ ASSEM_SRC = arm-assem.S
+ ARCH_SRC = arm-arch.c
+ 
+ OS_SRC = linux-os.c linux-mman.c arm-linux-os.c android-os.c arm-android-os.c
+-OS_LIBS = -ldl
+ 
+ ifdef LISP_FEATURE_GENCGC
+   GC_SRC = fullcgc.c gencgc.c traceroot.c
+diff --git a/src/runtime/GNUmakefile b/src/runtime/GNUmakefile
+index 8953ca518..5a1344d38 100644
+--- a/src/runtime/GNUmakefile
++++ b/src/runtime/GNUmakefile
+@@ -82,13 +82,24 @@ ifndef LISP_FEATURE_WIN32
+ COMMON_SRC += run-program.c
+ endif
+ 
++ifndef LISP_FEATURE_OS_PROVIDES_DLOPEN
++COMMON_SRC += linkage-table-prefill-info.c
++endif
++
+ C_SRC = $(COMMON_SRC) ${ARCH_SRC} ${OS_SRC} ${GC_SRC}
+ 
+ SRCS = $(C_SRC) ${ASSEM_SRC}
+ 
+ OBJS = $(C_SRC:.c=.o) $(ASSEM_SRC:.S=.o)
+ 
++# "Commas ... cannot appear in the text of an argument as written"
++comma := ,
++
++ifeq ($(or $(LISP_FEATURE_OS_PROVIDES_DLOPEN),$(LISP_FEATURE_OS_PROVIDES_DLADDR)),1)
+ LIBS = ${OS_LIBS} -lm
++else
++LIBS = $(filter-out -ldl,$(filter-out -Wl$(comma)-no-as-needed,$(OS_LIBS))) -lm
++endif
+ 
+ targets: $(TARGET) $(OBJTARGET) sbcl.mk
+ 
+@@ -113,6 +124,9 @@ unit-tests: gc-unit-tests.o libsbcl.a
+ sbcl.o: $(OBJS)
+ 	$(LD) $(__LDFLAGS__) -r -o $@ $^
+ 
++linkage-table-prefill-info.o: linkage-table-prefill-info.c
++	$(CC) $(CFLAGS) $(CPPFLAGS) -Wno-builtin-declaration-mismatch  -c -o $@ $<
++
+ libsbcl.a: $(OBJS)
+ 	rm -f $@ ; ar rcs $@ $^
+ 
+@@ -134,7 +148,6 @@ shrinkwrap-sbcl.s shrinkwrap-sbcl-core.o: $(SHRINKWRAP_DEPS)
+ pie-shrinkwrap-sbcl.s pie-shrinkwrap-sbcl-core.o: $(SHRINKWRAP_DEPS)
+ 	../../run-sbcl.sh --script ../../tools-for-build/editcore.lisp split --pie \
+ 		../../output/sbcl.core pie-shrinkwrap-sbcl.s
+-comma := , # "Commas ... cannot appear in the text of an argument as written"
+ shrinkwrap-sbcl: shrinkwrap-sbcl.s shrinkwrap-sbcl-core.o $(LIBSBCL)
+ 	$(CC) -no-pie $(filter-out -Wl$(comma)--export-dynamic, $(LINKFLAGS)) \
+  $(CFLAGS) -o $@ $^ $(LIBS)
+diff --git a/src/runtime/arch.h b/src/runtime/arch.h
+index 26f7f2269..0616bd60b 100644
+--- a/src/runtime/arch.h
++++ b/src/runtime/arch.h
+@@ -65,5 +65,6 @@ extern void arch_handle_single_step_trap(os_context_t *context, int trap);
+ #endif
+ 
+ extern void arch_write_linkage_table_entry(int index, void *target_addr, int datap);
++extern void *arch_read_linkage_table_entry(int index, int datap);
+ 
+ #endif /* __ARCH_H__ */
+diff --git a/src/runtime/arm-arch.c b/src/runtime/arm-arch.c
+index 9984bf5c9..676afaa88 100644
+--- a/src/runtime/arm-arch.c
++++ b/src/runtime/arm-arch.c
+@@ -169,3 +169,15 @@ void arch_write_linkage_table_entry(int index, void *target_addr, int datap)
+ 
+   os_flush_icache((os_vm_address_t) reloc_addr, (char*) inst_ptr - reloc_addr);
+ }
++
++void
++*arch_read_linkage_table_entry(int index, int datap)
++{
++  char *reloc_addr =
++      (char *)LINKAGE_TABLE_SPACE_END - (index + 1) * LINKAGE_TABLE_ENTRY_SIZE;
++  if (datap) {
++    return (unsigned long*) *(unsigned long *)reloc_addr;
++  }
++
++  return *(void**)((int*)reloc_addr+3);
++}
+diff --git a/src/runtime/arm64-arch.c b/src/runtime/arm64-arch.c
+index 82794072e..5f8c68361 100644
+--- a/src/runtime/arm64-arch.c
++++ b/src/runtime/arm64-arch.c
+@@ -178,3 +178,14 @@ void arch_write_linkage_table_entry(int index, void *target_addr, int datap)
+ 
+   os_flush_icache((os_vm_address_t) reloc_addr, (char*) inst_ptr - reloc_addr);
+ }
++
++void
++*arch_read_linkage_table_entry(int index, int datap)
++{
++  char *reloc_addr = (char*)LINKAGE_TABLE_SPACE_START + index * LINKAGE_TABLE_ENTRY_SIZE;
++  if (datap) {
++    return (unsigned long*) *(unsigned long *)reloc_addr;
++  }
++
++  return *(void**)((int*)reloc_addr+2);
++}
+diff --git a/src/runtime/mips-arch.c b/src/runtime/mips-arch.c
+index 3516fb4d0..bab110581 100644
+--- a/src/runtime/mips-arch.c
++++ b/src/runtime/mips-arch.c
+@@ -440,3 +440,11 @@ arch_write_linkage_table_entry(int index, void *target_addr, int datap)
+         (char*)LINKAGE_TABLE_SPACE_END - (index + 1) * LINKAGE_TABLE_ENTRY_SIZE;
+     *(unsigned int *)reloc_addr = (unsigned int)target_addr;
+ }
++
++void
++*arch_read_linkage_table_entry(int index, int datap)
++{
++    char *reloc_addr =
++        (char*)LINKAGE_TABLE_SPACE_END - (index + 1) * LINKAGE_TABLE_ENTRY_SIZE;
++    return *(unsigned int *)reloc_addr;
++}
+diff --git a/src/runtime/os-common.c b/src/runtime/os-common.c
+index 6d9abe994..5d19d70a6 100644
+--- a/src/runtime/os-common.c
++++ b/src/runtime/os-common.c
+@@ -175,7 +175,7 @@ void os_link_from_pointer_table(lispobj* table_ptr)
+     }
+ }
+ 
+-#ifndef LISP_FEATURE_WIN32
++#if !defined(LISP_FEATURE_WIN32) && defined(LISP_FEATURE_OS_PROVIDES_DLOPEN)
+ void *
+ os_dlsym_default(char *name)
+ {
+@@ -184,19 +184,24 @@ os_dlsym_default(char *name)
+ }
+ #endif
+ 
++#ifndef LISP_FEATURE_OS_PROVIDES_DLOPEN
++extern lispobj lisp_linkage_table;
++#endif
++
+ int lisp_linkage_table_n_prelinked;
+ void os_link_runtime()
+ {
+-    int entry_index = 0;
+-    lispobj symbol_name;
+-    char *namechars;
+-    boolean datap;
+-    void* result;
+-    int j;
++    int __attribute__((unused)) entry_index = 0;
++    lispobj __attribute__((unused)) symbol_name;
++    char __attribute__((unused)) *namechars;
++    boolean __attribute__((unused)) datap;
++    void* __attribute__((unused)) result;
++    int __attribute__((unused)) j;
+ 
+     if (lisp_linkage_table_n_prelinked)
+         return; // Linkage was already performed by coreparse
+ 
++#ifdef LISP_FEATURE_OS_PROVIDES_DLOPEN
+     struct vector* symbols = VECTOR(SymbolValue(REQUIRED_FOREIGN_SYMBOLS,0));
+     lisp_linkage_table_n_prelinked = fixnum_value(symbols->length);
+     for (j = 0 ; j < lisp_linkage_table_n_prelinked ; ++j)
+@@ -215,6 +220,9 @@ void os_link_runtime()
+ 
+         ++entry_index;
+     }
++#else
++    os_link_from_pointer_table(&lisp_linkage_table);
++#endif
+ }
+ 
+ void os_unlink_runtime()
+@@ -288,5 +296,3 @@ gc_managed_addr_p(lispobj addr)
+     }
+     return 0;
+ }
+-
+-
+diff --git a/src/runtime/ppc-arch.c b/src/runtime/ppc-arch.c
+index 50f843d68..cb2d436a0 100644
+--- a/src/runtime/ppc-arch.c
++++ b/src/runtime/ppc-arch.c
+@@ -832,3 +832,43 @@ arch_write_linkage_table_entry(int index, void *target_addr, int datap)
+ 
+   os_flush_icache((os_vm_address_t) reloc_addr, (char*) inst_ptr - reloc_addr);
+ }
++
++void
++*arch_read_linkage_table_entry(int index, int datap)
++{
++  char *reloc_addr = (char*)LINKAGE_TABLE_SPACE_START + index * LINKAGE_TABLE_ENTRY_SIZE;
++  if (datap) {
++    return *(unsigned long *)reloc_addr;
++  }
++
++#if defined LISP_FEATURE_64_BIT
++#ifdef LISP_FEATURE_LITTLE_ENDIAN
++  int* inst_ptr;
++  unsigned long a0, a16, a32, a48;
++
++  inst_ptr = (int*) reloc_addr;
++
++  a48 = *inst_ptr++ & 0xffff;
++  a32 = *inst_ptr++ & 0xffff;
++  inst_ptr++;
++  a16 = *inst_ptr++ & 0xffff;
++  a0 = *inst_ptr++ & 0xffff;
++
++  return (void*) (a0 + (a16 << 16) + (a32 << 32) + (a48 << 48));
++#else
++  void *target_addr;
++  memcpy(target_addr, reloc_addr, 24);
++  return target_addr;
++#endif
++#endif
++  int* inst_ptr;
++  unsigned long hi;
++  unsigned long lo;
++
++  inst_ptr = (int*) reloc_addr;
++
++  hi = *inst_ptr++ & 0xffff;
++  lo = *inst_ptr++ & 0xffff;
++
++  return (void*) (lo + (hi << 16));
++}
+diff --git a/src/runtime/riscv-arch.c b/src/runtime/riscv-arch.c
+index a2af5f11e..c26a0dc32 100644
+--- a/src/runtime/riscv-arch.c
++++ b/src/runtime/riscv-arch.c
+@@ -152,6 +152,14 @@ void arch_write_linkage_table_entry(int index, void *target_addr, int datap)
+     *(uword_t*)reloc_addr = (uword_t)target_addr;
+ }
+ 
++void
++*arch_read_linkage_table_entry(int index, int datap)
++{
++    char *reloc_addr =
++        (char*)LINKAGE_TABLE_SPACE_END - (index + 1) * LINKAGE_TABLE_ENTRY_SIZE;
++    return *(uword_t *)reloc_addr;
++}
++
+ lispobj call_into_lisp(lispobj fun, lispobj *args, int nargs) {
+     return ((lispobj(*)(lispobj, lispobj *, int, struct thread*))SYMBOL(CALL_INTO_LISP)->value)
+       (fun, args, nargs, arch_os_get_current_thread());
+diff --git a/src/runtime/sparc-arch.c b/src/runtime/sparc-arch.c
+index af64f3f77..a6809ace4 100644
+--- a/src/runtime/sparc-arch.c
++++ b/src/runtime/sparc-arch.c
+@@ -428,3 +428,22 @@ arch_write_linkage_table_entry(int index, void *target_addr, int datap)
+ 
+   os_flush_icache((os_vm_address_t) reloc_addr, (char*) inst_ptr - reloc_addr);
+ }
++
++void
++*arch_read_linkage_table_entry(int index, int datap)
++{
++  char *reloc_addr = (char*)LINKAGE_TABLE_SPACE_START + index * LINKAGE_TABLE_ENTRY_SIZE;
++  if (datap) {
++    return (unsigned long*) *(unsigned long *)reloc_addr;
++  }
++
++  int* inst_ptr;
++  unsigned long hi;
++  unsigned long lo;
++
++  inst_ptr = (int*) reloc_addr;
++  hi = *inst_ptr++ & 0x3fffff;
++  lo = *inst_ptr & 0x3ff;
++
++  return (void*)(lo + (hi << 10));
++}
+diff --git a/src/runtime/validate.c b/src/runtime/validate.c
+index 92d8665d1..f6afa1958 100644
+--- a/src/runtime/validate.c
++++ b/src/runtime/validate.c
+@@ -73,15 +73,9 @@ int os_reported_page_size;
+ #include <sysinfoapi.h>
+ #endif
+ 
++#ifdef LISP_FEATURE_OS_PROVIDES_DLOPEN
+ static void
+ ensure_undefined_alien(void) {
+-#ifdef LISP_FEATURE_WIN32
+-    SYSTEM_INFO info;
+-    GetSystemInfo(&info);
+-    os_reported_page_size = info.dwPageSize;
+-#else
+-    os_reported_page_size = getpagesize();
+-#endif
+     os_vm_address_t start = os_validate(MOVABLE|IS_GUARD_PAGE, NULL, os_reported_page_size);
+     if (start) {
+         undefined_alien_address = start;
+@@ -89,6 +83,7 @@ ensure_undefined_alien(void) {
+         lose("could not allocate guard page for undefined alien");
+     }
+ }
++#endif
+ 
+ boolean allocate_hardwired_spaces(boolean hard_failp)
+ {
+@@ -134,6 +129,13 @@ allocate_lisp_dynamic_space(boolean did_preinit)
+     if (!did_preinit)
+       allocate_hardwired_spaces(1);
+ 
++#ifdef LISP_FEATURE_WIN32
++    SYSTEM_INFO info;
++    GetSystemInfo(&info);
++    os_reported_page_size = info.dwPageSize;
++#else
++    os_reported_page_size = getpagesize();
++#endif
+ #ifdef LISP_FEATURE_OS_PROVIDES_DLOPEN
+     ensure_undefined_alien();
+ #endif
+diff --git a/src/runtime/x86-64-arch.c b/src/runtime/x86-64-arch.c
+index d37679e72..9c6352048 100644
+--- a/src/runtime/x86-64-arch.c
++++ b/src/runtime/x86-64-arch.c
+@@ -515,6 +515,17 @@ arch_write_linkage_table_entry(int index, void *target_addr, int datap)
+     *(void**)(reloc_addr+8) = target_addr;
+ }
+ 
++void
++*arch_read_linkage_table_entry(int index, int datap)
++{
++  char *reloc_addr = (char*)LINKAGE_TABLE_SPACE_START + index * LINKAGE_TABLE_ENTRY_SIZE;
++  if (datap) {
++    return (void*) *(uword_t *)reloc_addr;
++  }
++
++  return *(void**)(reloc_addr+8);
++}
++
+ /* These setup and check *both* the sse2 and x87 FPUs. While lisp code
+    only uses the sse2 FPU, other code (such as libc) may use the x87 FPU.
+  */
+diff --git a/src/runtime/x86-arch.c b/src/runtime/x86-arch.c
+index 3ee7faa17..bace7ec2a 100644
+--- a/src/runtime/x86-arch.c
++++ b/src/runtime/x86-arch.c
+@@ -405,3 +405,17 @@ arch_write_linkage_table_entry(int index, void *target_addr, int datap)
+     /* write a nop for good measure. */
+     *reloc_addr = 0x90;
+ }
++
++void
++*arch_read_linkage_table_entry(int index, int datap)
++{
++  char *reloc_addr = (char*)LINKAGE_TABLE_SPACE_START + index * LINKAGE_TABLE_ENTRY_SIZE;
++  if (datap) {
++    return (unsigned long*) *(unsigned long *)reloc_addr;
++  }
++
++  long offset = 0;
++
++  offset = reloc_addr[1] + (reloc_addr[2] << 8) + (reloc_addr[3] << 16) + (reloc_addr[4] << 24);
++  return (void*) (offset + reloc_addr + 5);
++}
+diff --git a/tests/foreign.test.sh b/tests/foreign.test.sh
+index 35fb3cd79..d535da112 100755
+--- a/tests/foreign.test.sh
++++ b/tests/foreign.test.sh
+@@ -486,5 +486,27 @@ cat > $TEST_FILESTEM.alien.enum.lisp <<EOF
+ EOF
+ expect_clean_compile $TEST_FILESTEM.alien.enum.lisp
+ 
++# If dlopen is available, check that the address we get for a symbol
++# from dlsym and from backing it out of the linkage table match.
++run_sbcl <<EOF
++  (eval-when (:compile-toplevel :load-toplevel :execute)
++    (setq *features* (union *features* sb-impl:+internal-features+)))
++  #+os-provides-dlopen
++  (progn
++    (extern-alien "posix_argv" (* (* char)))
++    (extern-alien "sin" (function double double))
++
++    ;; Test that data pointers are the same.
++    (assert (= (sb-sys:find-dynamic-foreign-symbol-address "posix_argv")
++               (sb-sys:find-linkage-table-foreign-symbol-address "posix_argv")))
++
++    ;; Test that function pointers are the same.
++    (assert (= (sb-sys:find-dynamic-foreign-symbol-address "sin")
++               (sb-sys:find-linkage-table-foreign-symbol-address "sin"))))
++
++  (exit :code $EXIT_LISP_WIN)
++EOF
++check_status_maybe_lose "arch-read-linkage-table-entry" $?
++
+ # success convention for script
+ exit $EXIT_TEST_WIN
+-- 
+2.28.0
+

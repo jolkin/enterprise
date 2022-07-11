@@ -1,0 +1,28 @@
+#+TITLE: RMPL Compiler and Runtime Support
+#+AUTHOR: Eric Timmons
+#+EMAIL: etimmons@mit.edu
+
+[[https://git.mers.csail.mit.edu/mars-toolkit/rmpl/badges/master/build.svg]] [[https://git.mers.csail.mit.edu/mars-toolkit/rmpl/badges/master/coverage.svg]]
+
+* Description
+  RMPL is the Reactive Model-based Programming Language. It is a language
+  designed and used by the MERS group for autonomous systems research.
+
+  RMPL contains a front-end programming language (as an extension to Common
+  Lisp); a set of data structures to represent control programs, primitive
+  actions, components, etc.; and some limited reasoning capabilities over these
+  models.
+
+* Versioning
+  The rmpl project uses v2 of the [[http://semver.org/spec/v2.0.0.html][semantic versioning]] scheme.
+
+* Documentation
+  The documentation is located at
+  [[https://mars-toolkit.mers-pages.csail.mit.edu/rmpl/]]
+
+  It can be built on your machine using the following commands:
+
+  #+BEGIN_SRC common-lisp
+    (ql:quickload :rmpl)
+    (rmpl/doc:update-html)
+  #+END_SRC

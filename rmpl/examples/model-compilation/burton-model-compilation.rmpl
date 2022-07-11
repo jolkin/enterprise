@@ -1,0 +1,57 @@
+;; -*- mode: common-lisp; -*-
+
+(rmpl:defpackage #:burton-model-compilation
+  (:mix #:rmpl/lib/automata
+        #:cl))
+
+(in-package #:burton-model-compilation)
+
+(defcomponent driver (?self)
+  (:state)
+
+  (:interface
+   (cmdin1
+    :type (member off on reset open close none))
+   (cmdout
+    :type (member open close none)))
+
+  (:modes
+   (on
+    :model (and (or (not (= (cmdin1 ?self) 'open))
+                    (= (cmdout ?self) 'open))))
+   (failed)
+   (off)
+   (resettable
+    :transitions ((reset-command
+                   :when (= (cmdin1 ?self) 'reset)
+                   :next (on))))))
+
+(defcomponent vdecu (?self)
+  (:state)
+
+  (:interface
+   (drcmdin
+    :type (member reset open close))
+   (cmdin2
+    :type (member off on reset open close none)))
+
+  (:modes
+   (on
+    :model (and (or (not (=  (drcmdin ?self) 'reset))
+                    (= (cmdin2 ?self) 'reset) )))
+   (off)))
+
+(defmodule burton-example (?self)
+  (:structure
+   (driver driver)
+   (vdecu vdecu))
+
+  (:interface
+   (drcmdin
+    :type (member reset open close)))
+
+  (:connections
+   (= (drcmdin ?self)
+      (drcmdin (vdecu ?self)))
+   (= (cmdin1 (driver ?self))
+      (cmdin2 (vdecu ?self)))))

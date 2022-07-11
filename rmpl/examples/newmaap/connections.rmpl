@@ -1,0 +1,502 @@
+;;; -*- Mode:Common-Lisp; -*-
+
+(in-package :newmaap)
+
+;;; This file contains relation definitions that simplify making
+;;; connections in the NewMaap spacecraft.
+;;;
+;;; The first part of the file contains basic definitions for connecting
+;;; signals from two control units to a signal from a device.  These are
+;;; JOIN-... and SPLIT-... relations.  The JOIN-... relations take commands
+;;; from control units and multiplex them onto a single line.  The
+;;; SPLIT-... relations take a signal on one line and copies it onto a
+;;; number of output lines.
+;;;
+;;; The second part of the file uses the SPLIT-... and JOIN-... relations
+;;; to define higher level relations that connect up components.
+;;;
+;;; The third part of the file contains relations that are specifically
+;;; used to connect the vdecus, egecus, irus, and accelerometers, to the
+;;; effectors (main engine, rcs, rwa).
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Multiplexing and demultiplexing relations.
+;;;   The following relations allow two or more input signals to be
+;;;   "joined" into a single output line, and allow one input to be "split"
+;;;   onto two or more output lines.  The split is a straightforward copy
+;;;   of the input line onto each output line.  The join is more subtle: it
+;;;   is assumed that each type has a value denoting "no data".  It is
+;;;   further assumed that at most one input line will have valid data, and
+;;;   only that data is passed on.  No error checking is done to ensure
+;;;   that at most one line has valid data.  Split and join relations are
+;;;   defined for the following types:
+;;;     JOIN-ON-OFF-COMMAND
+;;;     JOIN-SR-COMMAND
+;;;     JOIN-ASSERT-VALUES
+;;;     JOIN-OPEN-CLOSE-COMMAND
+;;;     SPLIT-STATUS-VALUES
+;;;     SPLIT-VALID-OPEN-CLOSED-VALUES
+;;;     SPLIT-VALID-SR-VALUES
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defmacro join-on-off-command (?inputs ?output)
+  "?inputs, ?output of type ON-OFF-COMMAND"
+  
+  ;; Joins a set of input on/off commands into a single output
+  
+  `(and
+    ;; transfer the input that is not no-command.  Implicitly assuming at
+    ;; most one such input.
+    (forall ?input in ,?inputs
+      (mpl-unless (no-command ?input)
+                  (on-off-command-equal ?input ,?output)))
+    ;; when all the inputs are no-command, the output is no-command
+    (mpl-when (forall ?input in ,?inputs
+                (no-command ?input))
+              (no-command ,?output))))
+
+(defmacro join-sr-command (?inputs ?output)
+  "?inputs, ?output of type SR-COMMAND"
+  
+  ;; Joins a set of sr commands into a single output
+  
+  `(and
+    ;; transfer the input that is not no-command.  Implicitly assuming at
+    ;; most one such input.
+    (forall ?input in ,?inputs
+      (mpl-unless (no-command ?input)
+                  (and (sr-equal ?input ,?output)
+                       (not (no-command ,?output)))))
+    ;; when all the inputs are no-command, the output is no-command
+    (mpl-when (forall ?input in ,?inputs
+                (no-command ?input))
+              (no-command ,?output))))
+
+(defmacro join-assert-values (?inputs ?output)
+  "?inputs, ?output of type ASSERT-VALUES"
+  
+  ;; Joins a set of input asserted values into a single output.
+  
+  `(and
+    ;; transfer the input that is asserted.
+    (forall ?input in ,?inputs
+      (mpl-when (asserted ?input)
+                (asserted ,?output)))
+    ;; when none of the inputs is asserted, the output is not asserted
+    ;; either
+    (mpl-when (forall ?input in ,?inputs
+                (not-asserted ?input))
+              (not-asserted ,?output))))
+
+(defmacro join-open-close-command (?inputs ?output)
+  "?inputs, ?output of type OPEN-CLOSE-COMMAND"
+  
+  ;; Joins a set of input open/close commands into a single output
+  
+  `(and
+    ;; transfer the input that is not no-command.  Implicitly assuming at
+    ;; most one such input.
+    (forall ?input in ,?inputs
+      (mpl-unless (no-command ?input)
+                  (open-close-command-equal ?input ,?output)))
+    ;; when all the inputs are no-command, the output is no-command
+    (mpl-when (forall ?input in ,?inputs
+                (no-command ?input))
+              (no-command ,?output))))
+
+(defmacro split-status-values (?input ?outputs)
+  "?input, ?outputs of type STATUS-VALUES"
+  
+  ;; Copies the input status values to the outputs
+  
+  `(forall ?output in ,?outputs
+           (status-values-equal ,?input ?output)))
+
+(defmacro split-valid-open-closed-values (?input ?outputs)
+  "?input, ?outputs of type VALID-OPEN-CLOSED-VALUES"
+  
+  ;; Copies the valid open/closed status from input to outputs.  If the
+  ;; status is not valid, then it only copies over the valid-data status.
+  
+  `(forall ?output in ,?outputs
+           (valid-open-closed-values-equal ,?input ?output)))
+
+(defmacro split-valid-sr-values (?input ?outputs)
+  "?input, ?outputs of type VALID-SR-VALUES"
+  
+  ;; Copies the valid sr-values from input to outputs.  If the sr-values
+  ;; are not valid, then it only copies over the valid-data status.
+  
+  `(forall ?output in ,?outputs
+     (valid-sr-equal ,?input ?output)))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Higher level relations for connecting control units
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;; NOTE: All cmd connections are join, all status connections are split.
+
+(defmacro power-connection (?cu-device ?device ?cu-a ?cu-b)
+  "(power-cmd-out-{?cu-device} ?cu-a) \
+                                       --> (power-cmd-in ?device)
+   (power-cmd-out-{?cu-device} ?cu-b) /
+
+   of type ON-OFF-COMMAND."
+  
+  ;; Connects the power commands of ?DEVICE to the power outputs from the
+  ;; two control units.  The device is called ?CU-DEVICE by the control
+  ;; units ?CU-A and ?CU-B
+  
+  ;; (join-on-off-command ((power-cmd-out ?cu-device ?cu-a)
+  ;;   		(power-cmd-out ?cu-device ?cu-b))
+  ;;   	       (power-cmd-in ?device))
+  `(join-on-off-command ((,(intern (format nil "POWER-CMD-OUT-~A" ?cu-device)) ,?cu-a)
+                         (,(intern (format nil "POWER-CMD-OUT-~A" ?cu-device)) ,?cu-b))
+                       (power-cmd-in ,?device)))
+
+(defmacro status-connection (?cu-device ?device ?cu-a ?cu-b)
+  "                     /-> (status-in-{?cu-device} ?cu-a)
+   (status-out ?device)-
+                        \-> (status-in-{?cu-device} ?cu-b)
+
+   of type STATUS-VALUES."
+  
+  ;; Connects the status of ?DEVICE to the control units ?CU-A and ?CU-B.
+  ;; The device is called ?CU-DEVICE in these control units.
+
+  ;; (split-status-values (status-out ?device)
+  ;;                      ((status-in ?cu-device ?cu-a)
+  ;;                       (status-in ?cu-device ?cu-b)))
+  `(split-status-values (status-out ,?device)
+                        ((,(intern (format nil "STATUS-IN-~A" ?cu-device)) ,?cu-a)
+                         (,(intern (format nil "STATUS-IN-~A" ?cu-device)) ,?cu-b))))
+
+(defmacro valve-cmd-connection (?cu-valve ?valve-cmd ?cu-a ?cu-b)
+  "(valve-cmd-out-{?cu-device} ?cu-a) \
+                                       --> ?valve-cmd
+   (valve-cmd-out-{?cu-device} ?cu-b) /
+
+  of type OPEN-CLOSE-COMMAND."
+  
+  ;; Connects the command ?VALVE-CMD to the control units ?CU-A and ?CU-B.
+  ;; The valve is called ?CU-VALVE in these control units.
+  
+  ;; (join-open-close-command ((valve-cmd-out ?cu-valve ?cu-a)
+  ;;                           (valve-cmd-out ?cu-valve ?cu-b))
+  ;;                          ?valve-cmd)
+  `(join-open-close-command ((,(intern (format nil "VALVE-CMD-OUT-~A" ?cu-valve)) ,?cu-a)
+                             (,(intern (format nil "VALVE-CMD-OUT-~A" ?cu-valve)) ,?cu-b))
+                            ,?valve-cmd))
+
+(defmacro analog-cmd-connection (?type ?cu-name ?name ?cu-a ?cu-b)
+  "({type}-{?cu-device} ?cu-a) \
+                                 --> ?name
+   ({type}-{?cu-device} ?cu-b) /
+
+  of type SR-COMMAND."
+  
+  ;; Connects an analog cmd called ?NAME to control units ?CU-A and
+  ;; ?CU-B.  ?TYPE is the type of the cmd from the control units'
+  ;; perspective, and the specific cmd is called ?CU-NAME.
+  
+  ;; (join-sr-command ((?type ?cu-name ?cu-a)
+  ;;                   (?type ?cu-name ?cu-b))
+  ;;                  ?name)
+  `(join-sr-command ((,(intern (format nil "~A-~A" ?type ?cu-name)) ,?cu-a)
+                     (,(intern (format nil "~A-~A" ?type ?cu-name)) ,?cu-b))
+                    ,?name))
+
+(defmacro analog-status-connection (?type ?cu-name ?name ?cu-a ?cu-b)
+  "        /---> ({type}-{?cu-device} ?cu-a)
+   ?name --
+           \---> ({type}-{?cu-device} ?cu-b)
+
+  of type VALID-SR-VALUES."
+  
+  ;; Connects an analog signal called ?NAME to control units ?CU-A and
+  ;; ?CU-B.  ?TYPE is the type of the signal from the control units'
+  ;; perspective, and the specific signal is called ?CU-NAME.
+  
+  ;; (split-valid-sr-values ?name
+  ;;                        ((?type ?cu-name ?cu-a)
+  ;;                         (?type ?cu-name ?cu-b)))
+  `(split-valid-sr-values ,?name
+                          ((,(intern (format nil "~A-~A" ?type ?cu-name)) ,?cu-a)
+                           (,(intern (format nil "~A-~A" ?type ?cu-name)) ,?cu-b))))
+
+(defmacro driver-connections (?cu-driver ?driver ?cu-a ?cu-b)
+  " For ?driver, ?cu-a, ?cu-b,
+
+   (power-cmd-out-{?cu-device} ?cu-a) \
+                                       --> (power-cmd-in ?device)
+   (power-cmd-out-{?cu-device} ?cu-b) /
+   of type ON-OFF-COMMAND.
+
+                         /-> (status-in-{?cu-device} ?cu-a)
+   (status-out ?device)-
+                         \-> (status-in-{?cu-device} ?cu-b)
+   of type STATUS-VALUES.
+  "
+
+  ;; Connects a driver named ?CU-DRIVER by the control unit to a driver
+  ;; named ?DRIVER by the rcs/me system.  The two control units
+  ;; involved are ?CU-A and ?CU-B
+
+  `(and 
+    (power-connection ,?cu-driver ,?driver ,?cu-a ,?cu-b)
+    (status-connection ,?cu-driver ,?driver ,?cu-a ,?cu-b)))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;; Connecting the two VDECUs to the two RCS branches
+;;;   Use VDECU-RCS-CONNECTIONS
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defmacro vdecu-rcs-cbh-connections (self)
+  
+  ;; connecting the vdecus to the cat bed heaters
+  
+  `(and
+    ;; Power to the CBHs
+    ;; ON-OFF-COMMAND: type match
+    (power-connection cbh_a (cbh (a (rcs ,self))) (vdecu_a (vs ,self)) (vdecu_b (vs ,self)))
+    (power-connection cbh_b (cbh (b (rcs ,self))) (vdecu_a (vs ,self)) (vdecu_b (vs ,self)))
+    ;; Sensed temperatures
+    ;; VALID-SR-VALUES: type match
+    (analog-status-connection temperature-in cbh_a 
+                              (reading (temp-out_rcs (a (rcs ,self))))
+                              (vdecu_a (vs ,self)) (vdecu_b (vs ,self)))
+    (analog-status-connection temperature-in cbh_b 
+                              (reading (temp-out_rcs (b (rcs ,self))))
+                              (vdecu_a (vs ,self)) (vdecu_b (vs ,self)))))
+
+(defmacro vdecu-rcs-thruster-connections (self)
+  
+  ;; connecting the vdecus to the thrusters
+  
+  `(and
+    ;; thruster commands
+    ;; SR-COMMAND: type match
+    (analog-cmd-connection torque-cmd-out rcs_a
+                           (cmd-in-torque-br (mpd (a (rcs ,self))))
+                           (vdecu_a (vs ,self)) (vdecu_b (vs ,self)))
+    (analog-cmd-connection torque-cmd-out rcs_b
+                           (cmd-in-torque-br (mpd (b (rcs ,self))))
+                           (vdecu_a (vs ,self)) (vdecu_b (vs ,self)))))
+
+(defmacro vdecu-rcs-driver-connections (self)
+  
+  ;; connecting the vdecus to the rcs drivers
+  
+  `(and
+    ;; Driver commands
+    ;; POWER-CMD-OUT connections and STATUS connections: type match
+    (driver-connections mpvd_a (mpd (a (rcs ,self))) (vdecu_a (vs ,self)) (vdecu_b (vs ,self)))
+    (driver-connections mpvd_b (mpd (b (rcs ,self))) (vdecu_a (vs ,self)) (vdecu_b (vs ,self)))))
+
+(defmacro vdecu-rcs-valve-connections (self)
+  
+  ;; connecting the vdecus to the rcs latch valves
+  
+  `(and
+    ;; valve commands
+    ;; OPEN-CLOSE-COMMAND: type match
+    (valve-cmd-connection mpv_a (cmd-in-hydrazine-lv (mpd (a (rcs ,self))))
+                          (vdecu_a (vs ,self)) (vdecu_b (vs ,self)))
+    (valve-cmd-connection mpv_b (cmd-in-hydrazine-lv (mpd (b (rcs ,self))))
+                          (vdecu_a (vs ,self)) (vdecu_b (vs ,self)))))
+
+(defmacro vdecu-rcs-connections (self)
+  
+  ;; Used to hook up the vdecus to the rcs branches
+
+  `(and
+    (vdecu-rcs-cbh-connections ,self)
+    (vdecu-rcs-thruster-connections ,self)
+    (vdecu-rcs-driver-connections ,self)
+    (vdecu-rcs-valve-connections ,self)))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;; Connecting the two VDECUs to the two MEs
+;;;   Use VDECU-ME-CONNECTIONS
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defmacro vdecu-me-bph-connections (self)
+  
+  ;; Connecting the vdecus to the base plate heater
+
+  ;; ON-OFF-COMMAND: type match
+  `(power-connection bph_a (bph (mes ,self)) (vdecu_a (vs ,self)) (vdecu_b (vs ,self))))
+
+(defmacro vdecu-me-driver-connections (self)
+  
+  ;; Connects the vdecus to the main engine driver commands
+
+  `(and
+    ;; Biprop latch valve driver commands and status
+    ;; POWER-CMD connections and STATUS connections: type match
+    (driver-connections bpolvd_a (bplvd-ox (a (mes ,self))) (vdecu_a (vs ,self)) (vdecu_b (vs ,self)))
+    (driver-connections bpflvd_a (bplvd-fuel (a (mes ,self))) (vdecu_a (vs ,self)) (vdecu_b (vs ,self)))
+    (driver-connections bpolvd_b (bplvd-ox (b (mes ,self))) (vdecu_a (vs ,self)) (vdecu_b (vs ,self)))
+    (driver-connections bpflvd_b (bplvd-fuel (b (mes ,self))) (vdecu_a (vs ,self)) (vdecu_b (vs ,self)))
+    ;; Main engine valve driver commands and status
+    ;; POWER-CMD connections and STATUS connections: type match
+    (driver-connections mevd_a (mevd (a (mes ,self))) (vdecu_a (vs ,self)) (vdecu_b (vs ,self)))
+    (driver-connections mevd_b (mevd (b (mes ,self))) (vdecu_a (vs ,self)) (vdecu_b (vs ,self)))
+    ;; Helium latch valve driver command and status
+    ;; POWER-CMD connections and STATUS connections: type match
+    (driver-connections helvd_a (helvd_a (mes ,self)) (vdecu_a (vs ,self)) (vdecu_b (vs ,self)))))
+
+(defmacro vdecu-me-valve-cmd-connections (self)
+  
+  ;; Connects the vdeucs to the main engine valves commands
+  
+  `(and
+    ;; biprop valves
+    ;; OPEN-CLOSE-COMMAND: type match
+    (valve-cmd-connection bpolv_a (cmd-in-lv-ox (bplvd-ox (a (mes ,self))))
+                          (vdecu_a (vs ,self)) (vdecu_b (vs ,self)))
+    (valve-cmd-connection bpflv_a (cmd-in-lv-fuel (bplvd-fuel (a (mes ,self))))
+                          (vdecu_a (vs ,self)) (vdecu_b (vs ,self)))
+    (valve-cmd-connection bpolv_b (cmd-in-lv-ox (bplvd-ox (b (mes ,self))))
+                          (vdecu_a (vs ,self)) (vdecu_b (vs ,self)))
+    (valve-cmd-connection bpflv_b (cmd-in-lv-fuel (bplvd-fuel (b (mes ,self))))
+                          (vdecu_a (vs ,self)) (vdecu_b (vs ,self)))
+    ;; main engine valves
+    ;; OPEN-CLOSE-COMMAND: type match
+    (valve-cmd-connection mev_a (cmd-in-me-ox-fuel (mevd (a (mes ,self))))
+                          (vdecu_a (vs ,self)) (vdecu_b (vs ,self)))
+    (valve-cmd-connection mev_b (cmd-in-me-ox-fuel (mevd (b (mes ,self))))
+                          (vdecu_a (vs ,self)) (vdecu_b (vs ,self)))
+    ;; helium latch valves
+    ;; OPEN-CLOSE-COMMAND: type match
+    (valve-cmd-connection helv_a (cmd-in-lv-he (helvd_a (mes ,self)))
+                          (vdecu_a (vs ,self)) (vdecu_b (vs ,self)))))
+
+;; TODO: (asserted (pyro b))
+(defmacro vdecu-me-pyro-connections (self)
+  
+  ;; Connects up the vdecu to the main engine pyro.
+  ;; Note that even though the fire commands are of type asserted-values,
+  ;; the (pyro b) only has the asserted predicate. 
+  
+  `(iff (or (asserted (fire-cmd-out-me_pyro_b (vdecu_a (vs ,self))))
+            (asserted (fire-cmd-out-me_pyro_b (vdecu_b (vs ,self)))))
+        (asserted (pyro b))))
+
+(defmacro vdecu-me-valve-position-connections (self)
+  
+  ;; Connects up the vdecu to the biprop latch valve positions
+  
+  `(and
+    ;; VALID-OPEN-CLOSED-VALUES: type match
+    (split-valid-open-closed-values (position-out-lv-ox (bplvd-ox (a (mes ,self))))
+                                    ((position-in-bpolv_a (vdecu_a (vs ,self)))
+                                     (position-in-bpolv_a (vdecu_b (vs ,self)))))
+    (split-valid-open-closed-values (position-out-lv-fuel (bplvd-fuel (a (mes ,self))))
+                                    ((position-in-bpflv_a (vdecu_a (vs ,self)))
+                                     (position-in-bpflv_a (vdecu_b (vs ,self)))))
+    (split-valid-open-closed-values (position-out-lv-ox (bplvd-ox (b (mes ,self))))
+                                    ((position-in-bpolv_b (vdecu_a (vs ,self)))
+                                     (position-in-bpolv_b (vdecu_b (vs ,self)))))
+    (split-valid-open-closed-values (position-out-lv-fuel (bplvd-fuel (b (mes ,self))))
+                                    ((position-in-bpflv_b (vdecu_a (vs ,self)))
+                                     (position-in-bpflv_b (vdecu_b (vs ,self)))))))
+
+(defmacro vdecu-me-temperature-connections (self)
+  
+  ;; connects the vdecu to the main engine's temperature output
+
+  ;; VALID-SR-VALUES: type match
+  `(analog-status-connection temperature-in meinj_a 
+                             (reading (temp-out_me (mes ,self)))
+                             (vdecu_a (vs ,self)) (vdecu_b (vs ,self))))
+
+(defmacro vdecu-me-connections (self)
+  
+  ;; Puts together all the vdecu to main engine connections
+  
+  `(and
+    (vdecu-me-bph-connections ,self)
+    (vdecu-me-driver-connections ,self)
+    (vdecu-me-valve-cmd-connections ,self)
+    ;; TODO fix this
+    ;;(vdecu-me-pyro-connections ,self)
+    (vdecu-me-valve-position-connections ,self)
+    (vdecu-me-temperature-connections ,self)))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;; Connecting the two EGECUs to the two MEs
+;;;   Use EGECU-ME-CONNECTIONS
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defmacro egecu-me-connections (self)
+  
+  ;; Connects the EGECUs to the gimbal drivers
+  
+  `(and
+    ;; Power commands and status to/from the gimbal drivers
+    ;; POWER-CMD connections and STATUS connections: type match
+    (driver-connections eged_a (eged (a (mes ,self))) (egecu_a (es ,self)) (egecu_b (es ,self)))
+    (driver-connections eged_b (eged (b (mes ,self))) (egecu_a (es ,self)) (egecu_b (es ,self)))
+    ;; angle commands to the engine gimbal actuators
+    ;; SR-COMMAND: type match
+    (analog-cmd-connection gimbal-cmd-out ega_a (cmd-in-ega (eged (a (mes ,self))))
+                           (egecu_a (es ,self)) (egecu_b (es ,self)))
+    (analog-cmd-connection gimbal-cmd-out ega_b (cmd-in-ega (eged (b (mes ,self))))
+                           (egecu_a (es ,self)) (egecu_b (es ,self)))
+    ;; angle measurement from the gimbal actuators
+    ;; VALID-SR-VALUES: type match
+    (analog-status-connection angle-in ega_a (analog-out-ega (eged (a (mes ,self))))
+                              (egecu_a (es ,self)) (egecu_b (es ,self)))
+    (analog-status-connection angle-in ega_b (analog-out-ega (eged (b (mes ,self))))
+                              (egecu_a (es ,self)) (egecu_b (es ,self)))))
+
+;; ===================================================
+;; Connecting the spacecraft dynamics
+;; ===================================================
+
+(defmacro spacecraft-dynamics-connections (self)
+  `(list
+    (= (THRUST-THRSTR-A-POSITIVE-1 (dynamics ,self))
+       (thrust (THRSTR-POSITIVE-1 (ctl-thrst-pos (a (rcs ,self))))))
+    (= (THRUST-THRSTR-A-POSITIVE-2 (dynamics ,self))
+       (thrust (THRSTR-POSITIVE-2 (ctl-thrst-pos (a (rcs ,self))))))
+    (= (THRUST-THRSTR-B-POSITIVE-1 (dynamics ,self))
+       (thrust (THRSTR-POSITIVE-1 (ctl-thrst-pos (b (rcs ,self))))))
+    (= (THRUST-THRSTR-B-POSITIVE-2 (dynamics ,self))
+       (thrust (THRSTR-POSITIVE-2 (ctl-thrst-pos (b (rcs ,self))))))
+    
+    (= (THRUST-THRSTR-A-NEGATIVE-1 (dynamics ,self))
+       (thrust (THRSTR-NEGATIVE-1 (ctl-thrst-neg (a (rcs ,self))))))
+    (= (THRUST-THRSTR-A-NEGATIVE-2 (dynamics ,self))
+       (thrust (THRSTR-NEGATIVE-2 (ctl-thrst-neg (a (rcs ,self))))))
+    (= (THRUST-THRSTR-B-NEGATIVE-1 (dynamics ,self))
+       (thrust (THRSTR-NEGATIVE-1 (ctl-thrst-neg (b (rcs ,self))))))
+    (= (THRUST-THRSTR-B-NEGATIVE-2 (dynamics ,self))
+       (thrust (THRSTR-NEGATIVE-2 (ctl-thrst-neg (b (rcs ,self))))))
+
+    (= (THRUST-ME_A (dynamics ,self))
+       (thrust (me (a (mes ,self)))))
+    (= (THRUST-ME_B (dynamics ,self))
+       (thrust (me (b (mes ,self)))))
+
+    (= (TORQUE-RWA_A (dynamics ,self))
+       (torque (rwa_a (rws ,self))))
+    (= (TORQUE-RWA_B (dynamics ,self))
+       (torque (rwa_b (rws ,self))))
+
+    ;; output
+    ;; attitude rate measured by both irus
+    (= (ATTITUDE-RATE (dynamics ,self))
+       (attitude-rate (iru_a (ads ,self))))
+    (= (ATTITUDE-RATE (dynamics ,self))
+       (attitude-rate (iru_b (ads ,self))))
+
+    ;; acceleration
+    (= (ACCELERATION (dynamics ,self))
+       (acceleration (acc_a (dvms ,self))))))
+

@@ -1,0 +1,9 @@
+*~
+\#*\#
+/build
+/docs
+*.fasl
+*.fas
+*.abcl
+*.lib
+*.lx64fsl

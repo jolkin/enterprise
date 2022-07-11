@@ -16,8 +16,8 @@
   :description "Contains algorithms for checking temporal controllability."
   :maintainer "MIT MERS Group"
   :components
-  ((:file "package")
-   (:module "temporal-controllability/osrc"
+  ((:file "temporal-controllability/package")
+   (:module "temporal-controllability/src"
             :serial t
             :components
             ((:file "infinity")

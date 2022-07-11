@@ -1,0 +1,23 @@
+;;; -*- Mode: common-lisp; -*-
+(:api-version "0.4")
+
+(:source "mers"
+ :type :clpi
+ :url "https://clpi.mers.group/")
+
+(:source "quicklisp"
+ :type :ql-clpi
+ :url "https://quicklisp.common-lisp-project-index.org/")
+
+;; Needed for building the windows installer
+(:system :s-xml)
+
+;; Documentation
+(:system "mgl-pax/full")
+
+;; Currently needed because asdf-release-ops lazy loads systems..
+(:project "asdf-release-ops")
+
+(:asd "rmpl.asd")
+(:asd "rmpl-test.asd")
+(:asd "rmpl+swank.asd")

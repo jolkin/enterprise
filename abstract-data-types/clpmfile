@@ -1,0 +1,15 @@
+;;; -*- mode: common-lisp -*-
+(:api-version "0.3")
+
+(:source "mers"
+ :type :clpi
+ :url "https://clpi.mers.group/")
+
+(:source "quicklisp"
+ :url "https://quicklisp.common-lisp-project-index.org/"
+ :type :ql-clpi)
+
+;; Needed for linting.
+(:system "cl-ppcre")
+
+(:asd "abstract-data-types.asd")

@@ -1,0 +1,15 @@
+The =mers= folder contains predicate and annotation definitions that are useful
+for MERS projects. Additionally, it maps those predicates (where possible) to
+other predicates so that non MERS solvers can use them. Eventually, we may want
+to consider breaking that subfolder into its own project as it really has
+nothing that ties it to Odo. You will want to include files from this folder
+directly into your minizinc files.
+
+The =odo= folder is Odo's Minizinc solver library. It contains overrides for
+many predicates that keep them from being translated to simpler
+predicates. Typically, these files should *not* be included into your Minizinc
+files. Instead, solvers like Opsat should install a configuration file that
+tells the Minizinc compiler to inject this folder into its search path.
+
+Whenever you add (or remove) a file to any subfolder, be sure to update the
+corresponding system in odo.asd as well.

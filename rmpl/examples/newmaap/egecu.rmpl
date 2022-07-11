@@ -1,0 +1,509 @@
+;;; -*- Mode:Common-Lisp; -*-
+
+(in-package :newmaap)
+
+;; TODO: connected mostly
+;; Has its own power-cmd-in, status-out, and reset-cmd-in.
+;; Some reset-cmd-in-XXX does not have target
+
+;;;
+;;;
+;;; This file contains the EGECU model
+;;;
+;;; It assumes that the types and relations defined in general.lisp are
+;;; loaded 
+;;;
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; EGECU-specific relations
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; EGECU-OUTPUTS-INVALID asserts that various outputs from the egecu
+;;; either have no valid data or have no command, as appropriate.
+(defrelation egecu-outputs-invalid (?name)
+  
+  ;; Asserts that the command and data outputs of an egecu are invalid.
+
+  (and (none (status-out ?name))
+       (and (no-command (power-cmd-out-eged_a ?name))
+		    (not-asserted (reset-cmd-out-eged_a ?name))
+		    (no-data (status-out-eged_a ?name)))
+       (and (no-command (power-cmd-out-eged_b ?name))
+		    (not-asserted (reset-cmd-out-eged_b ?name))
+		    (no-data (status-out-eged_b ?name)))
+       (and (no-command (gimbal-cmd-out-ega_a ?name))
+		    (not (valid-data (angle-out-ega_a ?name))))
+       (and (no-command (gimbal-cmd-out-ega_b ?name))
+		    (not (valid-data (angle-out-ega_b ?name))))
+       ;; and the egecu is not in the powered-on mode
+       ;;  TODO: predicate on locations
+       ;;(not (powered-on ?name))
+       ))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; EGECU component definition
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;  
+
+;; TODO: we made a fixed component
+(defcomponent egecu (?name)
+  
+  ;; ?name is the EGECU's name
+  ;; ?drivers is the list of engine gimbal drivers
+  ;; ?gimbals is the list of engine gimbal actuators
+  ;;
+  ;; The EGECU's interface to the rest of the flight software.
+  ;;
+  ;; Commands that can be sent to the EGECU:
+  ;;   (power-cmd-in ?name) : the on/off command to the EGECU
+  ;;   (reset-cmd-in ?name) : the reset signal that is asserted or not
+  ;;   (power-cmd-in ?driver ?name) : the power command to each driver
+  ;;   (reset-cmd-in ?driver ?name) : the reset signal to each driver
+  ;;   (gimbal-cmd-in ?gimbal ?name) : the gimbal angle command
+  ;;
+  ;; Data returned by the EGECU:
+  ;;   (status-out ?name) : the status of the EGECU (none or ready)
+  ;;   (status-out ?driver ?name) : the status of the drivers
+  ;;   (angle-out ?gimbal ?name) : the measured angle from the gimbals
+
+ (:interface
+   (power-cmd-in
+    :type on-off-command)
+   
+   (reset-cmd-in
+    :type assert-values)
+   
+   (status-out
+    :type status-values)
+
+   ;; eged_a driver
+   (power-cmd-in-eged_a
+    :type on-off-command)
+   (power-cmd-out-eged_a
+    :type on-off-command)
+   (reset-cmd-in-eged_a
+    :type assert-values)
+   (reset-cmd-out-eged_a
+    :type assert-values)
+   (status-out-eged_a
+    :type status-values)
+   (status-in-eged_a
+    :type status-values)
+
+   ;; eged_b driver
+   (power-cmd-in-eged_b
+    :type on-off-command)
+   (power-cmd-out-eged_b
+    :type on-off-command)
+   (reset-cmd-in-eged_b
+    :type assert-values)
+   (reset-cmd-out-eged_b
+    :type assert-values)
+   (status-out-eged_b
+    :type status-values)
+   (status-in-eged_b
+    :type status-values)
+
+   ;; ega_a gimbal
+   (gimbal-cmd-in-ega_a
+    :type sr-command)
+   (gimbal-cmd-out-ega_a
+    :type sr-command)
+   (angle-in-ega_a
+    :type valid-sr-values)
+   (angle-out-ega_a
+    :type valid-sr-values)
+
+   ;; ega_b gimbal
+   (gimbal-cmd-in-ega_b
+    :type sr-command)
+   (gimbal-cmd-out-ega_b
+    :type sr-command)
+   (angle-in-ega_b
+    :type valid-sr-values)
+   (angle-out-ega_b
+    :type valid-sr-values))
+
+ ;; TODO: predicate on location
+ ;; (:declarations
+ ;;   (and 
+ ;;    ;; added a powered-on predicate to syntactically simplify stating that
+ ;;    ;; the egecu is powered-on.  
+ ;;    (powered-on ?name)))
+
+ (:model
+  (and
+   ;; the status of the egecu is always reported
+   (not (no-data (status-out ?name)))))
+ 
+ ;; TODO: initial mode
+ ;; (:background
+ ;;  :initial-mode powered-off)
+
+ (:modes
+  (powered-off
+   ;; Mode in which the EGECU is off
+   :type :ok-mode
+   :model (and
+           ;; All cmd and data outputs of the egecu are invalid.  This
+           ;; relation also sets the status-out of the egecu to NONE.
+           (egecu-outputs-invalid ?name))
+   :transitions ((powered-off.turn-on :when (on (power-cmd-in ?name))
+                          :next (powered-on)
+                          ;;:cost 2
+                          )
+                 ;;(:otherwise :persist)
+                 ))
+  
+   (powered-on
+    :type :ok-mode
+    ;; Mode in which the EGECU is on and operating normally
+    :model (and
+            ;; A powered on EGECU is ready
+            (ready (status-out ?name))
+            ;; and it is powered-on
+            ;; TODO: predicate for locations for components
+            ;; (powered-on ?name)
+            ;; The commands and data are successfully transferred through. 
+            ;; The driver commands and status
+            (and
+             (and 
+              (on-off-command-equal (power-cmd-in-eged_a ?name)
+                                    (power-cmd-out-eged_a ?name))
+              (status-values-equal (status-in-eged_a ?name)
+                                   (status-out-eged_a ?name)))
+             (and 
+              (on-off-command-equal (power-cmd-in-eged_b ?name)
+                                    (power-cmd-out-eged_b ?name))
+              (status-values-equal (status-in-eged_b ?name)
+                                   (status-out-eged_b ?name))))
+            ;; The gimbal commands and measurements
+            (and
+             (and 
+              (sr-command-equal (gimbal-cmd-in-ega_a ?name)
+                                (gimbal-cmd-out-ega_a ?name))
+              (valid-sr-equal (angle-in-ega_a ?name)
+                              (angle-out-ega_a ?name)))
+             (and 
+              (sr-command-equal (gimbal-cmd-in-ega_b ?name)
+                                (gimbal-cmd-out-ega_b ?name))
+              (valid-sr-equal (angle-in-ega_b ?name)
+                              (angle-out-ega_b ?name)))))
+    :transitions ((powered-on.turn-off :when (off (power-cmd-in ?name))
+                            :next (powered-off)
+                            ;;:cost 2
+                            )
+                  ;;(:otherwise :persist)
+                  ))
+   
+   (reset-clearable-failure-to-communicate
+    :type :fault-mode
+    :probability .001
+    ;; The EGECU fails to communicate, but it can be repaired by resetting it
+    :model (and
+            ;; All cmd and data outputs of the egecu are invalid.  This
+            ;; relation also sets the status-out of the egecu to NONE.
+            (egecu-outputs-invalid ?name))
+    :transitions (;; the egecu can be powered on by resetting it
+                  (reset-clearable-failure-to-communicate.reset :when (asserted (reset-cmd-in ?name))
+                         :next (powered-on)
+                         ;;:cost 1
+                         )
+                  ;; it can also be turned off, which supports power cycling
+                  (reset-clearable-failure-to-communicate.turn-off :when (off (power-cmd-in ?name))
+                            :next (powered-off)
+                            ;;:cost 2
+                            )
+                  ;;(:otherwise :persist)
+                  ))
+   
+   (unrecoverable-failure-to-communicate
+    :type :fault-mode
+    :probability .0001
+    ;; The EGECU fails to communicate, and this failure cannot be repaired
+    :model (and
+            ;; All cmd and data outputs of the egecu are invalid.  This
+            ;; relation also sets the status-out of the egecu to NONE.
+            (egecu-outputs-invalid ?name))
+    :transitions ((unrecoverable-failure-to-communicate.turn-off :when (off (power-cmd-in ?name))
+                            :next (powered-off-and-failed)
+                            ;;:cost 2
+                            )
+                  ;;(:otherwise :persist)
+                  ))
+   
+   (powered-off-and-failed
+    ;; Mode in which the EGECU is off and failed
+    :type :fault-mode
+    :probability .00001
+    :model (and
+            ;; All cmd and data outputs of the egecu are invalid.  This
+            ;; relation also sets the status-out of the egecu to NONE.
+            (egecu-outputs-invalid ?name))
+    ;; We define no transitions for this mode.  Once an EGECU has failed and
+    ;; has been powered off, we can't do anything more about it
+    )))
+
+;; (defcomponent egecu (?name ?drivers ?gimbals)
+  
+;;   ;; ?name is the EGECU's name
+;;   ;; ?drivers is the list of engine gimbal drivers
+;;   ;; ?gimbals is the list of engine gimbal actuators
+;;   ;;
+;;   ;; The EGECU's interface to the rest of the flight software.
+;;   ;;
+;;   ;; Commands that can be sent to the EGECU:
+;;   ;;   (power-cmd-in ?name) : the on/off command to the EGECU
+;;   ;;   (reset-cmd-in ?name) : the reset signal that is asserted or not
+;;   ;;   (power-cmd-in ?driver ?name) : the power command to each driver
+;;   ;;   (reset-cmd-in ?driver ?name) : the reset signal to each driver
+;;   ;;   (gimbal-cmd-in ?gimbal ?name) : the gimbal angle command
+;;   ;;
+;;   ;; Data returned by the EGECU:
+;;   ;;   (status-out ?name) : the status of the EGECU (none or ready)
+;;   ;;   (status-out ?driver ?name) : the status of the drivers
+;;   ;;   (angle-out ?gimbal ?name) : the measured angle from the gimbals
+
+;;   (:attributes
+;;    (and
+
+;;     ;; The command to turn on/off and reset the egecu, and its status
+;;     (on-off-command (power-cmd-in ?name))
+;;     (assert-values (reset-cmd-in ?name))
+;;     (status-values (status-out ?name))
+    
+;;     ;; The driver commands and status
+;;     (forall ?driver in ?drivers
+;;         (and (on-off-command (power-cmd-in ?driver ?name))
+;;     	 (on-off-command (power-cmd-out ?driver ?name))
+;;     	 (assert-values (reset-cmd-in ?driver ?name))
+;;     	 (assert-values (reset-cmd-out ?driver ?name))
+;;     	 (status-values (status-out ?driver ?name))
+;;     	 (status-values (status-in ?driver ?name))))
+
+;;     ;; The gimbal angle commands and the measured angles
+;;     (forall ?gimbal in ?gimbals
+;;         (and (sr-values (gimbal-cmd-in ?gimbal ?name))
+;;     	 (sr-values (gimbal-cmd-out ?gimbal ?name))
+;;     	 (sr-values (angle-in ?gimbal ?name))
+;;     	 (sr-values (angle-out ?gimbal ?name))))    
+;;     )
+;;    )
+  
+;;   (:declarations
+;;    (and 
+    
+;;     ;; The gimbal angle command can be a no command, and the measured
+;;     ;; gimbal angle can have valid-data or not
+;;     (forall ?gimbal in ?gimbals
+;;         (and (no-command (gimbal-cmd-in ?gimbal ?name))
+;;     	 (no-command (gimbal-cmd-out ?gimbal ?name))
+;;     	 (valid-data (angle-in ?gimbal ?name))
+;;     	 (valid-data (angle-out ?gimbal ?name))))
+    
+;;     ;; added a powered-on predicate to syntactically simplify stating that
+;;     ;; the egecu is powered-on.  
+;;     (powered-on ?name)
+;;     )
+;;    )
+
+;;   (:background
+;;    :model (and
+;;        ;; the status of the egecu is always reported
+;;        (not (no-data (status-out ?name)))
+;;        )
+;;    :initial-mode powered-off)
+
+;;   (powered-off
+;;    ;; Mode in which the EGECU is off
+;;    :type :ok-mode
+;;    :model (and
+;;            ;; All cmd and data outputs of the egecu are invalid.  This
+;;            ;; relation also sets the status-out of the egecu to NONE.
+;;            (egecu-outputs-invalid ?name ?drivers ?gimbals))
+;;    :transitions ((turn-on :when (on (power-cmd-in ?name))
+;;                           :next (powered-on)
+;;                           :cost 2)
+;;                  (:otherwise :persist)))
+  
+;;   (powered-on
+;;    :type :ok-mode
+;;    ;; Mode in which the EGECU is on and operating normally
+;;    :model (and
+;;            ;; A powered on EGECU is ready
+;;            (= (status-out ?name) 'ready)
+;;            ;; and it is powered-on
+;;            (powered-on ?name)
+;;            ;; The commands and data are successfully transferred through. 
+;;            ;; The driver commands and status
+;;            (forall ?driver in ?drivers
+;;              (and 
+;;               (on-off-command-equal (power-cmd-in ?driver ?name)
+;;                                     (power-cmd-out ?driver ?name))
+;;               (status-values-equal (status-in ?driver ?name)
+;;                                    (status-out ?driver ?name))))
+;;            ;; The gimbal commands and measurements
+;;            (forall ?gimbal in ?gimbals
+;;              (and 
+;;               (sr-command-equal (gimbal-cmd-in ?gimbal ?name)
+;;                                 (gimbal-cmd-out ?gimbal ?name))
+;;               (valid-sr-equal (angle-in ?gimbal ?name)
+;;                               (angle-out ?gimbal ?name))))
+;;            )
+;;    :transitions ((turn-off :when (off (power-cmd-in ?name))
+;;                            :next (powered-off)
+;;                            :cost 2)
+;;                  (:otherwise :persist)))
+  
+;;   (reset-clearable-failure-to-communicate
+;;    :type :fault-mode
+;;    :probability .001
+;;    ;; The EGECU fails to communicate, but it can be repaired by resetting it
+;;    :model (and
+;;            ;; All cmd and data outputs of the egecu are invalid.  This
+;;            ;; relation also sets the status-out of the egecu to NONE.
+;;            (egecu-outputs-invalid ?name ?drivers ?gimbals))
+;;    :transitions (;; the egecu can be powered on by resetting it
+;;                  (reset :when (asserted (reset-cmd-in ?name))
+;;                         :next (powered-on)
+;;                         :cost 1)
+;;                  ;; it can also be turned off, which supports power cycling
+;;                  (turn-off :when (off (power-cmd-in ?name))
+;;                            :next (powered-off)
+;;                            :cost 2)
+;;                  (:otherwise :persist)))
+  
+;;   (unrecoverable-failure-to-communicate
+;;    :type :fault-mode
+;;    :probability .0001
+;;    ;; The EGECU fails to communicate, and this failure cannot be repaired
+;;    :model (and
+;;            ;; All cmd and data outputs of the egecu are invalid.  This
+;;            ;; relation also sets the status-out of the egecu to NONE.
+;;            (egecu-outputs-invalid ?name ?drivers ?gimbals))
+;;    :transitions ((turn-off :when (off (power-cmd-in ?name))
+;;                            :next (powered-off-and-failed)
+;;                            :cost 2)
+;;                  (:otherwise :persist)))
+  
+;;   (powered-off-and-failed
+;;    ;; Mode in which the EGECU is off and failed
+;;    :type :fault-mode
+;;    :probability .00001
+;;    :model (and
+;;            ;; All cmd and data outputs of the egecu are invalid.  This
+;;            ;; relation also sets the status-out of the egecu to NONE.
+;;            (egecu-outputs-invalid ?name ?drivers ?gimbals))
+;;    ;; We define no transitions for this mode.  Once an EGECU has failed and
+;;    ;; has been powered off, we can't do anything more about it
+;;    ))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; EGECU-SYSTEM
+;;;   This module creates two EGECUs named EGECU_A and EGECU_B which
+;;;   control the following: 
+;;;
+;;;   Drivers:
+;;;     EGED_A, EGED_B : engine gimbal drivers
+;;;   Gimbals:
+;;;     EGA_A, EGA_B : engine gimbals
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defmodule egecu-system (self)
+
+  (:structure
+   (egecu_a egecu)
+   (egecu_b egecu))
+  
+  ;; (:structure
+  ;;  (egecu egecu_a
+  ;;         ;; Drivers
+  ;;         (eged_a eged_b)
+  ;;         ;; gimbals
+  ;;         (ega_a ega_b)
+  ;;         )
+  ;;  (egecu egecu_b
+  ;;         ;; Drivers
+  ;;         (eged_a eged_b)
+  ;;         ;; gimbals
+  ;;         (ega_a ega_b)
+  ;;         )
+  ;;  )
+  
+  ;;TODO
+  ;; (:facts
+  ;;  ;; Recovery facts
+  ;;  (and
+  ;;   (iff (egecu-system-ready)
+  ;;        (or (powered-on egecu_a)
+  ;;            (powered-on egecu_b)))
+  ;;   )
+  ;;  )
+  ;; (:declarations
+  ;;  (egecu-system-ready)
+  ;;  )
+  )
+
+
+;; The following is a list of all ports in vdecu
+;; +: marked meaning connected in connections.rmpl
+
+;; (power-cmd-in
+;;  :type on-off-command)
+;; (reset-cmd-in
+;;  :type assert-values)
+;; (status-out
+;;  :type status-values)
+
+;; ;; eged_a driver
+;; (power-cmd-in-eged_a
+;;  :type on-off-command)
+;; + (power-cmd-out-eged_a
+;;  :type on-off-command)
+;; (reset-cmd-in-eged_a
+;;  :type assert-values)
+;; (reset-cmd-out-eged_a
+;;  :type assert-values)
+;; (status-out-eged_a
+;;  :type status-values)
+;; + (status-in-eged_a
+;;  :type status-values)
+
+;; ;; eged_b driver
+;; (power-cmd-in-eged_b
+;;  :type on-off-command)
+;; + (power-cmd-out-eged_b
+;;  :type on-off-command)
+;; (reset-cmd-in-eged_b
+;;  :type assert-values)
+;; (reset-cmd-out-eged_b
+;;  :type assert-values)
+;; (status-out-eged_b
+;;  :type status-values)
+;; + (status-in-eged_b
+;;  :type status-values)
+
+;; ;; ega_a gimbal
+;; (gimbal-cmd-in-ega_a
+;;  :type sr-command)
+;; + (gimbal-cmd-out-ega_a
+;;  :type sr-command)
+;; + (angle-in-ega_a
+;;  :type valid-sr-values)
+;; (angle-out-ega_a
+;;  :type valid-sr-values)
+
+;; ;; ega_b gimbal
+;; (gimbal-cmd-in-ega_b
+;;  :type sr-command)
+;; + (gimbal-cmd-out-ega_b
+;;  :type sr-command)
+;; + (angle-in-ega_b
+;;  :type valid-sr-values)
+;; (angle-out-ega_b
+;;  :type valid-sr-values)

@@ -1,0 +1,89 @@
+From 3e16f7c179ade3dc357c5edd93fb43f52da85e6c Mon Sep 17 00:00:00 2001
+From: Eric Timmons <etimmons@mit.edu>
+Date: Mon, 25 May 2020 11:31:20 +0200
+Subject: [PATCH 2/4] Make all host steps before any target steps
+
+Patch originally by Manuel Giraud <manuel@ledu-giraud.fr>, I just cleaned up
+some comments.
+---
+ make-host-1.sh   | 13 +++++++++++++
+ make-target-1.sh | 20 ++------------------
+ make.sh          |  2 +-
+ 3 files changed, 16 insertions(+), 19 deletions(-)
+
+diff --git a/make-host-1.sh b/make-host-1.sh
+index 66f75120f..eabb3a1cc 100755
+--- a/make-host-1.sh
++++ b/make-host-1.sh
+@@ -32,3 +32,16 @@ export LANG LC_ALL
+ # environment.
+ echo //building cross-compiler, and doing first genesis
+ echo '(load "loader.lisp") (load-sbcl-file "make-host-1.lisp")' | $SBCL_XC_HOST
++
++# Use a little C program to grab stuff from the C header files and
++# smash it into Lisp source code.
++$GNUMAKE -C src/runtime clean
++$GNUMAKE -C src/runtime sbcl.h
++$GNUMAKE -C tools-for-build -I../src/runtime grovel-headers
++tools-for-build/grovel-headers > output/stuff-groveled-from-headers.lisp
++
++$GNUMAKE -C src/runtime after-grovel-headers
++
++if [ -n "$SBCL_HOST_LOCATION" ]; then
++    rsync -a output/stuff-groveled-from-headers.lisp "$SBCL_HOST_LOCATION/output"
++fi
+diff --git a/make-target-1.sh b/make-target-1.sh
+index 5042e9ba6..9551eb7b8 100755
+--- a/make-target-1.sh
++++ b/make-target-1.sh
+@@ -31,31 +31,15 @@ fi
+ 
+ # Build the runtime system and symbol table (.nm) file.
+ #
+-# (This C build has to come after the first genesis in order to get
+-# the sbcl.h the C build needs, and come before the second genesis in
+-# order to produce the symbol table file that second genesis needs. It
+-# could come either before or after running the cross compiler; that
+-# doesn't matter.)
+-#
+-# Note that the latter requirement does not apply to :linkage-table
+-# builds, since the cross compiler does not depend on symbol tables in
+-# that case.  Only because sbcl.nm is convenient for debugging purposes
+-# is its generation left enabled even for those builds.
++# This C build has to come after the first genesis in order to get
++# the sbcl.h the C build needs.
+ echo //building runtime system and symbol table file
+ 
+ $GNUMAKE -C src/runtime clean
+ # $GNUMAKE -C src/runtime depend
+ $GNUMAKE $SBCL_MAKE_JOBS -C src/runtime all
+ 
+-# Use a little C program to grab stuff from the C header files and
+-# smash it into Lisp source code.
+-$GNUMAKE -C tools-for-build -I../src/runtime grovel-headers
+-tools-for-build/grovel-headers > output/stuff-groveled-from-headers.lisp
+-
+-$GNUMAKE -C src/runtime after-grovel-headers
+-
+ if [ -n "$SBCL_HOST_LOCATION" ]; then
+     echo //copying target-1 output files to host
+     rsync -a src/runtime/sbcl.nm "$SBCL_HOST_LOCATION/src/runtime/"
+-    rsync -a output/stuff-groveled-from-headers.lisp "$SBCL_HOST_LOCATION/output"
+ fi
+diff --git a/make.sh b/make.sh
+index e5ac32d7f..000ed8543 100755
+--- a/make.sh
++++ b/make.sh
+@@ -77,8 +77,8 @@ maybetime() {
+     fi
+ }
+ maybetime sh make-host-1.sh
+-maybetime sh make-target-1.sh
+ maybetime sh make-host-2.sh
++maybetime sh make-target-1.sh
+ maybetime sh make-target-2.sh
+ maybetime sh make-target-contrib.sh
+ 
+-- 
+2.28.0
+

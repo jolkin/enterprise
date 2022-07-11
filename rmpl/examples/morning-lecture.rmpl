@@ -1,0 +1,48 @@
+;;;; -*- Mode: common-lisp; -*-
+
+(defpackage #:morning-lecture)
+
+(in-package #:morning-lecture)
+
+(define-control-program shower ()
+  (declare (primitive)
+           (duration (simple :lower-bound 5 :upper-bound 10))))
+           
+(define-control-program eat-breakfast ()
+  (declare (primitive)
+           (duration (simple :lower-bound 15 :upper-bound 20))))
+           
+(define-control-program review-scheduling-notes ()
+  (declare (primitive)
+           (duration (simple :lower-bound 10 :upper-bound 15))))
+           
+(define-control-program review-planning-notes ()
+  (declare (primitive)
+           (duration (simple :lower-bound 10 :upper-bound 15))))
+           
+(define-control-program pack-bag ()
+  (declare (primitive)
+           (duration (simple :lower-bound 5 :upper-bound 5))))
+           
+(define-control-program bike-to-lecture ()
+  (declare (primitive)
+           (duration (simple :lower-bound 15 :upper-bound 20))))
+           
+(define-control-program review-notes ()
+  (sequence ()
+    (review-scheduling-notes)
+    (review-planning-notes)))
+    
+(define-control-program main ()
+  (with-temporal-constraint (relaxable (simple-temporal :upper-bound 60)
+                                       :ub-relaxable t
+                                       :ub-cost-ratio 10)
+    (sequence (:slack t)
+      (shower)
+      (parallel (:slack t)
+        (eat-breakfast)
+        (review-notes))
+      (pack-bag)
+      (bike-to-lecture))))
+
+

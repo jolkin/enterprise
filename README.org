@@ -11,6 +11,7 @@ Exposes the following systems:
 - ~itc-v2~: Iteratively checking consistency of temporal constraints
 - ~OpSAT~: Operational Satisfiability - an SMT-like solver for constraint satisfaction problems (CSPs)
 - ~mtk-executive~: A set of wrapper functions that make it easy for executives to implement the Executive API over HTTP
+- ~simple-dot~
 
 ** Installation and Usage
 ** Development

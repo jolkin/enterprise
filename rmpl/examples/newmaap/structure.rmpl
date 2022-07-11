@@ -1,0 +1,819 @@
+;;; -*- Mode:Common-Lisp; Package:TP; Base:10 -*-
+
+(in-package :newmaap)
+
+;;; This file contains a test in which we hook up the RCS and ME systems to
+;;; the VDECUs and the EGECUs.  We also hook up the IRU and the
+;;; accelerometer.
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Relations that simplify the connections
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Multiplexing and demultiplexing relations.
+;;;   The following relations allow two or more input signals to be
+;;;   "joined" into a single output line, and allow one input to be "split"
+;;;   onto two or more output lines.  The split is a straightforward copy
+;;;   of the input line onto each output line.  The join is more subtle: it
+;;;   is assumed that each type has a value denoting "no data".  It is
+;;;   further assumed that at most one input line will have valid data, and
+;;;   only that data is passed on.  No error checking is done to ensure
+;;;   that at most one line has valid data.  Split and join relations are
+;;;   defined for the following types:
+;;;     JOIN-ON-OFF-COMMAND
+;;;     JOIN-SR-COMMAND
+;;;     JOIN-ASSERT-VALUES
+;;;     JOIN-OPEN-CLOSE-COMMAND
+;;;     SPLIT-STATUS-VALUES
+;;;     SPLIT-VALID-OPEN-CLOSED-VALUES
+;;;     SPLIT-VALID-SR-VALUES
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defrelation join-on-off-command (?inputs ?output)
+  
+  ;; Joins a set of input on/off commands into a single output
+  
+  (and
+   ;; transfer the input that is not no-command.  Implicitly assuming at
+   ;; most one such input.
+   (forall ?input in ?inputs
+	   (unless (no-command ?input)
+	     (on-off-command-equal ?input ?output)))
+   ;; when all the inputs are no-command, the output is no-command
+   (when (forall ?input in ?inputs
+		 (no-command ?input))
+     (no-command ?output))))
+
+(defrelation join-sr-command (?inputs ?output)
+  
+  ;; Joins a set of sr commands into a single output
+  
+  (and
+   ;; transfer the input that is not no-command.  Implicitly assuming at
+   ;; most one such input.
+   (forall ?input in ?inputs
+	   (unless (no-command ?input)
+	     (and (sr-equal ?input ?output)
+		  (not (no-command ?output)))))
+   ;; when all the inputs are no-command, the output is no-command
+   (when (forall ?input in ?inputs
+		 (no-command ?input))
+     (no-command ?output))))
+
+(defrelation join-assert-values (?inputs ?output)
+  
+  ;; Joins a set of input asserted values into a single output.
+  
+  (and
+   ;; transfer the input that is asserted.
+   (forall ?input in ?inputs
+	   (when (asserted ?input)
+	     (asserted ?output)))
+   ;; when none of the inputs is asserted, the output is not asserted
+   ;; either
+   (when (forall ?input in ?inputs
+		 (not-asserted ?input))
+     (not-asserted ?output))))
+
+(defrelation join-open-close-command (?inputs ?output)
+  
+  ;; Joins a set of input open/close commands into a single output
+  
+  (and
+   ;; transfer the input that is not no-command.  Implicitly assuming at
+   ;; most one such input.
+   (forall ?input in ?inputs
+	   (unless (no-command ?input)
+	     (open-close-command-equal ?input ?output)))
+   ;; when all the inputs are no-command, the output is no-command
+   (when (forall ?input in ?inputs
+		 (no-command ?input))
+     (no-command ?output))))
+
+(defrelation split-status-values (?input ?outputs)
+  
+  ;; Copies the input status values to the outputs
+  
+  (forall ?output in ?outputs
+	  (status-values-equal ?input ?output)))
+
+(defrelation split-valid-open-closed-values (?input ?outputs)
+  
+  ;; Copies the valid open/closed status from input to outputs.  If the
+  ;; status is not valid, then it only copies over the valid-data status.
+  
+  (forall ?output in ?outputs
+	  (valid-open-closed-values-equal ?input ?output)))
+
+(defrelation split-valid-sr-values (?input ?outputs)
+  
+  ;; Copies the valid sr-values from input to outputs.  If the sr-values
+  ;; are not valid, then it only copies over the valid-data status.
+  
+  (forall ?output in ?outputs
+	  (valid-sr-equal ?input ?output)))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Higher level relations for connecting control units
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defrelation power-connection (?cu-device ?device ?cu-a ?cu-b)
+  
+  ;; Connects the power commands of ?DEVICE to the power outputs from the
+  ;; two control units.  The device is called ?CU-DEVICE by the control
+  ;; units ?CU-A and ?CU-B
+  
+  (join-on-off-command ((power-cmd-out ?cu-device ?cu-a)
+			(power-cmd-out ?cu-device ?cu-b))
+		       (power-cmd-in ?device)))
+
+(defrelation status-connection (?cu-device ?device ?cu-a ?cu-b)
+  
+  ;; Connects the status of ?DEVICE to the control units ?CU-A and ?CU-B.
+  ;; The device is called ?CU-DEVICE in these control units.
+  
+  (split-status-values (status-out ?device)
+		       ((status-in ?cu-device ?cu-a)
+			(status-in ?cu-device ?cu-b))))
+
+(defrelation valve-cmd-connection (?cu-valve ?valve-cmd ?cu-a ?cu-b)
+  
+  ;; Connects the command ?VALVE-CMD to the control units ?CU-A and ?CU-B.
+  ;; The valve is called ?CU-VALVE in these control units.
+  
+  (join-open-close-command ((valve-cmd-out ?cu-valve ?cu-a)
+			    (valve-cmd-out ?cu-valve ?cu-b))
+			   ?valve-cmd))
+
+(defrelation analog-cmd-connection (?type ?cu-name ?name ?cu-a ?cu-b)
+  
+  ;; Connects an analog cmd called ?NAME to control units ?CU-A and
+  ;; ?CU-B.  ?TYPE is the type of the cmd from the control units'
+  ;; perspective, and the specific cmd is called ?CU-NAME.
+  
+  (join-sr-command ((?type ?cu-name ?cu-a)
+		    (?type ?cu-name ?cu-b))
+		   ?name))
+
+(defrelation analog-status-connection (?type ?cu-name ?name ?cu-a ?cu-b)
+  
+  ;; Connects an analog signal called ?NAME to control units ?CU-A and
+  ;; ?CU-B.  ?TYPE is the type of the signal from the control units'
+  ;; perspective, and the specific signal is called ?CU-NAME.
+  
+  (split-valid-sr-values ?name
+			 ((?type ?cu-name ?cu-a)
+			  (?type ?cu-name ?cu-b))))
+
+(defrelation driver-connections (?cu-driver ?driver ?cu-a ?cu-b)
+  
+  ;; Connects a driver named ?CU-DRIVER by the control unit to a driver
+  ;; named ?DRIVER by the rcs/me system.  The two control units
+  ;; involved are ?CU-A and ?CU-B
+
+  (and 
+   (power-connection ?cu-driver ?driver ?cu-a ?cu-b)
+   (status-connection ?cu-driver ?driver ?cu-a ?cu-b)
+   )
+  )
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;; Connecting the two VDECUs to the two RCS branches
+;;;   Use VDECU-RCS-CONNECTIONS
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defrelation vdecu-rcs-cbh-connections ()
+  
+  ;; connecting the vdecus to the cat bed heaters
+  
+  (and
+   ;; Power to the CBHs
+   (power-connection cbh_a (cbh a) vdecu_a vdecu_b)
+   (power-connection cbh_b (cbh b) vdecu_a vdecu_b)
+   ;; Sensed temperatures
+   (analog-status-connection temperature-in cbh_a 
+			     (reading (temp-out (rcs a)))
+			     vdecu_a vdecu_b)
+   (analog-status-connection temperature-in cbh_b 
+			     (reading (temp-out (rcs b)))
+			     vdecu_a vdecu_b)
+   )
+  )
+
+(defrelation vdecu-rcs-thruster-connections ()
+  
+  ;; connecting the vdecus to the thrusters
+  
+  (and
+   ;; thruster commands
+   (analog-cmd-connection torque-cmd-out rcs_a
+			  (cmd-in (mpd a) (torque a))
+			  vdecu_a vdecu_b)
+   (analog-cmd-connection torque-cmd-out rcs_b
+			  (cmd-in (mpd b) (torque b))
+			  vdecu_a vdecu_b)
+   )
+  )
+
+(defrelation vdecu-rcs-driver-connections ()
+  
+  ;; connecting the vdecus to the rcs drivers
+  
+  (and
+   ;; Driver commands
+   (driver-connections mpvd_a (mpd a) vdecu_a vdecu_b)
+   (driver-connections mpvd_b (mpd b) vdecu_a vdecu_b)
+   )
+  )
+
+(defrelation vdecu-rcs-valve-connections ()
+  
+  ;; connecting the vdecus to the rcs latch valves
+  
+  (and
+   ;; valve commands
+   (valve-cmd-connection mpv_a (cmd-in (mpd a) hydrazine-lv)
+			 vdecu_a vdecu_b)
+   (valve-cmd-connection mpv_b (cmd-in (mpd b) hydrazine-lv)
+			 vdecu_a vdecu_b)
+   )
+  )
+
+(defrelation vdecu-rcs-connections ()
+  
+  ;; Used to hook up the vdecus to the rcs branches
+
+  (and
+   (vdecu-rcs-cbh-connections)
+   (vdecu-rcs-thruster-connections)
+   (vdecu-rcs-driver-connections)
+   (vdecu-rcs-valve-connections)
+   )
+  )
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;; Connecting the two VDECUs to the two MEs
+;;;   Use VDECU-ME-CONNECTIONS
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defrelation vdecu-me-bph-connections ()
+  
+  ;; Connecting the vdecus to the base plate heater
+  
+  (power-connection bph_a bph vdecu_a vdecu_b))
+
+(defrelation vdecu-me-driver-connections ()
+  
+  ;; Connects the vdecus to the main engine driver commands
+
+  (and
+   ;; Biprop latch valve driver commands and status
+   (driver-connections bpolvd_a (bplvd-ox a) vdecu_a vdecu_b)
+   (driver-connections bpflvd_a (bplvd-fuel a) vdecu_a vdecu_b)
+   (driver-connections bpolvd_b (bplvd-ox b) vdecu_a vdecu_b)
+   (driver-connections bpflvd_b (bplvd-fuel b) vdecu_a vdecu_b)
+   ;; Main engine valve driver commands and status
+   (driver-connections mevd_a (mevd a) vdecu_a vdecu_b)
+   (driver-connections mevd_b (mevd b) vdecu_a vdecu_b)
+   ;; Helium latch valve driver command and status
+   (driver-connections helvd_a (helvd a) vdecu_a vdecu_b)
+   )
+  )
+
+
+(defrelation vdecu-me-valve-cmd-connections ()
+  
+  ;; Connects the vdeucs to the main engine valves commands
+  
+  (and
+   ;; biprop valves
+   (valve-cmd-connection bpolv_a (cmd-in (bplvd-ox a) lv-ox)
+			 vdecu_a vdecu_b)
+   (valve-cmd-connection bpflv_a (cmd-in (bplvd-fuel a) lv-fuel)
+			 vdecu_a vdecu_b)
+   (valve-cmd-connection bpolv_b (cmd-in (bplvd-ox b) lv-ox)
+			 vdecu_a vdecu_b)
+   (valve-cmd-connection bpflv_b (cmd-in (bplvd-fuel b) lv-fuel)
+			 vdecu_a vdecu_b)
+   ;; main engine valves
+   (valve-cmd-connection mev_a (cmd-in (mevd a) me-ox-fuel)
+			 vdecu_a vdecu_b)
+   (valve-cmd-connection mev_b (cmd-in (mevd b) me-ox-fuel)
+			 vdecu_a vdecu_b)
+   ;; helium latch valves
+   (valve-cmd-connection helv_a (cmd-in (helvd a) lv-he) vdecu_a vdecu_b)
+   )
+  )
+
+(defrelation vdecu-me-pyro-connections ()
+  
+  ;; Connects up the vdecu to the main engine pyro.
+  ;; Note that even though the fire commands are of type asserted-values,
+  ;; the (pyro b) only has the asserted predicate. 
+  
+  (iff (or (asserted (fire-cmd-out me_pyro_b vdecu_a))
+	   (asserted (fire-cmd-out me_pyro_b vdecu_b)))
+       (asserted (pyro b)))
+  )
+
+(defrelation vdecu-me-valve-position-connections ()
+  
+  ;; Connects up the vdecu to the biprop latch valve positions
+  
+  (and
+   (split-valid-open-closed-values (position-out (bplvd-ox a) lv-ox)
+				   ((position-in bpolv_a vdecu_a)
+				    (position-in bpolv_a vdecu_b)))
+   (split-valid-open-closed-values (position-out (bplvd-fuel a) lv-fuel)
+				   ((position-in bpflv_a vdecu_a)
+				    (position-in bpflv_a vdecu_b)))
+   (split-valid-open-closed-values (position-out (bplvd-ox b) lv-ox)
+				   ((position-in bpolv_b vdecu_a)
+				    (position-in bpolv_b vdecu_b)))
+   (split-valid-open-closed-values (position-out (bplvd-fuel b) lv-fuel)
+				   ((position-in bpflv_b vdecu_a)
+				    (position-in bpflv_b vdecu_b)))
+   )
+  )
+
+(defrelation vdecu-me-temperature-connections ()
+  
+  ;; connects the vdecu to the main engine's temperature output
+
+  (analog-status-connection temperature-in meinj_a 
+			    (reading (temp-out me))
+			    vdecu_a vdecu_b))
+
+(defrelation vdecu-me-connections ()
+  
+  ;; Puts together all the vdecu to main engine connections
+  
+  (and
+   (vdecu-me-bph-connections)
+   (vdecu-me-driver-connections)
+   (vdecu-me-valve-cmd-connections)
+   (vdecu-me-pyro-connections)
+   (vdecu-me-valve-position-connections)
+   (vdecu-me-temperature-connections)
+   )
+  )
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;; Connecting the two EGECUs to the two MEs
+;;;   Use EGECU-ME-CONNECTIONS
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defrelation egecu-me-connections ()
+  
+  ;; Connects the EGECUs to the gimbal drivers
+  
+  (and
+   ;; Power commands and status to/from the gimbal drivers
+   (driver-connections eged_a (eged a) egecu_a egecu_b)
+   (driver-connections eged_b (eged b) egecu_a egecu_b)
+   ;; angle commands to the engine gimbal actuators
+   (analog-cmd-connection gimbal-cmd-out ega_a (cmd-in (eged a) ega)
+			  egecu_a egecu_b)
+   (analog-cmd-connection gimbal-cmd-out ega_b (cmd-in (eged b) ega)
+			  egecu_a egecu_b)
+   ;; angle measurement from the gimbal actuators
+   (analog-status-connection angle-in ega_a (analog-out (eged a) ega)
+			     egecu_a egecu_b)
+   (analog-status-connection angle-in ega_b (analog-out (eged b) ega)
+			     egecu_a egecu_b)   
+   )
+  )
+
+
+
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; The NewMaap-Spacecraft
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defmodule newmaap-spacecraft ()
+  (:structure
+   ;; The rcs subsystem
+   (reaction-control-system)
+   ;; the main engine subsystem
+   (main-engine-system)
+   ;; the two vdecus
+   (vdecu-system vdecu_a)
+   (vdecu-system vdecu_b)
+   ;; the two egecus
+   (egecu-system egecu_a)
+   (egecu-system egecu_b)
+   ;; the IRU sensing Cassini's attitude rate
+   (iru iru_a (attitude-rate cassini))
+   ;; the accelerometer sensing Cassini's acceleration
+   (accelerometer acc_a	(acceleration cassini))		  
+   ;; the spacecraft dynamics
+   (spacecraft-dynamics cassini a b (me a) (me b))
+   )
+  (:facts
+   (and
+    ;; The connections
+    (vdecu-rcs-connections)
+    (vdecu-me-connections)
+    (egecu-me-connections)
+    )
+   )
+  )
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Defining the command interface
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+
+(defun define-commands (&optional (system *system*))
+  
+  ;; This function defines the commands for the NewMaap-Spacecraft
+  
+  (let ((*system* system))
+    (new-command-table)
+    ;; VDECU, EGECU, IRU and ACC commands
+    (new-direct-power-reset-commands '(vdecu_a vdecu_b egecu_a egecu_b
+				       iru_a iru_b acc_a))
+    ;; Power commands to the CBHs, BPH, and all the drivers
+    (new-power-commands '(cbh_a cbh_b bph_a) '(vdecu_a vdecu_b))
+    (new-driver-commands '(mpvd_a mpvd_b
+			   bpolvd_a bpflvd_a bpolvd_b bpflvd_b
+			   mevd_a mevd_b
+			   helvd_a)
+			 '(vdecu_a vdecu_b))
+    (new-driver-commands '(eged_a eged_b) '(egecu_a egecu_b))
+    ;; Valve commands to the RCS and ME valves
+    (new-valve-commands '(mpv_a mpv_b
+			  bpolv_a bpflv_a bpolv_b bpflv_b
+			  mev_a mev_b
+			  helv_a)
+			'(vdecu_a vdecu_b))
+    ;; Torque commands to the rcs branches 
+    (new-analog-commands 'torque-cmd-in
+			 '(rcs_a rcs_b)
+			 '(vdecu_a vdecu_b))
+    ;; angle commands to the gimbals
+    (new-analog-commands 'gimbal-cmd-in 
+			 '(ega_a ega_b)
+			 '(vdecu_a vdecu_b))
+    ;; Pyro command
+    (new-command '(fire-cmd-in me_pyro_b vdecu_a) '(asserted not-asserted)
+		 'not-asserted)
+    (new-command '(fire-cmd-in me_pyro_b vdecu_b) '(asserted not-asserted)
+		 'not-asserted)
+    t
+    )
+  )
+
+(defun new-direct-power-reset-commands (devices)
+  
+  ;; Creates the direct power and reset commands for each device in
+  ;; DEVICES. 
+  
+  (dolist (device devices)
+    (new-command `(power-cmd-in ,device) '(on off no-command) 'no-command)
+    (new-command `(reset-cmd-in ,device) '(asserted not-asserted)
+		 'not-asserted)))
+
+(defun new-power-commands (devices control-units)
+  
+  ;; Creates new power commands to turn on/off each device in DEVICES
+  ;; through CONTROL-UNITS
+  
+  (dolist (device devices)
+    (dolist (cu control-units)
+      (new-command `(power-cmd-in ,device ,cu) '(on off no-command)
+		   'no-command))))
+
+(defun new-driver-commands (drivers control-units)
+  
+  ;; Creates the new driver commands for each driver in DRIVERS, commanded
+  ;; through CONTROL-UNITS.  Currently, the only driver commands supported
+  ;; are power commands.  The reset commands may be added shortly.
+  
+  (new-power-commands drivers control-units))
+
+(defun new-valve-commands (valves control-units)
+  
+  ;; Creates new valve commands to open/close each valve in VALVES through
+  ;; CONTROL-UNITS. 
+  
+  (dolist (valve valves)
+    (dolist (cu control-units)
+      (new-command `(valve-cmd-in ,valve ,cu) '(open close no-command)
+		   'no-command))))
+
+(defun new-analog-commands (cmd-name devices control-units)
+  
+  ;; Creates new analog commands (positive, negative, zero, no-command) for
+  ;; each device in DEVICES, commanded through CONTROL-UNITS.  CMD-NAME is
+  ;; the name of the analog command.
+  
+  (dolist (device devices)
+    (dolist (cu control-units)
+      (new-command `(,cmd-name ,device ,cu) 
+		   '(positive zero negative no-command)
+		   'no-command
+		   (sr-command-clauses `(,cmd-name ,device ,cu))))))
+
+(defun sr-command-clauses (cmd)
+  
+  ;; Returns the clauses associated with each sr-command value.
+  
+  `((positive ((positive ,cmd))
+	      ((not (no-command ,cmd))))
+    (negative ((negative ,cmd))
+	      ((not (no-command ,cmd))))
+    (zero ((zero ,cmd))
+	  ((not (no-command ,cmd))))
+    (no-command ((no-command ,cmd)))))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Defining the monitor interface
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defun define-monitors (&optional (system *system*))
+  
+  ;; Defines the monitors on the NewMaap-Spacecraft.  It also sets their
+  ;; starting values to NO-DATA
+  
+  (let ((*system* system))
+    (new-monitor-table)
+    ;; Status monitors for devices whose status is directly sensed
+    (new-status-monitors '(vdecu_a vdecu_b egecu_a egecu_b 
+			   iru_a iru_b acc_a)
+			 nil)
+    ;; The IRUs need a special set up since they have the LOADING and
+    ;; SELF-TEST-FAILURE values
+    (new-iru-status-monitors '(iru_a iru_b))
+    ;; Status monitors for devices whose status is sensed through a CU
+    (new-status-monitors '(mpvd_a mpvd_b 
+			   bpolvd_a bpflvd_a bpolvd_b bpflvd_b
+			   mevd_a mevd_b
+			   helvd_a)
+			 '(vdecu_a vdecu_b))
+    (new-status-monitors '(eged_a eged_b) '(egecu_a egecu_b))
+    ;; Positions of the vdecu-controlled valves
+    (new-valve-position-monitors '(bpolv_a bpflv_a bpolv_b bpflv_b)
+				 '(vdecu_a vdecu_b))
+    ;; Temperatures returned by the vdecus
+    (new-analog-monitors 'temperature-out
+			 '(cbh_a cbh_b meinj_a)
+			 '(vdecu_a vdecu_b))
+    ;; Gimbal angle monitors
+    (new-analog-monitors 'angle-out
+			 '(ega_a ega_b)
+			 '(egecu_a egecu_b))
+    ;; IRU estimated attitude rate
+    (new-analog-monitors 'estimated-attitude-rate '(iru_a iru_b) nil)
+    ;; ***got to put in the parity data for the IRUs***
+    ;; Accelerometer delta-v-measurement
+    (new-analog-monitors 'delta-v-measurement '(acc_a) nil)
+    ;; data state monitors
+    (new-data-state-monitors '(iru_a iru_b acc_a))
+    )
+  )
+
+(defun new-status-monitors (devices cus)
+  
+  ;; Creates the status monitors for DEVICES that are sensed through CUS.
+  ;; If CUS is empty, then it means that the status is sensed directly.
+  
+  (dolist (device devices)
+    (if cus
+	(dolist (cu cus)
+	  (new-monitor `(status-out ,device ,cu) 
+		       '(ready none no-data)
+		       'no-data))
+      (new-monitor `(status-out ,device) '(ready none no-data) 'none))))
+
+(defun new-iru-status-monitors (irus)
+  
+  ;; Creates the status monitors for IRUS.
+  
+  (dolist (iru irus)
+    (new-monitor `(status-out ,iru)
+		 '(ready loading self-test-failure none no-data)
+		 'none)))
+
+(defun new-data-state-monitors (devices)
+  
+  ;; Creates a data-state monitor for each device in DEVICES.  The possible
+  ;; values of this monitor are low, nominal, high, invalid, and no-data.
+  ;; Nominal is translated to legal, no-data to nothing, and the rest to
+  ;; illegal. 
+  
+  (dolist (device devices)
+    (let ((mname `(data-state ,device)))
+      (new-monitor mname
+		   '(low nominal high invalid no-data)
+		   'no-data
+		   `((low (illegal ,mname))
+		     (nominal (legal ,mname))
+		     (high (illegal ,mname))
+		     (invalid (illegal ,mname))
+		     (no-data))
+		   `(or (not (legal ,mname))
+			(not (illegal ,mname)))))))		 
+
+(defun new-valve-position-monitors (valves cus)
+  
+  ;; Creates the position monitors for each valve in VALVES.  The position
+  ;; is reported through each control unit in CUS.
+  
+  (dolist (valve valves)
+    (dolist (cu cus)
+      (let ((mname `(position-out ,valve ,cu)))
+	(new-monitor 
+	 mname
+	 '(open closed no-data)
+	 'no-data
+	 `((open (and (open ,mname) (valid-data ,mname)))
+	   (closed (and (closed ,mname) (valid-data ,mname)))
+	   ;; the no-data wff is NIL
+	   (no-data))
+	 `(when (valid-data ,mname)
+	    (and (or (not (open ,mname))
+		     (not (closed ,mname))))))))))
+
+(defun new-analog-monitors (type devices cus)
+  
+  ;; Creates the analog monitors for the TYPE parameter of DEVICES, being
+  ;; sensed through CUS.
+  
+  (dolist (device devices)
+    (if cus
+	(dolist (cu cus)
+	  (new-analog-monitor `(,type ,device ,cu)))
+      ;; Else its a directly sensed value
+      (new-analog-monitor `(,type ,device)))))
+
+(defun new-analog-monitor (mname)
+  
+  ;; Creates one new analog monitor named MNAME.
+  
+  (new-monitor mname
+	       '(low nominal high no-data)
+	       'no-data
+	       `((low (and (low ,mname) (valid-data ,mname)))
+		 (nominal (and (nominal ,mname) (valid-data ,mname)))
+		 (high (and (high ,mname) (valid-data ,mname)))
+		 ;; the no-data wff is NIL
+		 (no-data))
+	       `(when (valid-data ,mname)
+		  (and (or (not (low ,mname)) 
+			   (not (nominal ,mname)))
+		       (or (not (low ,mname))
+			   (not (high ,mname)))
+		       (or (not (nominal ,mname))
+			   (not (high ,mname)))))))
+
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Support functions
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defun print-modes (&optional (all nil) (system *system*))
+  
+  ;; This function prints the current mode of each component, unless there
+  ;; is only one ok mode and the current mode is that ok mode.  When ALL is
+  ;; T, then it prints all modes.
+  
+  (dolist (comp (system-components system))
+    (unless (and (not all)
+		 (= (length (component-ok-modes comp)) 1)
+		 (eq (component-current-mode comp)
+		     (car (component-ok-modes comp))))
+      (format t "~%~a : ~a" 
+	      (component-name comp)
+	      (if (component-current-mode comp)
+		  (mode-name (component-current-mode comp))
+		nil)))))
+
+(defun print-monitor-values ()
+
+  (do-ht (name monitor (monitor-table-ht (system-monitor-table *system*)))
+    (format t "~%~a : ~a" name (monitor-next-value monitor))
+    (when (monitor-waiting-for monitor)
+      (format t "~%   Waiting for: ~a" 
+	      (monitor-waiting-for monitor)))))    
+
+(defun print-waiting-monitors ()
+
+  (do-ht (name monitor (monitor-table-ht (system-monitor-table *system*)))
+    (when (monitor-waiting-for monitor)
+      (format t "~%  ~a : ~a" 
+	      name
+	      (monitor-waiting-for monitor)))))    
+
+
+(defun do-cmd (name value &optional (monitor-changes nil) (system *system*))
+
+  (format t "~%Command : (~a ~a)" value name)
+  (start-command name value system)
+  (format t "~%Waiting monitors:")
+  (print-waiting-monitors)
+  (format t "~%")
+  (dolist (mc monitor-changes)
+    (new-monitor-value (second mc) (car mc) system))
+  (end-command name value system))
+
+(defun init-test ()
+  
+  ;; Create a new module
+  (instantiate-module '(newmaap-spacecraft))
+  (define-commands)
+  (define-monitors)
+  (turn-on-components)
+  (turn-on-me-drivers)
+  (open-me-valves)
+  )
+
+(defun turn-on-components ()
+  
+  (do-cmd '(power-cmd-in vdecu_a) 'on 
+	  (cons '(ready (status-out vdecu_a))
+		(mapcar #'(lambda (driver)
+			    `(none (status-out ,driver vdecu_a)))
+			'(mpvd_a mpvd_b 
+			   bpolvd_a bpflvd_a bpolvd_b bpflvd_b
+			   mevd_a mevd_b
+			   helvd_a))))
+  (do-cmd '(power-cmd-in egecu_a) 'on 
+	  (cons '(ready (status-out egecu_a))
+		(mapcar #'(lambda (driver)
+			    `(none (status-out ,driver egecu_a)))
+			'(eged_a eged_b))))
+  (do-cmd '(power-cmd-in iru_a) 'on 
+	  '((ready (status-out iru_a))
+	    (legal (data-state iru_a))
+	    (nominal (estimated-attitude-rate iru_a))))
+  (do-cmd '(power-cmd-in acc_a) 'on 
+	  '((ready (status-out acc_a))
+	    (legal (data-state acc_a))
+	    (nominal (delta-v-measurement acc_a))))
+  )
+
+(defun turn-on-rcs ()
+  
+  (do-cmd '(power-cmd-in mpvd_a vdecu_a) 'on)
+  (do-cmd '(power-cmd-in cbh_a vdecu_a) 'on)
+  (do-cmd '(valve-cmd-in mpv_a vdecu_a) 'open)
+  )
+
+(defun turn-on-me-drivers ()
+  
+  (do-cmd '(power-cmd-in helvd_a vdecu_a) 'on 
+	  '((ready (status-out helvd_a vdecu_a))))
+  (do-cmd '(power-cmd-in bpolvd_a vdecu_a) 'on
+	  '((ready (status-out bpolvd_a vdecu_a))
+	    (closed (position-out bpolv_a vdecu_a))))
+  (do-cmd '(power-cmd-in bpflvd_a vdecu_a) 'on
+	  '((ready (status-out bpflvd_a vdecu_a))
+	    (closed (position-out bpflv_a vdecu_a))))	  
+  (do-cmd '(power-cmd-in mevd_a vdecu_a) 'on
+	  '((ready (status-out mevd_a vdecu_a))))
+  (do-cmd '(power-cmd-in eged_a egecu_a) 'on
+	  '((ready (status-out eged_a egecu_a))))
+  (do-cmd '(power-cmd-in bph_a vdecu_a) 'on)
+  )
+
+(defun open-me-valves ()
+  
+  (do-cmd '(valve-cmd-in helv_a vdecu_a) 'open)
+  (do-cmd '(valve-cmd-in bpolv_a vdecu_a) 'open
+	  '((open (position-out bpolv_a vdecu_a))))
+  (do-cmd '(valve-cmd-in bpflv_a vdecu_a) 'open
+	  '((open (position-out bpflv_a vdecu_a))))
+  (do-cmd '(valve-cmd-in mev_a vdecu_a) 'open)
+  )
+
+(defun torque-test ()
+  
+  ;; Tests out a torque command
+  
+  (new-observation 
+   '(and
+     (nominal (torque-cmd-in rcs_a vdecu_a))
+     (positive (torque-cmd-in rcs_a vdecu_a))
+     (not (no-command (torque-cmd-in rcs_a vdecu_a)))))
+  (transition-state)
+  (initialize-theory)
+  (handle-unit-clauses *theory*))
+

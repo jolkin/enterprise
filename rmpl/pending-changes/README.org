@@ -1,0 +1,8 @@
+#+TITLE: Pending Entries for Changelog
+
+This folder contains pending entries that will be added to the changelog upon
+the release of a new version. The contents of these files are not added directly
+to the changelog in order to try and prevent needless, endless merge conflicts.
+
+If you are making a notable change, add a new file in this folder to describe
+the change. Start by copying the [[file:template.yaml][template.yaml]] file and editing it.

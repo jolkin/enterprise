@@ -1,0 +1,94 @@
+From b4b7757fb1afddda6822f56164124e255e9a3711 Mon Sep 17 00:00:00 2001
+From: Eric Timmons <etimmons@mit.edu>
+Date: Sun, 12 Jul 2020 22:01:48 -0400
+Subject: [PATCH 4/4] Add static runtime and extra lib options to
+ make-config.sh
+
+---
+ make-config.sh          | 24 ++++++++++++++++++++++++
+ src/runtime/GNUmakefile | 11 ++++++-----
+ 2 files changed, 30 insertions(+), 5 deletions(-)
+
+diff --git a/make-config.sh b/make-config.sh
+index 1fca9df48..24779e65b 100755
+--- a/make-config.sh
++++ b/make-config.sh
+@@ -92,6 +92,12 @@ do
+       --extra-linkage-table-entries=)
+         $optarg_ok && SBCL_EXTRA_LINKAGE_TABLE_ENTRIES=$optarg
+         ;;
++      --enable-static-runtime)
++        SBCL_ENABLE_STATIC_RUNTIME="yes"
++        ;;
++      --extra-libs=)
++        $optarg_ok && SBCL_EXTRA_LIBS=$optarg
++        ;;
+       --fancy)
+         WITH_FEATURES="$WITH_FEATURES $FANCY_FEATURES"
+         # Lower down we add :sb-thread for platforms where it can be built.
+@@ -227,6 +233,18 @@ Options:
+       element and NIL or T (if the symbol names a variable) as its
+       second element.
+ 
++  --enable-static-runtime   Build a static SBCL runtime
++
++      Build a static SBCL runtime. Currently unable to complete the
++      build with this enabled unless --extra-linkage-table-entries
++      is also supplied that contains the C symbols that are referenced
++      for the first time in the warm build.
++
++  --extra-libs=<string>  Specify extra libraries to link against
++
++      The string is passed to the linker, before any of the default
++      libs.
++
+ EOF
+   exit 1
+ fi
+@@ -285,6 +303,12 @@ fi
+ if [ -n "$SBCL_TARGET_LOCATION" ]; then
+     echo "SBCL_TARGET_LOCATION=\"$SBCL_TARGET_LOCATION\"; export SBCL_TARGET_LOCATION" >> output/build-config
+ fi
++if [ "$SBCL_ENABLE_STATIC_RUNTIME" = "yes" ]; then
++    echo "SBCL_ENABLE_STATIC_RUNTIME=\"yes\"; export SBCL_ENABLE_STATIC_RUNTIME" >> output/build-config
++fi
++if [ -n "$SBCL_EXTRA_LIBS" ]; then
++    echo "SBCL_EXTRA_LIBS=\"$SBCL_EXTRA_LIBS\"; export SBCL_EXTRA_LIBS" >> output/build-config
++fi
+ 
+ # And now, sorting out the per-target dependencies...
+ 
+diff --git a/src/runtime/GNUmakefile b/src/runtime/GNUmakefile
+index 5a1344d38..f6c0464ec 100644
+--- a/src/runtime/GNUmakefile
++++ b/src/runtime/GNUmakefile
+@@ -70,6 +70,10 @@ __LDFLAGS__ += -nopie
+ endif
+ endif
+ 
++ifeq ($(SBCL_ENABLE_STATIC_RUNTIME),yes)
++LINKFLAGS += -no-pie -static
++endif
++
+ COMMON_SRC = alloc.c backtrace.c breakpoint.c coalesce.c coreparse.c    \
+ 	dynbind.c funcall.c gc-common.c globals.c hopscotch.c           \
+ 	interr.c interrupt.c largefile.c main.c                         \
+@@ -92,13 +96,10 @@ SRCS = $(C_SRC) ${ASSEM_SRC}
+ 
+ OBJS = $(C_SRC:.c=.o) $(ASSEM_SRC:.S=.o)
+ 
+-# "Commas ... cannot appear in the text of an argument as written"
+-comma := ,
+-
+ ifeq ($(or $(LISP_FEATURE_OS_PROVIDES_DLOPEN),$(LISP_FEATURE_OS_PROVIDES_DLADDR)),1)
+-LIBS = ${OS_LIBS} -lm
++LIBS = $(SBCL_EXTRA_LIBS) ${OS_LIBS} -lm
+ else
+-LIBS = $(filter-out -ldl,$(filter-out -Wl$(comma)-no-as-needed,$(OS_LIBS))) -lm
++LIBS = $(SBCL_EXTRA_LIBS) $(filter-out -ldl,$(filter-out -Wl$(comma)-no-as-needed,$(OS_LIBS))) -lm
+ endif
+ 
+ targets: $(TARGET) $(OBJTARGET) sbcl.mk
+-- 
+2.28.0
+
