@@ -1,8 +1,6 @@
 (require "asdf")
 
-(load "dependencies.lisp")
-
-(ql:quickload :fiveam)
+(load "scripts/dependencies.lisp")
 
 (asdf:test-system :temporal-networks)
 (asdf:test-system :temporal-controllability)
