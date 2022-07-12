@@ -1,2 +1,3 @@
 # simple-dot leaves test output in the root
 /tests/
+/tmp
