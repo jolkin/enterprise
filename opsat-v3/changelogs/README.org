@@ -1,0 +1,26 @@
+#+TITLE: Changelogs
+
+Every user facing change should add a changelog entry in the =unreleased= folder
+before being merged. Non user facing changes are not required to have an
+entry. A changelog entry is a yaml file of the form:
+
+#+begin_src yaml
+  ---
+  title: "Change[log]s"
+  merge_request: 1972
+  author: Black Sabbath
+  authors:
+    - Ozzy Osbourne
+    - Bill Ward
+  type: added
+#+end_src
+
+The meaning of the fields are:
+
+| Key             | Required | Description                                                                                                                 |
+|-----------------+----------+-----------------------------------------------------------------------------------------------------------------------------|
+| =title=         | yes      | A string describing the change, the contents of which are placed in the CHANGELOG on release                                |
+| =merge_request= | yes      | The number of the corresponding merge request, for reference                                                                |
+| =author=        | no       | The author of the change. Both =author= and =authors= cannot be provided                                                    |
+| =authors=       | no       | A list of authors of the change. Both =author= and =authors= cannot be provided                                             |
+| =type=          | yes      | The type of the change, one of: =added=, =fixed=, =changed=, =deprecated=, =removed=, =security=, =performance=, or =other= |

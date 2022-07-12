@@ -1,4 +1,5 @@
 (map nil #'ql:quickload '(:40ants-doc
+                          :40ants-doc-full
                           :alexandria
                           :anaphora
                           :atomics
@@ -18,6 +19,7 @@
                           :lisp-namespace
                           :log4cl
                           :macroexpand-dammit
+                          :mgl-pax
                           :parse-number
                           :pileup
                           :queues

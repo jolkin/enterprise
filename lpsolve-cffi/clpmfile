@@ -1,0 +1,11 @@
+;;; -*- Mode: common-lisp; -*-
+(:api-version "0.3")
+
+(:source "quicklisp"
+ :type :quicklisp
+ :url "https://beta.quicklisp.org/dist/quicklisp.txt")
+
+;; Used to generate documentation
+(:system "3bmd")
+
+(:asd "lpsolve-cffi.asd")

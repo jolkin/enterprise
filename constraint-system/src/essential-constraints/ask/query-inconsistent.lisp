@@ -1,0 +1,193 @@
+;;; -*- Mode:Common-Lisp; Package:CS; Base:10 -*-
+
+;;; Copyright (c) 1999 - 2015 Brian C. Williams, MIT.
+
+;;; This software may not be redistributed, and can only be retained
+;;; and used with the explicit written consent of the author,
+;;; Brian C. Williams.
+;;; This software is made available as is; no guarantee is provided
+;;; with respect to performance or correct behavior.
+;;; This software may only be used for non-commercial, non-profit,
+;;; research activities.
+
+(in-package :CS)
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;;          Interface Function: Inconsistent?
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defgeneric inconsistent? (constraint-system
+                           &key
+                             base-constraints-consistent?
+                             added-constraints
+
+                             initialize?
+                             perform-search?
+
+                             save-learned-clauses?
+                             return-good?
+                             &allow-other-keys)
+
+  (:documentation "=> (values INCONSISTENT? GOOD)
+                   Checks inconsistency of inserted constraints in CONSTRAINT-SYSTEM,
+                   Returns true iff CONSTRAINT-SYSTEM is inconsistent.
+                   Returns a GOOD if CONSISTENT, typically denoting a partial assignment
+                   sufficient to ensure that all constraints are satisfied.
+
+                   Important: INCONSISTENT? and its child CHECK-INCONSISTENT?
+                   mediate ALL inconsistency checks between higher-level routines
+                   and subclass constraint solver.
+
+                   INCONSISTENT? speaks the language of an external candidate generator,
+                   in terms of changing assignments and goods on assignments.
+
+                   Its equivalent child function CHECK-INCONSISTENT? is the inward
+                   pointing function that interacts with the internal consistency
+                   algorithms, in terms of changing constraints and goods
+                   on constraints.
+
+                     + CONSTRAINT-SYSTEM is an essential-constraint-system object.
+
+                     + INCONSISTENT? is non-NIL iff there exists no
+                       assignment to the CONSTRAINT-SYSTEM's variables
+                       that satisfies all inserted constraints.
+
+                     + If CONSTRAINT-SYSTEM is found consistent and
+                       RETURN-GOOD? is TRUE, then a GOOD is returned.
+
+                       GOOD denotes the externalization of a set of constraints
+                       or assignments sufficient to satisfy all constraints,
+                       some times in combination with a base set of constraints.
+
+                     + If INITIALIZE? is True, then resets all constraint solver derived values
+                       before checking consistency; otherwise, updates derived values
+                       incrementally from previous values.
+
+                     + If PERFORM-SEARCH? is true, then searches over assignments to determine
+                       inconsistency (when supported), otherwise, relies solely on propagation.
+
+                       After an initial call with INITIALIZE? = T,
+                       then additional assignments may be found by calling
+                       this function with INITIALIZE? = nil.  In particular,
+                       if INITIALIZE? is T, then searches from beginning;
+                       otherwise, searches from the current assignment,
+                       which should be the last consistent assignment found.
+
+                       Side Effect:  Leaves propositions assigned to the
+                       truth values of the current search state.
+                       The effects of this search can be cleaned up by
+                       calling (INITIALIZE! CONSTRAINT-SYSTEM).
+
+                     + If BASE-CONSTRAINTS-CONSISTENT? is True, then
+                       assumes that the inserted assignments are consistent with the
+                       constraints of CONSTRAINT-SYSTEM (minus added-constraints).
+
+                       In this case a GOOD is a subset of the assignments,
+                       which together with the constraints of CONSTRAINT-SYSTEM
+                       (minus assignments), entail ADDED-CONSTRAINTS.
+
+                     The search algorithm learns clauses (conflicts over state variables)
+                     as search is performed.
+
+                     + SAVE-LEARNED-CLAUSES? Saves internally the list of any
+                       learned clauses for future use.
+
+                     + If RETURN-GOOD? is TRUE and inconsistency is found,
+                       then returns a good, when CONSTRAINT-SYSTEM supports
+                       good extraction.
+
+                     When returned, the externalization of a good is generated by
+                     externalizing each element of the internal good and combining the
+                     result into a list.  Each element maps to a list of one or more external
+                     elements (or +true+).  Redundant elements, as well as +TRUE+, are removed.
+
+                     A good is externalized by having INCONSISTENT? call EXTERNALIZE-GOOD.
+                     Any subclass implementation of INCONSISTENT? is responsible for ensuring that
+                     EXTERNALIZE-GOOD is called.   ESSENTIAL-CONSTRAINT-SYSTEM offers a base
+                     implementation of EXTERNALIZE-GOOD, which can be tailored by specializing
+                     methods EQUIVALENT-EXTERNALIZED-CONSTRAINTS, and EXTERNALIZE-GOOD-ELEMENT.
+
+                     Side Effect:  None"))
+
+(defmethod inconsistent? :around
+    ((constraint-system essential-constraint-system)
+     &key
+       (return-good? T)
+       &allow-other-keys)
+
+  "Adds tracing and GOOD externalization to INCONSISTENT?."
+
+  (debug-print-for :CS t "Test inconsistency of constraint system ~A."
+                   constraint-system)
+
+  ;; Note: Since call-next-method is called with no arguments,
+  ;; The arguments passed to the :around will be passed to the next method,
+  ;; without applying any of the defaults of the :around.
+  (multiple-value-bind (inconsistent? internal-good) (call-next-method)
+
+    (cond ((not inconsistent?)
+
+           ;; Consistent
+           (debug-print-for :CS t "~A is consistent." constraint-system)
+
+           (cond (return-good?
+
+                  (let ((external-good (externalize-good
+                                        constraint-system internal-good)))
+
+                    ;; Asked to return a good.
+                    (debug-print-for :CS t "Returns good ~A."
+                                     external-good)
+
+                    (values nil external-good)))
+
+                 (:otherwise
+
+                  ;; Not asked to return a good.
+                  (values nil nil))))
+
+          (:otherwise
+
+           ;; Consistent
+           (debug-print-for :CS t "~A is inconsistent." constraint-system)
+
+           (values T nil)))))
+
+
+(defmethod inconsistent? ((constraint-system essential-constraint-system)
+                          &key
+                            (base-constraints-consistent? T)
+                            (added-constraints '())
+
+                            (initialize? T)
+
+                            (perform-search? t)
+                            (save-learned-clauses? nil)
+
+                            (return-good? T)
+                            &allow-other-keys)
+
+  "=> (values INCONSISTENT? GOOD)
+   Checks inconsistency of inserted constraints in CONSTRAINT-SYSTEM,
+   Returns true iff CONSTRAINT-SYSTEM is inconsistent.
+   Returns a GOOD if CONSISTENT, typically denoting a partial assignment
+   sufficient to ensure that all constraints are satisfied.
+
+   An :around method for INCONSISTENT? externalizes GOOD using EXTERNALIZE-GOOD.
+   CHECK-INCONSISTENT? is called to generate the internal form of the GOOD.
+   Specialize using CHECK-INCONSISTENT?.
+
+   See defgeneric for details."
+
+  (check-inconsistent? constraint-system
+
+                       :base-constraints-consistent? base-constraints-consistent?
+                       :added-constraints added-constraints
+
+                       :initialize? initialize?
+                       :perform-search? perform-search?
+
+                       :return-good? return-good?
+                       :save-learned-clauses? save-learned-clauses?))

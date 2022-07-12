@@ -1,0 +1,53 @@
+include:
+  - project: 'clci/gitlab-ci'
+    ref: v2-stable
+    file:
+      - definitions.gitlab-ci.yml
+      - guarded-linux-test-pipeline.gitlab-ci.yml
+      - guarded-release-pipeline.gitlab-ci.yml
+      - guarded-clpm-dep-update-pipeline.gitlab-ci.yml
+
+# This section is not strictly required, but prevents Gitlab CI from launching
+# multiple redundent pipelines when a Merge Request is opened.
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS'
+      when: never
+    - if: '$CI_COMMIT_BRANCH'
+    - if: '$CI_COMMIT_TAG'
+
+variables:
+  # Some problem loading JSS (needed for CFFI) that I don't have time to figure
+  # out.
+  CLCI_TEST_ABCL: "no"
+  # No local nicknames support
+  CLCI_TEST_CLISP: "no"
+  CLCI_TEST_CMUCL: "no"
+
+build documentation:
+  extends:
+    - .clci clpm script
+    - .clci sbcl
+  variables:
+    CLCI_SCRIPT: scripts/doc.lisp
+  # This generates the doc folder as an artifact.
+  artifacts:
+    paths:
+      - build/doc/
+    expire_in: 1 week
+
+pages:
+  image: alpine
+  script:
+    - mv build/doc/ public/
+  artifacts:
+    paths:
+      - public
+    expire_in: 1 week
+  needs:
+    - build documentation
+  only:
+    - master
+  except:
+    - schedules

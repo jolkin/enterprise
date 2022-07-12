@@ -1,0 +1,11 @@
+include:
+  - project: mars-toolkit/gitlab-ci-helpers
+    ref: release/v1-stable
+    file: /build/gitlab-ci.template.yml
+  - project: mars-toolkit/gitlab-ci-helpers
+    ref: release/v1-stable
+    file: /templates/lisp-library.yml
+  - template: 'Workflows/Branch-Pipelines.gitlab-ci.yml'
+
+variables:
+  MTK_LISP_LIB_ASD_PATHS: "mtk-utils.asd;2d-geometry/mtk-utils-2d-geometry.asd;bounded-set/mtk-utils-bounded-set.asd;heap/mtk-utils-heap.asd;infinity/mtk-utils-infinity.asd;make-dependency-diagram/make-dependency-diagram.asd;make-executable/make-executable.asd;symbol-equality/mtk-utils-symbol-equality.asd;threading/mtk-utils-threading.asd;threading/test/mtk-utils-threading-test.asd"

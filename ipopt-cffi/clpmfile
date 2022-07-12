@@ -1,0 +1,11 @@
+;;; -*- Mode: common-lisp; -*-
+(:api-version "0.3")
+
+(:source "quicklisp"
+ :type :ql-clpi
+ :url "https://quicklisp.common-lisp-project-index.org/")
+
+;; Used to generate documentation
+(:system "3bmd")
+
+(:asd "ipopt-cffi.asd")

@@ -1,0 +1,4 @@
+---
+title: "Stopped using mtk-ci to run tests and use a more bare bones image to run CI jobs"
+merge_request: 92
+type: changed

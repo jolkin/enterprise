@@ -1,0 +1,30 @@
+;; -*- Mode: common-lisp; -*-
+
+(test-case
+ :csp
+ (csp
+  :state-space
+  (:variables ((a (member :members (hi low)))
+               (e1 (real))
+               (start (real :min 0 :max 0))))
+  :constraints
+  ((c1 (odo:simple-temporal (:var start) (:var e1)
+                        :lower-bound 6
+                        :upper-bound 6))
+   (c2 (odo:-> (odo:equal (:var a) 'hi)
+           (odo:simple-temporal (:var start)
+                            (:var e1)
+                            :lower-bound 4
+                            :upper-bound 5)))
+   (c3 (odo:-> (odo:equal (:var a) 'low)
+           (odo:simple-temporal (:var start)
+                            (:var e1)
+                            :lower-bound 0
+                            :upper-bound 20))))
+  :objective-goal :satisfy)
+ :solver-options
+ (:numeric-solver nil)
+ :tests
+ ((:all-solutions
+   :solutions
+   (((= a low))))))

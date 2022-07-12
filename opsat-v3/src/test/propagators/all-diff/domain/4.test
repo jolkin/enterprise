@@ -1,0 +1,13 @@
+;; -*- Mode: common-lisp; -*-
+
+(test-case
+ :csp
+ (csp
+  :state-space
+  (:variables ((:x (integer :min 0 :max 4))
+               (:y (integer :min 4 :max 5))
+               (:z (integer :min 4 :max 5))
+               (:p (integer :min 4 :max 5))))
+  :constraints ((:c1 (odo:all-diff (list (:var :x) (:var :y) (:var :z) (:var :p)))))
+  :objective-goal :satisfy)
+ :result :wipeout)

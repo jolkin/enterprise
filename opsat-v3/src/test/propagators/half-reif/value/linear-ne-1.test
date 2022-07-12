@@ -1,0 +1,14 @@
+;; -*- Mode: common-lisp; -*-
+
+(test-case
+ :csp
+ (csp
+  :state-space
+  (:variables ((:x (integer :min 1 :max 1))
+               (:y (integer :min 1 :max 2))))
+  :constraints ((:c1 (odo:-> (odo:equal (:var :x) 1)
+                         (odo:linear-/= (list 1) (list (:var :y)) 1))))
+  :objective-goal :satisfy)
+ :result
+ ((= :x 1)
+  (= :y 2)))

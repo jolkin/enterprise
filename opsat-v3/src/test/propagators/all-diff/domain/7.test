@@ -1,0 +1,17 @@
+;; -*- Mode: common-lisp; -*-
+
+(test-case
+ :csp
+ (csp
+  :state-space
+  (:variables ((:x0 (integer :min 0 :max 3))
+               (:x1 (integer :min 0 :max 3))
+               (:x2 (integer :min 0 :max 3))
+               (:x3 (integer :min 0 :max 3))))
+  :constraints ((:c1 (odo:all-diff (list (:var :x0) (:var :x1) (:var :x2) (:var :x3)))))
+  :objective-goal :satisfy)
+ :result
+ ((dom :x0 (integer 0 3))
+  (dom :x1 (integer 0 3))
+  (dom :x2 (integer 0 3))
+  (dom :x3 (integer 0 3))))

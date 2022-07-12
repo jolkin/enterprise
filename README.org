@@ -1,6 +1,8 @@
 #+TITLE: mtk-common
 
-/The collection of systems used in (almost) every MERS executive and solver/
+/The collection of systems used in (almost) every MERS executive and solver./
+
+*Reference Documentation*: TBD
 
 Exposes the following systems:
 
@@ -11,7 +13,38 @@ Exposes the following systems:
 - ~itc-v2~: Iteratively checking consistency of temporal constraints
 - ~OpSAT~: Operational Satisfiability - an SMT-like solver for constraint satisfaction problems (CSPs)
 - ~mtk-executive~: A set of wrapper functions that make it easy for executives to implement the Executive API over HTTP
-- ~simple-dot~
+- ~simple-dot~: Lisp interface for the [[https://graphviz.org/][Graphviz]] ~dot~ CLI
 
 ** Installation and Usage
-** Development
+
+You can effectively find the list of systems in this repo by looking at scripts/ci-test.lisp.
+
+** Testing and Development
+
+Run all tests from the command line. This is the same command that will run in CI/CD.
+
+#+begin_src bash
+sbcl --load scripts/ci-test.lisp
+#+end_src
+
+** Generating Docs
+
+Docs for all projects live in the ~docs/~ directory.
+
+#+begin_src bash
+sbcl --load scripts/gen-docs.lisp
+#+end_src
+
+To host the docs locally, you just need to serve the ~docs/~ directory, eg.
+
+#+begin_src bash
+# assuming you're starting from the root of the repo
+cd docs && python -m http.server
+#+end_src
+
+
+** TODOs
+- remove ~itc~? we have ~itc-v2~
+- remove ~mtk-utils~ - required by ~itc~
+- remove ~probability-distribution~ - there are 3rd party libraries we don't have to maintain
+- remove versions and internal dependency versions - they don't make sense in a monorepo

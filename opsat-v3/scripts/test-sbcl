@@ -1,0 +1,8 @@
+#!/bin/sh
+":" ; exec sbcl --script "$0" "$@"           # -*- mode: common-lisp; -*-
+;;;; Test script.
+;;;;
+;;;; Runs all defined tests and lints every source file. If on SBCL, also
+;;;; provides test coverage statistics.
+
+(cl:load (merge-pathnames "test.lisp" *load-truename*))

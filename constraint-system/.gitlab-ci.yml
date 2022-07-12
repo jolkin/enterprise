@@ -1,0 +1,11 @@
+include:
+  - project: mars-toolkit/gitlab-ci-helpers
+    ref: release/v1-stable
+    file: /build/gitlab-ci.template.yml
+  - project: mars-toolkit/gitlab-ci-helpers
+    ref: release/v1-stable
+    file: /templates/lisp-library.yml
+  - template: 'Workflows/Branch-Pipelines.gitlab-ci.yml'
+
+variables:
+  MTK_LISP_LIB_ASD_PATHS: "constraint-system.asd"

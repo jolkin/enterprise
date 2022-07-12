@@ -1,0 +1,190 @@
+;;; -*- Mode:Common-Lisp; Package:CS; Base:10 -*-
+
+;;; Copyright (c) 1999 - 2015 Brian C. Williams, MIT.
+
+;;; This software may not be redistributed, and can only be retained
+;;; and used with the explicit written consent of the author,
+;;; Brian C. Williams.
+;;; This software is made available as is; no guarantee is provided
+;;; with respect to performance or correct behavior.
+;;; This software may only be used for non-commercial, non-profit,
+;;; research activities.
+
+(in-package :CS)
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;;          Interface Function: Consistent?
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defgeneric consistent? (constraint-system &key
+                                             initialize?
+
+                                             perform-search?
+                                             save-learned-clauses?
+
+                                             return-conflict?
+                                             &allow-other-keys)
+
+  (:documentation "=> (values CONSISTENT? CONFLICT)
+                   Check consistency of inserted constraints in CONSTRAINT-SYSTEM.
+                   Returns whether CONSTRAINT-SYSTEM is consistent,
+                   and if inconsistent a CONFLICT, when so requested.
+
+                   An :around method for CONSISTENT? calls EXTERNALIZE-CONFLICT on the
+                   conflict returned by method check-consistent?.  CONSISTENT?
+                   can be tailored by specializing CHECK-CONSISTENT?.
+
+                   More specifically, . . .
+
+                   Check consistency of inserted constraints in CONSTRAINT-SYSTEM,
+                   Returns whether CONSTRAINT-SYSTEM is consistent,
+                   and a CONFLICT, if inconsistent and so requested.
+
+                   Important: CONSISTENT? and its child CHECK-CONSISTENT?
+                   mediate ALL consistency checks between higher-level routines
+                   and subclass constraint solver.
+
+                   CONSISTENT? speaks the language of an external candidate generator,
+                   in terms of changing assignments and conflicts on assignments.
+                   Its equivalent child function CHECK-CONSISTENT? is the inward
+                   pointing function that interacts with internal consistency
+                   algorithms in terms of changing constraints and conflicts
+                   on constraints.
+
+                     + CONSTRAINT-SYSTEM is an essential-constraint-system object.
+
+                     + CONSISTENT? is non-NIL if the constraints inserted
+                       into CONSTRAINT-SYSTEM are determined to be unsatisfiable.
+
+                     + If CONSTRAINT-SYSTEM is found inconsistent and
+                       RETURN-CONFLICT? is TRUE, then a CONFLICT is returned.
+
+                       CONFLICT denotes the externalization of a set of constraints
+                       (or assignments) that are mutually inconsistent, some times in
+                       combination with a base set of constraints.
+
+                     + If INITIALIZE? is True, then resets all constraint solver search
+                       state and derived values before checking consistency;
+                       otherwise, updates state and derived values
+                       incrementally from previous state and values.
+
+                     + If PERFORM-SEARCH? is true, then searches over assignments to determine
+                       consistency (when supported); otherwise, relies solely on
+                       inference, such as propagation.
+
+                       After an initial call with INITIALIZE? = T,
+                       then additional assignments may be found by calling
+                       this function with INITIALIZE? = nil.  In particular,
+                       if INITIALIZE? is T, then searches from beginning;
+                       otherwise, searches from the current assignment,
+                       which should be the last consistent assignment found.
+
+                       Side Effect:  Leaves propositions assigned to the
+                       truth values of the current search state.
+                       The effects of this search can be cleaned up by
+                       calling (INITIALIZE! CONSTRAINT-SYSTEM).
+
+                     Some search algorithms learn clauses (conflicts over state variables)
+                     as search is performed.  When supported, this is controlled by the following:
+
+                     + SAVE-LEARNED-CLAUSES? Saves internally the list of any
+                       learned clauses for future use.
+
+                     + If RETURN-CONFLICT? is TRUE and an inconsistency is found,
+                       then return a conflict, when CONSTRAINT-SYSTEM supports
+                       conflict extraction.
+
+                     When returned, the externalization of a conflict is generated by
+                     externalizing each element of the internal conflict and combining the
+                     result into a list.  Each element maps to a list of one or more external
+                     elements (or +true+).  Redundant elements, as well as +TRUE+, are removed.
+
+                     A conflict is externalized by CONSISTENT? by calling EXTERNALIZE-CONFLICT.
+                     This is performed for all calls to consistent? as a post process through an
+                     :around method.
+
+                     ESSENTIAL-CONSTRAINT-SYSTEM offers a base implementation for EXTERNALIZE-CONFLICT,
+                     which can be tailored by specializing methods EXTERNALIZE-CONFLICT-ELEMENT
+                     and EQUIVALENT-EXTERNAL-CONFLICT-ELEMENTS.
+
+                     Side Effect:  None"))
+
+(defmethod consistent? :around
+    ((constraint-system essential-constraint-system)
+     &key
+       (return-conflict? T)
+       (return-original-conflict? nil)
+       &allow-other-keys)
+
+  "Adds tracing and conflict externalization to CONSISTENT?.
+   See defgeneric for details."
+
+  (debug-print-for :CS t "Test consistency of constraint system ~A."
+                   constraint-system)
+
+  ;; Note: Since call-next-method is called with no arguments,
+  ;; The arguments passed to the :around will be passed to the next method,
+  ;; without applying any of the defaults of the :around.
+  (multiple-value-bind (consistent? internal-conflict) (call-next-method)
+
+    (cond ((not consistent?)
+
+           ;; Inconsistent
+           (debug-print-for :CS t "~A is inconsistent." constraint-system)
+
+           (cond (return-conflict?
+
+                  (let ((external-conflict (externalize-conflict constraint-system internal-conflict
+                                                                 :return-original-conflict? return-original-conflict?)))
+
+                    ;; Asked to return a conflict.
+                    (debug-print-for :CS t "Returns conflict ~A."
+                                     external-conflict)
+
+                    (values nil external-conflict)))
+
+                 (:otherwise
+
+                  ;; Not asked to return a conflict.
+                  (values nil nil))))
+
+          (:otherwise
+
+           ;; Consistent
+           (debug-print-for :CS t "~A is consistent." constraint-system)
+
+           (values T nil)))))
+
+
+(defmethod consistent? ((constraint-system essential-constraint-system)
+                        &key
+                          (initialize? T)
+
+                          (perform-search? T)
+                          (save-learned-clauses? nil)
+
+                          (return-conflict? T)
+                          (hybrid-conflict? nil)
+                          &allow-other-keys)
+
+  "=> (values CONSISTENT? CONFLICT)
+   Check consistency of inserted constraints in CONSTRAINT-SYSTEM.
+   Returns whether CONSTRAINT-SYSTEM is consistent,
+   and if inconsistent a CONFLICT, when so requested.
+
+   An :around method for CONSISTENT? calls EXTERNALIZE-CONFLICT on the
+   conflict returned by method check-consistent?.  CONSISTENT?
+   can be tailored by specializing CHECK-CONSISTENT?
+   See DEFGENERIC for details."
+
+  ;; Note: The difference between consistent? and check-consistent?
+  ;; is that consistent? externalizes the returned conflict using an :around method,
+  ;; while check-consistent? returns conflict as a list of (internal) constraint objects.
+  (check-consistent? constraint-system
+                     :initialize? initialize?
+                     :perform-search? perform-search?
+                     :return-conflict? return-conflict?
+                     :hybrid-conflict? hybrid-conflict?
+                     :save-learned-clauses? save-learned-clauses?))

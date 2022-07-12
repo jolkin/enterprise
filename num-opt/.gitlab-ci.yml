@@ -1,0 +1,36 @@
+include:
+  - project: 'clci/gitlab-ci'
+    ref: v2-stable
+    file:
+      - guarded-linux-test-pipeline.gitlab-ci.yml
+      - guarded-release-pipeline.gitlab-ci.yml
+      - guarded-clpm-dep-update-pipeline.gitlab-ci.yml
+
+# This section is not strictly required, but prevents Gitlab CI from launching
+# multiple redundent pipelines when a Merge Request is opened.
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS'
+      when: never
+    - if: '$CI_COMMIT_BRANCH'
+    - if: '$CI_COMMIT_TAG'
+
+variables:
+  # Some problem loading JSS (needed for CFFI) that I don't have time to figure
+  # out.
+  CLCI_TEST_ABCL: "no"
+  # No local nicknames support
+  CLCI_TEST_CLISP: "no"
+  CLCI_TEST_CMUCL: "no"
+  # Don't have images with CPLEX installed.
+  CLCI_TEST_CLASP: "no"
+  # Images
+  CLCI_CCL_IMAGE: registry.mers.csail.mit.edu/mars-toolkit/lisp-devel-images/ccl
+  CLCI_ECL_IMAGE: registry.mers.csail.mit.edu/mars-toolkit/lisp-devel-images/ecl
+  CLCI_SBCL_IMAGE: registry.mers.csail.mit.edu/mars-toolkit/lisp-devel-images/sbcl
+
+clpi:release:clci:
+  image:
+    name: registry.mers.csail.mit.edu/mars-toolkit/lisp-devel-images/sbcl
+    entrypoint: []

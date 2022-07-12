@@ -1,0 +1,12 @@
+grovel
+grovel.c
+grovel.exe
+grovel.grovel-tmp.lisp
+*~
+\#*\#
+build
+*.fasl
+*.fas
+*.abcl
+*.lib
+*.lx64fsl

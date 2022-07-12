@@ -1,0 +1,185 @@
+
+        *** Essential-Constraint-Systems ***
+
+
+The Class ESSENTIAL-CONSTRAINT-SYSTEM is a "mix-in"
+that implements a subset of the standard interface that
+allows OpSAT to interact with a range of constraint satisfaction
+and propagation systems.
+
+1) Background: OpSat's Constraint-System Interface:
+
+Opsat enumerates best solutions using generate and test,
+where Opsat's candidate generator (CanGen) enumerates
+candidate solutions (assignments) in best first order, and
+Constraint-System tests the candidate for correctness.
+If incorrect, Constraint-System returns a conflict,
+comprised of a subset of candidate that results in inconsistency.
+
+To support this process, Constraint-System supports the interface methods
+specified in
+
+          constraint-system/documentation/opsat-constraint-system-interface-specification.txt
+
+and repeated in the Appendix at the bottom of this document.
+
+
+2) Essential-Constraint-System:
+
+Essential-Constraint-System defines a subset of the interface methods
+required by an OpSat constraint system.  It supports a constraint-system
+that can incrementally add and remove constraints, but does not
+specify or operate on the variables of the constraint system. 
+
+The interface methods defined in essential-constraint-system
+are listed below, and are documented in essential-constraint-system.
+Note that some methods are included that are not directly used by
+OpSat:
+
+         o (make-instance constraint-system-type  &key name &allow-other-keys)
+         o (new-constraint constraint-system &key source
+              &rest  constraint-description &allow-other-keys) 
+
+         o (insert-constraint constraint-system constraint) 
+         o (remove-constraint constraint-system constraint) 
+
+         o (consistent? constraint-system &key initialize? perform-search?
+               return-conflict? save-learned-clauses? &allow-other-keys)  
+ 
+         o (inconsistent? constraint-system &key initialize? perform-search?
+               return-good? save-learned-clauses?
+               base-constraints-consistent? &allow-other-keys)  
+
+         o (consistent-with? constraint-system &key :added-constraints 
+             :source :perform-search? :return-conflict? &allow-other-keys)
+             
+         o (inconsistent-with? constraint-system &key :added-constraints 
+             :source :perform-search? :return-goodt?
+             base-constraints-consistent? &allow-other-keys) 
+
+
+3) Specifying Constraint Types for Subclasses of Essential-Constraint-System  
+ 
+A subclass of Essential-Constraint-System implements
+a set of constraint types, each as a subclass of  Essential-Constraint.
+
+The subclass of essnetial-constraint-system must then name the
+different types of constraints supported by ths system.  This is used by
+method NEW-CONSTRAINT when instantiating a new constraint.
+To do this, we specify a mapping between constraint type keywords and 
+their implementing class, and define a default type.
+
+Each constraint type is given a mnemonic name, such as :all-diff, or :clause.
+To specify the mapping from constraint type name to class, add a specializer to
+constraint-type-class.  For example, to implement constraint :linear-interval:
+
+(defmethod constraint-type-class ((constraint-system conditional-simple-linear-network)
+                                  (constraint-type-name (eql :linear-interval)))
+  'conditional-simple-linear-constraint)
+
+To set up the default constraint type, include  the slot description:
+
+           (default-constraint-type-name :initform <default-sub-class-constraint-type-name>)
+
+In the definition of the constraint-system subclass.
+
+Multiple constraint types can be specified for a constraint system, such as
+:simple-temporal and :disjunctive temporal.  The constraint type is then
+specified to new-constraint through the :type keyword (e.g., :type :simple-temporal).
+
+
+4) Implementing Methods for Subclasses of Essential-Constraint-System  
+ 
+In addition to declaring constraint types, the subclass of Essential-Constraint-System
+must provide implementations of the following methods:
+
+         o (make-instance constraint-system-type  :name name)
+
+         o (insert-constraint constraint-system constraint) 
+         o (remove-constraint constraint-system constraint)
+
+         o (initialize! constraint-system)
+         o (update-consistent? constraint-system &key perform-search?
+               derive-conflict? save-learned-clauses?
+                &allow-other-keys) 
+         o (update-inconsistent? constraint-system &key perform-search?
+               derive-good? save-learned-clauses?
+                &allow-other-keys) 
+
+         o (lookup-inconsistent? constraint-system)
+         o (extract-conflict constraint-system) 
+         o (extract-good constraint-system) 
+
+         o (externalize-conflict constraint-system conflict &key &allow-other-keys)
+
+See the documentation strings of their corresponding generic functions
+for a description of their intended behaviors.
+
+EXTERNALIZE-CONFLICT can be tailored by specializing methods:
+   - EXTERNALIZE-CONFLICT-ELEMENT, which returns
+     a list of elements representing the externalization 
+     of a constraint object, or +true+.
+
+   - EQUIVALENT-EXTERNALIZED-CONSTRAINTS which returns true iff
+     two externalized elements are equivalent
+
+Alternatively, the subclass can provide its own specialization of EXTERNALIZE-CONFLICT.
+
+
+When a subclass of Essential-Constraint-System is used to implement an
+OpSat constraint-system, it must also implement the following methods,
+which are not implemented all or in part by Essential-Constraint-System:
+
+         o (new-variable constraint-system &rest variable-description-plist 
+            &key name  type source &allow-other-keys) 
+         o (get-variable constraint-system variable-name) 
+         o (get-assignment constraint-system variable-name value)
+
+         o (assert! constraint-system assignment truth-value source)
+         o (unassert! constraint-system assignment truth-value source)
+
+Note:  We also provide subclasses of Essential-Constraint-System,
+called State-Constraint-System and  Conditional-Constraint-System,
+which assists in implementing each of these missing OpSat methods.
+See the documents:
+
+    documentation/state-constraint-system-interface-specification.txt  
+    documentation/conditional-constraint-system-interface-specification.txt  
+
+for additional information.
+
+
+Appendix: Constraint-System Methods required by OpSat.
+
+         o (make-instance constraint-system-type  :name name)
+         o (new-variable constraint-system &rest variable-description-plist 
+            &key name  type source &allow-other-keys) 
+
+         o (get-variable constraint-system variable-name) 
+         o (get-assignment constraint-system variable-name value)
+
+         o (assert! constraint-system assignment truth-value source)
+         o (unassert! constraint-system assignment truth-value source)
+
+         o (new-constraint constraint-system &key source &rest constraint-description)
+         o (insert-constraint constraint-system constraint) 
+
+         o (consistent-with? constraint-system &key 
+                 added-constraints added-assignments source initialize?
+                 perform-search? save-learned-clauses? return-conflict? ? &allow-other-keys)
+              
+         o (inconsistent-with? constraint-system &key
+                 added-constraints added-assignments source initialize?
+                 perform-search? base-constraints-consistent-with-all-assignments?
+                 save-learned-clauses? return-conflict? &allow-other-keys) 
+
+Note: remove-constraint,  consistent?  and  inconsistent? are not called directly by OpSat, 
+but are used to implement consistent-with? and inconsistent-with?.  See Section 2b.
+
+(in)consistent-with? also use the following, which are available to other search algorithms.
+
+         o (assert-assignments! constraint-system source assignment-description*)
+         o (unassert-assignments! constraint-system source assignment-description*)
+         
+where assignment-description = (variable-name value &optional (truth-value +true+)).
+

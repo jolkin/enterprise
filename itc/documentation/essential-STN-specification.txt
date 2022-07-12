@@ -1,0 +1,196 @@
+
+Last update: July 6th, 2008 (with small cleanup March 29th, 2015).
+
+Author: Brian Williams
+
+***********************************************************************
+
+        1. Simple Temporal Networks and Distance Graph Models
+
+***********************************************************************
+
+Simple-temporal-network-model  contains basic objects for modeling
+Simple Temporal Networks (STN) and their corresponding distance graph (DG).
+
+These objects do not contain methods for performing inference on STNs 
+and DGs.  These are defined by classes that specialize the classes 
+defined here, and are contained in defs.lisp.
+
+An STN is comprised of a set of EVENT variables and 
+simple temporal constraints (STCs) between events.
+
+An STC is a tuple <START, END, LB, UB>, denoting the interval constraint:
+
+     (START - END) in [LB,UB]
+
+where START and END are events, and LB and UB are reals, such that
+
+  LB <= UB.
+
+ LB may be +-infinity+ while UB maybe +infinity+.
+
+Descriptions of the classes and their slots, used to model the
+elements of an STN is provided in Appendix A.
+
+
+***********************************************************************
+
+         2. Manipulating a Generic Simple Temporal Network Model
+
+***********************************************************************
+
+This system contains the major interface functions for accessing a generic model 
+of a simple temporal constraint network.  Please go to module
+incremental-STN-consistency for the interface functions for
+incremental temporal consistency, including
+specializations of those provided here.
+
+This folder includes functions 1) for creating a simple temporal network, and
+2) inserting and removing simple temporal constraints of a network.
+This file depends on the objects and macros defined in this folder.
+
+The external interface functions defined in this system are:
+
+o Creating Simple Temporal Networks
+
+  (networks, simple temporal constraints and events).
+
+ MAKE-INSTANCE ('STN &KEY (NAME (GENTEMP "STN-")) (START-NAME 'START))
+ 
+    Creates a new simple temporal network named NAME.  
+    The network is empty, that is, it has no constraints or events
+    associated with it, other than the START event.  
+    The function returns the newly created network.
+    The function has the side effect of setting 
+    *DEFAULT-STN* to be the newly created network.
+
+o Retrieving and Creating Events
+
+  GET-EVENT (EVENT-NAME (NETWORK STN))
+    Returns a unique event with EVENT-NAME,associated with NETWORK.  
+    Creates the event if it doesn't already exist, and returns it.
+
+  FIND-EVENT EVENT-NAME (NETWORK STN)
+    Returns a unique event with EVENT-NAME that is associated with 
+    NETWORK  If no such event exists in NETWORK, it returns NIL.
+
+o Creating and Inserting Simple Temporal Constraints
+
+  INSERT-NEW-CONSTRAINT NETWORK &KEY START END LB UB &OPTIONAL SOURCE
+    Creates a new simple temporal constraint (STC) from SOURCE, and INSERTS
+    it into NETWORK.  START and END are events or names of events, and LB 
+    and UB are reals, where LB <= UB.
+
+    The function creates a new STC, but DOES NOT insert it into 
+    NETWORK, i.e., the stc is a removed stc.  A STC may be later inserted 
+    by calling INSERT-CONSTRAINT.  
+
+    Note that this function does not check for
+    duplicate constraints, but merely proceeds to create additional
+    copies.  Any required events are created by the function, 
+    and pointers between the constraint and its events are put 
+    in place.  The function returns the newly created constraint.
+
+  MAKE-INSTANCE 'STC :SOURCE SOURCE :CONSTRAINT-SYSTEM STN :START START
+				          :END END :LB LB :UB UB
+
+  NEW-CONSTRAINT (STN STN) &KEY START END LB UB SOURCE
+
+  Creates a new simple temporal constraint (STC) for NETWORK whose source is 
+  SOURCE.  START and END are event objects or names of events, and LB and UB 
+  are reals, where LB <= UB.  
+
+  When STC is inserted, it enforces:
+
+     (START - END) in [l,u]
+
+  The function creates a new STC, but DOES NOT insert it into 
+  NETWORK, i.e., the STC is a removed STC.  STC may be inserted later
+  by calling INSERT-CONSTRAINT.  
+
+  This function DOES NOT check for duplicate constraints, 
+  but merely proceeds to create additional copies.  Events, however,
+  are canonicalized.
+
+  The function returns the newly created constraint.
+
+o Inserting and Removing Simple Temporal Constraints that 
+  are already associated with a Network.
+
+  INSERT-CONSTRAINT CONSTRAINT
+  
+    Inserts a removed simple temporal CONSTRAINT into its network.  
+    Updates the propagation queue for network, where propagation
+    is used to determine event bounds and consistency when queried.
+    Propagation is not initiated by this function.
+
+    CONSTRAINT itself must have been created earlier using NEW-STC.
+    If CONSTRAINT is already inserted, this function does nothing.  
+
+    The function is called for effect, it does not return anything 
+    meaningful.
+
+o Print Functions
+
+  PRINT-STN! STN
+
+  Enumerates the events, simple temporal constraints,
+  and bounds of STN.
+
+
+
+APPENDIX A:
+
+The Constants, Variables, Objects and accessors defined in this system include:
+
+Constants:
+  NONE
+
+Variables:
+
+  *DEFAULT-STN* : a variable that holds the most recently created 
+                  simple temporal network (STN).
+
+Objects:
+
+  This system defines objects for STN, EVENT, and STC, 
+  and associated slot accessors:
+
+  STN object slots include:
+
+    NAME                  Lisp object denoting the theory's name.
+    START                 The start event of STN.  All events must
+                          be constrained (implicitly or explicitly)
+                          to occur AFTER (i.e., not before) START.
+    EVENTS                A list of event variable objects.
+    EVENT-HT              A hash table that maps event names 
+                          to event objects.
+    CONSTRAINTS           List of all constraints associated with the
+                          STN, including constraints that are 
+                          currently in the STN, and constraints that 
+                          are currently removed.
+
+  EVENT object slots include:
+
+    NAME                : Arbitary lisp object denoting EVENT's name.
+                          Typically a list.  An STN may have at most one
+                          event of a given name.
+    NETWORK             : The simple temporal network (STN) that EVENT is 
+                          part of.
+
+    LB
+    UB                  : Real values, denoting the current upper and lower
+                          bound, respectively, on the time of event.
+
+  SIMPLE TEMPORAL CONSTRAINT (STC) object slots include:
+
+    SOURCE               :Any Lisp object, specifies the source of 
+                          constraint.  This may, for example, be an object
+                          that constraint is part of or the type of the 
+                          constraint.
+    START
+    END                 : start and end events of the STC.
+
+    LB
+    UB                  : Real values, denoting the upper and lower bound
+                          of the STC, respectively.

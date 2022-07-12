@@ -1,0 +1,49 @@
+;;; -*- Mode: common-lisp; -*-
+(:api-version "0.4")
+
+(:source "quicklisp"
+ :type :ql-clpi
+ :url "https://quicklisp.common-lisp-project-index.org/")
+
+;; Scripts
+(:system "adopt")
+
+;; Documentation
+(:system "3bmd")
+(:system "3bmd-ext-code-blocks")
+(:system "str")
+(:system "commondoc-markdown")
+(:system "spinneret")
+(:system "swank")
+(:system "slynk")
+(:system "cl-fad")
+(:system "dexador")
+(:system "log4cl")
+(:system "tmpdir")
+(:system "trivial-extract")
+(:system "lass")
+(:system "xml-emitter")
+(:system "stem")
+(:system "jonathan")
+(:system "fare-utils")
+
+;; Used to generate bindings.
+(:github "claw"
+ :path "borodust/claw"
+ :branch "master")
+
+(:github "claw-utils"
+ :path "borodust/claw-utils"
+ :branch "master")
+
+(:github "cl-resect"
+ :path "borodust/cl-resect"
+ :branch "master")
+
+(:asd "claw-cplex.asd")
+(:asd "claw-cplex-config.asd")
+(:asd "claw-cplex-bindings.asd")
+(:asd "claw-cplex-bindings-1210.asd")
+(:asd "claw-cplex-bindings-1210-raw.asd")
+(:asd "claw-cplex-bindings-221.asd")
+(:asd "claw-cplex-bindings-221-raw.asd")

@@ -1,0 +1,28 @@
+;;; -*- Mode: common-lisp; -*-
+(:api-version "0.3")
+
+(:source "mers"
+ :type :clpi
+ :url "https://clpi.mers.group/")
+
+(:source "quicklisp"
+ :type :quicklisp
+ :url "https://beta.quicklisp.org/dist/quicklisp.txt")
+
+;; Used for parsing test coverage
+(:system "cxml")
+(:system "xpath")
+(:system "cxml-stp")
+
+;; Documentation
+(:system "mgl-pax/full")
+
+(:asd "opsat-v3.asd")
+
+(:asd "opsat-v3+mgl-pax.asd")
+
+(:asd "opsat-v3+swank.asd")
+
+(:asd "opsat-v3+ipopt.asd")
+
+;;(:asd "opsat-v3-bins.asd")
