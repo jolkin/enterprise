@@ -1,0 +1,58 @@
+include:
+  project: 'clci/gitlab-ci'
+  ref: v2-stable
+  file:
+    - guarded-linux-test-pipeline.gitlab-ci.yml
+    - guarded-release-pipeline.gitlab-ci.yml
+    - guarded-clpm-dep-update-pipeline.gitlab-ci.yml
+
+# This section is not strictly required, but prevents Gitlab CI from launching
+# multiple redundent pipelines when a Merge Request is opened.
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS'
+      when: never
+    - if: '$CI_COMMIT_BRANCH'
+    - if: '$CI_COMMIT_TAG'
+
+variables:
+  CLCI_TEST_ABCL: "no"
+  CLCI_TEST_CCL: "no"
+  CLCI_TEST_CLASP: "no"
+  CLCI_TEST_CLISP: "no"
+  CLCI_TEST_CMUCL: "no"
+  CLCI_TEST_ECL: "no"
+
+# This section is not strictly required, but prevents Gitlab CI from launching
+# multiple redundent pipelines when a Merge Request is opened.
+workflow:
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+    - if: '$CI_COMMIT_BRANCH && $CI_OPEN_MERGE_REQUESTS'
+      when: never
+    - if: '$CI_COMMIT_BRANCH'
+    - if: '$CI_COMMIT_TAG'
+
+generate docs:
+  image: clfoundation/sbcl
+  extends:
+    - .clci sbcl
+    - .clci clpm script
+  variables:
+    CLCI_SCRIPT: scripts/build-docs.lisp
+  artifacts:
+    paths:
+      - docs/
+
+pages:
+  needs:
+    - generate docs
+  script:
+    - cp -a docs public
+    - ln -s mtk-executive.html public/index.html
+  artifacts:
+    paths:
+      - public
+  rules:
+    - if: '$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH'

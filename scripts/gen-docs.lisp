@@ -8,6 +8,9 @@
 
 (load "scripts/dependencies.lisp")
 
+(ql:quickload :odo/doc)
+(odo/doc:generate-docs)
+
 (ql:quickload :opsat-v3)
 (ql:quickload :opsat-v3+mgl-pax)
 (opsat-v3/doc-gen:update-html "docs/opsat-v3")

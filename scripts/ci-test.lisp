@@ -4,7 +4,9 @@
 
 (asdf:test-system :abstract-data-types)
 (asdf:test-system :constraint-system)
+(asdf:test-system :itc)
 (asdf:test-system :itc-v2)
+(asdf:test-system :mtk-executive)
 (asdf:test-system :mtk-utils)
 (asdf:test-system :odo)
 (asdf:test-system :opsat-v3)

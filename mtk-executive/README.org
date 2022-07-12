@@ -1,0 +1,78 @@
+#+TITLE: MTK Executives
+
+End-user and API Documentation: [[https://mars-toolkit.mers-pages.csail.mit.edu/mtk-executive/]]
+
+Executives have the option of exposing a [[https://prometheus.io/][Prometheus]] endpoint for collecting metrics, which can be explored with [[https://grafana.com/][Grafana]].
+
+** Development
+*** Dependencies
+- CLPM: https://clpm.dev
+- ASDF
+
+Activate context. Run when you open your SLIME/Sly runtime.
+
+#+begin_src lisp
+(clpm-client:activate-context #p"/path/to/clpmfile")
+#+end_src
+
+First-time setup. This only needs to be run once when you first clone the repo.
+
+#+begin_src lisp
+(clpm-client:install)
+#+end_src
+
+Load system and dependencies. Run when you open your SLIME/Sly REPL.
+
+#+begin_src lisp
+(asdf:load-system :mtk-executive)
+#+end_src
+
+*** Tests
+#+begin_src lisp
+(asdf:test-system :mtk-executive)
+#+end_src
+
+** Creating a New Executive
+
+#+begin_src lisp
+(mtk-executive:define-executive-class my-executive (mixins...)
+  ())
+#+end_src
+
+** Spinning up and Testing with Prometheus + Grafana
+To use Prometheus + Grafana, your executive should subclass ~mtk-executive:prometheus-metrics-mixin~. For example:
+
+#+begin_src lisp
+(mtk-executive:define-executive-class my-executive (mtk-executive:simple-executive
+                                                    mtk-executive:prometheus-metrics-mixin)
+  ())
+#+end_src
+
+Now your executive will be able to create and track metrics. Currently, we only support counter and time histogram metrics. See the ~examples/with-prometheus/~ directory for an end-to-end example.
+
+There is a ~docker-compose.yml~ file that defines a Prometheus + Grafana dashboard instantiation. The ~prometheus.yml~ configuration file assumes your executive is listening on port 8888.
+
+1. ~docker-compose up~ from the root of the repo
+   - [[localhost:3000]] should resolve to a Grafana dashboard (default password is in ~docker-compose.yml~)
+   - [[localhost:9090]] should resolve to a Prometheus dashboard
+
+2. Spin up an executive with the ~simple-prometheus-mixin~ superclass. The ~examples~ directory includes a ~prom-executive~, which integrates the mixin. The example below should generate metrics.
+    #+begin_src lisp
+     (asdf:load-system :hunchentoot)
+     (asdf:load-system :mtk-executive-examples)
+     (asdf:load-system :mtk-executive+hunchentoot)
+     (defparameter executive (make-instance 'mtk-executive:simple-executive :name "test"))
+     (defparameter acceptor (make-instance 'mtk-executive-hunchentoot:executive-acceptor
+                                           :executive executive
+                                           :prefix "/"
+                                           :port 8888))
+
+     (hunchentoot:start acceptor)
+    #+end_src
+
+3. Try hitting an endpoint, eg. ~curl http://localhost:8888/metadata~ to get executive metadata or ~curl http://localhost:8888/metrics~ to see the Prometheus data being reported
+
+4. Tear down the executive
+   #+begin_src lisp
+    (hunchentoot:stop acceptor)
+   #+end_src

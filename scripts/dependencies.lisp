@@ -11,19 +11,28 @@
                           :cl-semver
                           :cl-singleton-mixin
                           :concrete-syntax-tree
+                          :drakma
                           :eclector
                           :fiveam
                           :float-features
+                          :hunchentoot
                           :iterate
                           :jsown
                           :lisp-namespace
+                          :local-time
                           :log4cl
                           :macroexpand-dammit
                           :mgl-pax
+                          :mockingbird
+                          :parachute
                           :parse-number
                           :pileup
+                          :prometheus
                           :queues
                           :reader-interception
+                          :salza2
                           :split-sequence
                           :trivial-cltl2
-                          :trivial-garbage))
+                          :trivial-garbage
+                          :trivial-utf-8
+                          :uuid))

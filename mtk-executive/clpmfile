@@ -1,0 +1,28 @@
+;;; -*- mode: common-lisp -*-
+(:api-version "0.4")
+
+(:source "mers"
+ :type :clpi
+ :url "https://clpi.mers.group/")
+
+(:source "quicklisp"
+ :type :ql-clpi
+ :url "https://quicklisp.common-lisp-project-index.org/")
+
+;; Needed for 40ants-doc-full because QL's metadata doesn't include these as deps.
+(:system "dexador")
+(:system "str")
+(:system "commondoc-markdown")
+(:system "spinneret")
+(:system "tmpdir")
+(:system "trivial-extract")
+(:system "lass")
+(:system "xml-emitter")
+(:system "stem")
+(:system "jonathan")
+(:system "slynk")
+
+(:asd "mtk-executive.asd")
+(:asd "mtk-executive+drakma.asd")
+(:asd "mtk-executive+hunchentoot.asd")
+(:asd "mtk-executive+mcclim.asd")
