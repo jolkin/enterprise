@@ -44,7 +44,7 @@ If you find an included system that wasn't listed above, check its README.
 
 Given the goal of this project is to provide all of your internal dependencies, you'll need to make
 sure that ASDF can find the systems herein. To do so, you just need to clone this repo and make sure
-its in the paths that ASDF recursively searches for systems.
+its in the paths that ASDF recursively searches for systems (see below for instructions).
 
 *** External Dependencies
 
@@ -53,6 +53,24 @@ its in the paths that ASDF recursively searches for systems.
 
 There is a ~clpmfile~. If you're comfortable with [[https://clpm.dev][CLPM]], feel free to use it. Otherwise we're
 assuming you're using quicklisp.
+
+**** What's Missing
+
+- Linear programming and optimization solvers. See the ~cplex*~, ~ipopt*~, ~lpsolve*~, and ~num-opt~ repos for instructions.
+- ~minizinc~ and ~flatzinc~. See ~odo~ for instructions.
+
+*** Setup ASDF Path
+
+See the [[https://asdf.common-lisp.dev/asdf/Configuring-ASDF-to-find-your-systems.html][ASDF docs]] about how it searches for installed systems. If you cloned this repo to
+=~/common-lisp=, no further action is necessary. Otherwise, assuming you cloned this repo to
+=~/mtk/workspaces/primary=, the bash script below will make sure that ASDF will find the systems
+here. If you used a different custom directory, just edit the path in the script accordingly.
+
+#+begin_src bash
+echo ';; -*- mode: common-lisp; -*-
+(:tree (:home "mtk/workspaces/primary/"))
+' > ~/.config/common-lisp/source-registry.conf.d/30-mtk-workspaces-primary.conf
+#+end_src
 
 *** Installing Lisp Dependencies
 
@@ -90,6 +108,7 @@ have tests, or use ~scripts/ci-test.lisp~ to see which systems are currently bei
 Docs for all projects live in the ~docs/~ directory.
 
 #+begin_src bash
+# FYI, script is currently broken :(
 sbcl --quit --load scripts/gen-docs.lisp
 #+end_src
 
