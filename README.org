@@ -4,20 +4,70 @@
 
 *Reference Documentation*: TBD
 
-Exposes the following systems:
+This is the self-contained set of internally developed libraries that form the backbone of Enterprise
+decision making. In effect, the Executives we develop are often thin wrappers around the business
+logic that live in these systems. In particular, OpSAT (~opsat-v3~) is an SMT-like constraint
+satisfaction solver with many subsolvers for a range of satisifiability problems.
 
-- ~rmpl~: Reactive Model-Based Programming Language
-- ~temporal-networks~: Modeling temporal constraints between events
-- ~temporal-controllability~: Determining whether a set of constraints are consistent
-- ~odo~: A malleable interface for modeling problems
+The structure of this repo is such that each related set of systems lives within their own eponymous
+directories. Each directory contains a README with more information about that specific system.
+
+Included systems that you should use and are actively being developed:
+
+- ~chance-constraint~
+- ~constraint-system~ (confirm?)
 - ~itc-v2~: Iteratively checking consistency of temporal constraints
-- ~OpSAT~: Operational Satisfiability - an SMT-like solver for constraint satisfaction problems (CSPs)
-- ~mtk-executive~: A set of wrapper functions that make it easy for executives to implement the Executive API over HTTP
+- ~mtk-executive~: A set of wrapper functions that make it easy for executives to implement the
+  Executive API over HTTP
+- ~odo~: A malleable interface for modeling problems
+- ~opsat-v3~: Operational Satisfiability - an SMT-like solver for constraint satisfaction problems
+  (CSPs). The included solver systems, ~num-opt, cplex*, ipopt*, lpsolve*~, support OpSAT
+- ~rmpl~: Reactive Model-Based Programming Language
 - ~simple-dot~: Lisp interface for the [[https://graphviz.org/][Graphviz]] ~dot~ CLI
+- ~temporal-controllability~: Determining whether a set of constraints are consistent
+- ~temporal-networks~: Modeling temporal constraints between events
+
+Included legacy systems that should be avoided / deprecated when possible:
+
+- ~abstract-data-types~ (confirm?)
+- ~itc~: superseded by ~itc-v2~
+- ~mtk-asdf~: older extension to [[https://asdf.common-lisp.dev/][ASDF]]
+- ~mtk-utils~
+- ~mtk-utils-infinity~: replace with [[https://quickref.common-lisp.net/float-features.html][float-features]] eg. use
+  ~float-features:double-float-positive-infinity~ and
+  ~float-features:double-float-negative-infinity~ instead. They should be drop-in replacements
+- ~probability-distribution~: you should probably use use [[https://quickref.common-lisp.net/cl-randist.html][cl-randist]] instead
+
+If you find an included system that wasn't listed above, check its README.
 
 ** Installation and Usage
 
-You can effectively find the list of systems in this repo by looking at scripts/ci-test.lisp.
+Given the goal of this project is to provide all of your internal dependencies, you'll need to make
+sure that ASDF can find the systems herein. To do so, you just need to clone this repo and make sure
+its in the paths that ASDF recursively searches for systems.
+
+*** External Dependencies
+
+- [[https://asdf.common-lisp.dev/][ASDF]]
+- [[https://www.quicklisp.org][quicklisp]]
+
+There is a ~clpmfile~. If you're comfortable with [[https://clpm.dev][CLPM]], feel free to use it. Otherwise we're
+assuming you're using quicklisp.
+
+*** Installing Lisp Dependencies
+
+Install external dependencies with [[https://www.quicklisp.org][quicklisp]] using either the command line or SLIME/Sly. You should
+only need to do this once or when dependencies are updated.
+
+#+begin_src lisp
+;; SLIME/Sly
+(load "scripts/dependencies.lisp")
+#+end_src
+
+#+begin_src bash
+# command-line
+sbcl --quit --load scripts/dependencies.lisp
+#+end_src
 
 ** Testing and Development
 
@@ -25,6 +75,14 @@ Run all tests from the command line. This is the same command that will run in C
 
 #+begin_src bash
 sbcl --load scripts/ci-test.lisp
+#+end_src
+
+Run a test suite against a single system using SLIME/Sly. Check the .asd files for the systems that
+have tests, or use ~scripts/ci-test.lisp~ to see which systems are currently being tested in CI.
+
+#+begin_src lisp
+(load "scripts/dependencies.lisp")
+(asdf:test-system :foo)
 #+end_src
 
 ** Generating Docs

@@ -4,5 +4,6 @@
 (error "Requires ASDF >=3.1")
 
 (defsystem #:rmpl+swank
-  :version (:read-file-form "version.lisp-expr")
+  :version (:read-file-form "rmpl/version.lisp-expr")
+  :pathname "rmpl/"
   :depends-on (#:rmpl/swank))

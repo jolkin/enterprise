@@ -4,10 +4,12 @@
 (load "scripts/dependencies.lisp")
 
 (asdf:test-system :abstract-data-types)
+(asdf:test-system :chance-constraint)
 (asdf:test-system :constraint-system)
 (asdf:test-system :itc)
 (asdf:test-system :itc-v2)
 (asdf:test-system :mtk-executive)
+(asdf:test-system :mtk-mcclim-dot)
 (asdf:test-system :mtk-utils)
 (asdf:test-system :odo)
 (asdf:test-system :probability-distribution)
@@ -23,4 +25,3 @@
 ;; (asdf:test-system :lpsolve-cffi)
 ;; (asdf:test-system :num-opt)
 
-(sb-posix:exit 0)

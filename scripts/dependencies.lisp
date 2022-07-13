@@ -5,6 +5,7 @@
                           :atomics
                           :closer-mop
                           :bordeaux-threads
+                          :cl-dot
                           :cl-fad
                           :cl-heap
                           :cl-ppcre
@@ -23,6 +24,7 @@
                           :local-time
                           :log4cl
                           :macroexpand-dammit
+                          :mcclim
                           :mgl-pax
                           :mockingbird
                           :parachute
@@ -33,6 +35,7 @@
                           :reader-interception
                           :safe-queue
                           :salza2
+                          :shasht
                           :split-sequence
                           :trivial-cltl2
                           :trivial-garbage

@@ -15,4 +15,3 @@
 (ql:quickload :opsat-v3+mgl-pax)
 (opsat-v3/doc-gen:update-html "docs/opsat-v3")
 
-(sb-posix:exit 0)

@@ -1,0 +1,8 @@
+This library exists to provide a drop-in replacement for
+trivial-with-current-source-form
+<https://github.com/scymtym/trivial-with-current-source-form/>. This drop-in
+replacement provides the same system, package, and exported symbols, but does
+absolutely nothing.
+
+Unlike trivial-with-current-source-form, this system is BSD-2 licensed, meaning
+it is easier to incorporate into other projects than its inspiration.

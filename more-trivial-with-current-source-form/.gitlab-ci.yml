@@ -1,0 +1,18 @@
+include:
+  - project: mars-toolkit/gitlab-ci-helpers
+    ref: release/v2-stable
+    file: /gitlab-ci-jobs.yml
+  - project: mars-toolkit/gitlab-ci-helpers
+    ref: release/v2-stable
+    file: /mtk-release-pipeline.yml
+  - template: 'Workflows/Branch-Pipelines.gitlab-ci.yml'
+
+variables:
+  MTKCI_ASD_PATHS: "trivial-with-current-source-form.asd"
+
+stages:
+  - prep
+  - release
+
+.mtkci release config:
+  extends: .mtkci release config defaults

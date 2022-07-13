@@ -11,7 +11,8 @@
 
 (defsystem #:opsat-v3+ipopt
   :name "OPSAT-V3 Ipopt integration"
-  :version (:read-file-form "version.lisp-expr")
+  :version (:read-file-form "opsat-v3/version.lisp-expr")
   :author "Eric Timmons <etimmons@mit.edu>"
   :maintainer "Eric Timmons <etimmons@mit.edu>"
+  :pathname "opsat-v3/"
   :depends-on (#:opsat-v3/subsolvers/ipopt/all))

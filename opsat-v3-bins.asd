@@ -13,15 +13,16 @@
 
 (defsystem #:opsat-v3-bins/fzn-opsat
   :name "OPSAT-V3 Flatzinc Solver"
-  :version (:read-file-form "version.lisp-expr")
+  :version (:read-file-form "opsat-v3/version.lisp-expr")
   :description "MARS Toolkit: OPSAT-V3 Flatzinc Solver"
   :author "Eric Timmons <etimmons@mit.edu>"
   :maintainer "Eric Timmons <etimmons@mit.edu>"
   :defsystem-depends-on (#:opsat-v3/utils/external-program-op)
   :depends-on (#:opsat-v3 #:odo/io/flatzinc/f2o #:swank #:unix-opts)
   :build-operation "opsat-v3/utils/external-program-op:external-program-op"
-  :build-pathname "build/bin/fzn-opsat"
+  :build-pathname "build/opsat-v3/bin/fzn-opsat"
   :entry-point "opsat-v3-fzn-solver/fzn-solver:main"
+  :pathname "opsat-v3"
   :components ((:module "cli"
                 :components ((:file "fzn-solver")))))
 

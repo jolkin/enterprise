@@ -1,7 +1,7 @@
 (defsystem #:mtk-executive+mcclim
   :description "A McCLIM based interface to MERS planners and executives."
-  :version (:read-file-form "version.lisp-expr")
-  :pathname "mcclim"
+  :version (:read-file-form "mtk-executive/version.lisp-expr")
+  :pathname "mtk-executive/mcclim"
   :components
   ((:file "package")
    (:file "presentation-types" :depends-on ("package"))
