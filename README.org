@@ -57,7 +57,7 @@ assuming you're using quicklisp.
 *** Installing Lisp Dependencies
 
 Install external dependencies with [[https://www.quicklisp.org][quicklisp]] using either the command line or SLIME/Sly. You should
-only need to do this once or when dependencies are updated.
+only need to do this the first time you clone the repo or when dependencies are updated.
 
 #+begin_src lisp
 ;; SLIME/Sly
@@ -90,7 +90,7 @@ have tests, or use ~scripts/ci-test.lisp~ to see which systems are currently bei
 Docs for all projects live in the ~docs/~ directory.
 
 #+begin_src bash
-sbcl --load scripts/gen-docs.lisp
+sbcl --quit --load scripts/gen-docs.lisp
 #+end_src
 
 To host the docs locally, you just need to serve the ~docs/~ directory, eg.
@@ -106,3 +106,4 @@ cd docs && python -m http.server
 - remove ~mtk-utils~ - required by ~itc~
 - remove ~probability-distribution~ - there are 3rd party libraries we don't have to maintain
 - remove versions and internal dependency versions - they don't make sense in a monorepo
+- add ~gitlab.com/daewok/asdf-release-ops~ if it's still being used
