@@ -13,6 +13,7 @@
                           :concrete-syntax-tree
                           :drakma
                           :eclector
+                          :esrap
                           :fiveam
                           :float-features
                           :hunchentoot

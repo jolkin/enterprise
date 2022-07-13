@@ -28,6 +28,7 @@
   :description "MERS Toolkit: Infinity"
   :author "Seung H. Chung, David Wang"
   :maintainer "MIT MERS Group"
+  :pathname "mtk-utils/infinity/"
   :components ((:file "package")
                (:file "infinity"         :depends-on ("package"))
 			   (:file "binfinity"        :depends-on ("package"))

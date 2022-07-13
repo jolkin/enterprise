@@ -15,7 +15,7 @@
 (asdf:test-system :simple-dot)
 (asdf:test-system :temporal-networks)
 (asdf:test-system :temporal-controllability)
-;; require installed solvers
+;; require installed solvers (so does OpSAT)
 ;; (asdf:test-system :claw-cplex)
 ;; (asdf:test-system :cplex-cffi)
 ;; (asdf:test-system :ipopt-cffi)

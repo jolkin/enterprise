@@ -1,0 +1,13 @@
+;;; -*- Mode: common-lisp; -*-
+(:api-version "0.3")
+
+(:source "quicklisp"
+ :type :ql-clpi
+ :url "https://quicklisp.common-lisp-project-index.org/")
+
+;; Not yet released to Quicklisp
+(:gitlab "asdf-release-ops"
+ :path "daewok/asdf-release-ops"
+ :branch "master")
+
+(:asd "mtk-asdf.asd")
