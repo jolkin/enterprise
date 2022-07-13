@@ -20,7 +20,7 @@ Included systems that you should use and are actively being developed:
 - ~mtk-executive~: A set of wrapper functions that make it easy for executives to implement the
   Executive API over HTTP
 - ~odo~: A malleable interface for modeling problems
-- ~opsat-v3~: Operational Satisfiability - an SMT-like solver for constraint satisfaction problems
+- ~opsat-v3~: Optimal Satisfiability - an SMT-like solver for constraint satisfaction problems
   (CSPs). The included solver systems, ~num-opt, cplex*, ipopt*, lpsolve*~, support OpSAT
 - ~rmpl~: Reactive Model-Based Programming Language
 - ~simple-dot~: Lisp interface for the [[https://graphviz.org/][Graphviz]] ~dot~ CLI
@@ -36,7 +36,8 @@ Included legacy systems that should be avoided / deprecated when possible:
 - ~mtk-utils-infinity~: replace with [[https://quickref.common-lisp.net/float-features.html][float-features]] eg. use
   ~float-features:double-float-positive-infinity~ and
   ~float-features:double-float-negative-infinity~ instead. They should be drop-in replacements
-- ~probability-distribution~: you should probably use use [[https://quickref.common-lisp.net/cl-randist.html][cl-randist]] instead
+- ~probability-distribution~: you should probably use use [[https://quickref.common-lisp.net/cl-randist.html][cl-randist]] instead (LGPL license is no
+  bueno though)
 
 If you find an included system that wasn't listed above, check its README.
 
@@ -56,7 +57,8 @@ assuming you're using quicklisp.
 
 **** What's Missing
 
-- Linear programming and optimization solvers. See the ~cplex*~, ~ipopt*~, ~lpsolve*~, and ~num-opt~ repos for instructions.
+- Linear programming and optimization solvers. See the ~cplex*~, ~ipopt*~, ~lpsolve*~, and ~num-opt~
+  repos for instructions.
 - ~minizinc~ and ~flatzinc~. See ~odo~ for instructions.
 
 *** Setup ASDF Path
@@ -92,7 +94,7 @@ sbcl --quit --load scripts/dependencies.lisp
 Run all tests from the command line. This is the same command that will run in CI/CD.
 
 #+begin_src bash
-sbcl --load scripts/ci-test.lisp
+sbcl --quit --load scripts/ci-test.lisp
 #+end_src
 
 Run a test suite against a single system using SLIME/Sly. Check the .asd files for the systems that
@@ -119,6 +121,10 @@ To host the docs locally, you just need to serve the ~docs/~ directory, eg.
 cd docs && python -m http.server
 #+end_src
 
+** Reverting Systems to their Upstream Counterparts
+
+See ~revert-repos.org~ for a script to automatically pull the latest changes of the default branches
+in all the systems here. Use with caution! Any local changes that have been made will be blown away!
 
 ** TODOs
 - remove ~itc~? we have ~itc-v2~

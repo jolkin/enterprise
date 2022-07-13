@@ -1,0 +1,61 @@
+#+TITLE: Revert Repos
+#+author: cameronp@mit.edu
+
+This script will revert repos to their upstream counterparts. It assumes you are using ~git~ over
+SSH. The easiest way to run it is to ~C-c C-c~ on it.
+
+#+begin_src lisp :results replace
+(defun delete-clone-clean (repo-name url)
+  "Delete subdir, clone a MERS repo of the same name, remove its .git"
+  (uiop:run-program (format nil "rm -rf ~A" repo-name))
+  (uiop:run-program (format nil "git clone git@~A" url))
+  (uiop:run-program (format nil "rm -rf ~A/.git" repo-name))
+  (format nil "reverted ~A" repo-name))
+
+(defun internal-url (repo-name)
+  "Get the MERS internal gitlab URL"
+  (format nil "git.mers.csail.mit.edu:mars-toolkit/~A" repo-name))
+
+(defun run-internal-gitlab (repo-name)
+  (delete-clone-clean repo-name (internal-url repo-name)))
+
+(defun external-url (repo-name)
+  "Get the MERS public gitlab URL"
+  (format nil "gitlab.com:mit-mers/enterprise/~A" repo-name))
+
+(defun run-external-gitlab (repo-name)
+  (delete-clone-clean repo-name (external-url repo-name)))
+
+(defun revert-all ()
+  "Revert all systems to their default branches"
+  (let ((internal-repos (list "abstract-data-types"
+                              "chance-constraint"
+                              "constraint-system"
+                              "cplex-cffi"
+                              "ipopt-cffi"
+                              "itc"
+                              "itc-v2"
+                              "lpsolve-cffi"
+                              "more-trivial-with-current-source-form"
+                              "mtk-asdf"
+                              "mtk-executive"
+                              "mtk-mcclim-dot"
+                              "mtk-utils"
+                              "num-opt"
+                              "odo"
+                              "opsat-v3"
+                              "probability-distribution"
+                              "rmpl"
+                              "simple-dot"
+                              "temporal-controllability"
+                              "temporal-networks"))
+        (external-repos (list "claw-cplex")))
+    (concatenate 'list
+     (map 'list #'run-internal-gitlab internal-repos)
+     (map 'list #'run-external-gitlab external-repos))))
+
+(revert-all)
+#+end_src
+
+#+RESULTS:
+| reverted abstract-data-types | reverted chance-constraint | reverted constraint-system | reverted cplex-cffi | reverted ipopt-cffi | reverted itc | reverted itc-v2 | reverted lpsolve-cffi | reverted more-trivial-with-current-source-form | reverted mtk-asdf | reverted mtk-executive | reverted mtk-mcclim-dot | reverted mtk-utils | reverted num-opt | reverted odo | reverted opsat-v3 | reverted probability-distribution | reverted rmpl | reverted simple-dot | reverted temporal-controllability | reverted temporal-networks | reverted claw-cplex |
