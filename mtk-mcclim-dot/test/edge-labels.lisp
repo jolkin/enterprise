@@ -7,7 +7,7 @@
 
 (def-test edge-label-1 (:suite :mtk-mcclim-dot)
   (mcclim-raster-image:with-output-to-raster-image-file
-      (s (asdf:system-relative-pathname :mtk-mcclim-dot "mtk-mcclim-dot/edge-label-1.png"))
+      (s (asdf:system-relative-pathname :mtk-mcclim-dot "edge-label-1.png"))
     (clim:surrounding-output-with-border (s :background clim:+white+)
       (clim:format-graph-from-roots
        '(a)

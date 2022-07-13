@@ -4,4 +4,4 @@
 (in-suite :odo/ref/io/pddl)
 
 (test pddls-1
-  (test-pddl-round-trip :pathname (asdf:system-relative-pathname :odo "odo/examples/pddls/cps-domain-1.pddl")))
+  (test-pddl-round-trip :pathname (asdf:system-relative-pathname :odo "examples/pddls/cps-domain-1.pddl")))

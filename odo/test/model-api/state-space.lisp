@@ -57,7 +57,7 @@
       (is (string-equal
            (alex:read-file-into-string (asdf:system-relative-pathname
                                         :odo
-                                        "odo/test/model-api/state-space-files/1.sexp"))
+                                        "test/model-api/state-space-files/1.sexp"))
            (alex:read-file-into-string pn))))))
 
 (defun test-state-space-assigned-p (fun)

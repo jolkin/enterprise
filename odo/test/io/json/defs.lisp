@@ -22,7 +22,7 @@
       (uiop:run-program
        `("jsonschema" "-i" ,(uiop:native-namestring pathname)
                       ,(uiop:native-namestring (asdf:system-relative-pathname
-                                                :odo "odo/schemas/json/v0.3.0/state-plan.json")))
+                                                :odo "schemas/json/v0.3.0/state-plan.json")))
        :ignore-error-status t
        :error-output '(:string :stripped t))
     (declare (ignore stdout))

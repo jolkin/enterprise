@@ -24,7 +24,7 @@
         #'string<))
 
 (defun exported-symbols-pathname ()
-  (asdf:system-relative-pathname :rmpl "rmpl/exported-symbols.lisp-expr"))
+  (asdf:system-relative-pathname :rmpl "exported-symbols.lisp-expr"))
 
 (defun expected-exports ()
   (uiop:with-safe-io-syntax ()

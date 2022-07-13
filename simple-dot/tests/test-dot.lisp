@@ -5,8 +5,8 @@
 (in-suite :simple-dot)
 
 (def-test test-with-output-to-dot ()
-  (let ((dotfile (asdf:system-relative-pathname 'simple-dot "simple-dot/tests/test-with-output-to-dot.dot"))
-        (outfile (asdf:system-relative-pathname 'simple-dot "simple-dot/tests/test-with-output-to-dot.pdf")))
+  (let ((dotfile (asdf:system-relative-pathname 'simple-dot "tests/test-with-output-to-dot.dot"))
+        (outfile (asdf:system-relative-pathname 'simple-dot "tests/test-with-output-to-dot.pdf")))
     ;; make sure the outfile is deleted
     (when (probe-file dotfile)
       (assert (delete-file dotfile)))
@@ -30,8 +30,8 @@
     (is (probe-file outfile))))
 
 (def-test test-clustered-graph ()
-  (let ((dotfile (asdf:system-relative-pathname 'simple-dot "simple-dot/tests/cluster.dot"))
-        (outfile (asdf:system-relative-pathname 'simple-dot "simple-dot/tests/cluster.pdf")))
+  (let ((dotfile (asdf:system-relative-pathname 'simple-dot "tests/cluster.dot"))
+        (outfile (asdf:system-relative-pathname 'simple-dot "tests/cluster.pdf")))
     ;; make sure the outfile is deleted
     (when (probe-file outfile)
       (assert (delete-file outfile)))
@@ -42,7 +42,7 @@
     (is (probe-file outfile))))
 
 (def-test test-indent-scope ()
-  (let ((outfile (asdf:system-relative-pathname 'simple-dot "simple-dot/tests/test-indent-scope.txt"))
+  (let ((outfile (asdf:system-relative-pathname 'simple-dot "tests/test-indent-scope.txt"))
         (indent 2)
         (expected-text (format nil "ab~%c~%  d~%  ef~%    gh~%    ij~%k~%l"))
         actual-text)
@@ -70,7 +70,7 @@
 
 (def-test test-pass-indent-scope-object ()
   "Test the ability to pass indent-scope to other function calls."
-  (let ((outfile (asdf:system-relative-pathname 'simple-dot "simple-dot/tests/test-indent-scope.txt"))
+  (let ((outfile (asdf:system-relative-pathname 'simple-dot "tests/test-indent-scope.txt"))
         (indent 2)
         (expected-text (format nil "ab~%c~%  d~%  ef~%    gh~%    ij~%k~%l"))
         actual-text)

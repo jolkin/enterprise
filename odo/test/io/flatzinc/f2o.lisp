@@ -3,52 +3,52 @@
 (defun test-flatzinc-csp ()
   (is (odo:deserialize (asdf:system-relative-pathname
                         :odo
-                        "odo/examples/fzn/tcsp.fzn"))))
+                        "examples/fzn/tcsp.fzn"))))
 
 (defun test-flatzinc-cctp ()
   (is (odo:deserialize (asdf:system-relative-pathname
                         :odo
-                        "odo/examples/fzn/cctp.fzn"))))
+                        "examples/fzn/cctp.fzn"))))
 
 (defun test-flatzinc-nqueens ()
   (is (odo:deserialize (asdf:system-relative-pathname
                         :odo
-                        "odo/examples/fzn/queens.fzn"))))
+                        "examples/fzn/queens.fzn"))))
 
 (defun test-flatzinc-vrp ()
   (is (odo:deserialize (asdf:system-relative-pathname
                         :odo
-                        "odo/examples/fzn/vrp.fzn"))))
+                        "examples/fzn/vrp.fzn"))))
 
 (defun test-flatzinc-radmax ()
   (is (odo:deserialize (asdf:system-relative-pathname
                         :odo
-                        "odo/examples/fzn/RADMAX.fzn"))))
+                        "examples/fzn/RADMAX.fzn"))))
 
 (defun test-flatzinc-radmax-mzn-fzn ()
   (is (odo:deserialize (asdf:system-relative-pathname
                         :odo
-                        "odo/examples/fzn/RADMAX-mzn-fzn.fzn"))))
+                        "examples/fzn/RADMAX-mzn-fzn.fzn"))))
 
 (defun test-flatzinc-aust ()
   (is (odo:deserialize (asdf:system-relative-pathname
                         :odo
-                        "odo/examples/fzn/aust.fzn"))))
+                        "examples/fzn/aust.fzn"))))
 
 (defun test-flatzinc-latin-squares-12 ()
   (is (odo:deserialize (asdf:system-relative-pathname
                         :odo
-                        "odo/examples/fzn/latin-squares-12.fzn"))))
+                        "examples/fzn/latin-squares-12.fzn"))))
 
 (defun test-flatzinc-owens-toy-problem ()
   (is (odo:deserialize (asdf:system-relative-pathname
                         :odo
-                        "odo/examples/fzn/owens-demo.fzn"))))
+                        "examples/fzn/owens-demo.fzn"))))
 
 (defun test-flatzinc-var-expr ()
   (let* ((csp (odo:deserialize (asdf:system-relative-pathname
                                 :odo
-                                "odo/examples/fzn/var-expr-test.fzn")))
+                                "examples/fzn/var-expr-test.fzn")))
          (x (odo:state-space-get csp "x")))
     (is (= 1 (odo:min-val x)))
     (is (= 3 (odo:max-val x)))))
@@ -56,7 +56,7 @@
 (defun test-flatzinc-output ()
   (let ((s (make-string-output-stream)))
     (finishes (odo:write-flatzinc-solution (odo:deserialize (asdf:system-relative-pathname
-                                                             :odo "odo/examples/fzn/output-array.fzn"))
+                                                             :odo "examples/fzn/output-array.fzn"))
                                            :stream s))
     (is (string=
          "A = 1.0;
