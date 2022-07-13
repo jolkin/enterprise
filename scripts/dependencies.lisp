@@ -31,6 +31,7 @@
                           :prometheus
                           :queues
                           :reader-interception
+                          :safe-queue
                           :salza2
                           :split-sequence
                           :trivial-cltl2
