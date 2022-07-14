@@ -25,10 +25,9 @@ workflow:
     - if: '$CI_COMMIT_BRANCH'
     - if: '$CI_COMMIT_TAG'
 
-.common:ql:test:clci:
+.common:test:clci:
   before_script:
     - apt-get update
     # install graphviz for `simple-dot` tests
-    - apt-get install -y graphviz
-    # load lisp dependencies too
-    - sbcl --quit --load scripts/dependencies.lisp
+    - apt-get install -y --no-install-recommends graphviz
+
