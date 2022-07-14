@@ -1,8 +1,5 @@
 (require "asdf")
 
-;; no harm in double checking all dependencies are installed
-(load "scripts/dependencies.lisp")
-
 (asdf:test-system :abstract-data-types)
 (asdf:test-system :chance-constraint)
 (asdf:test-system :constraint-system)
