@@ -7,7 +7,6 @@ include:
     - release-pipeline.gitlab-ci.yml
 
 variables:
-  CLCI_INSTALL_QUICKLISP_CLIENT: "yes"
   CLCI_TEST_ABCL: "no"
   CLCI_TEST_CCL: "no"
   CLCI_TEST_CLASP: "no"
