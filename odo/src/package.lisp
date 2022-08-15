@@ -101,6 +101,7 @@
    #:constraint-suspension
    #:constraint-suspension-p
    #:contingent-constraint
+   #:contingent-p
    #:continuous-temporal-relaxation
    #:continuous-temporal-relaxation-p
    #:controllable-conditional-event

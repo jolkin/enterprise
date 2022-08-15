@@ -122,6 +122,7 @@ variable."))
 (defun odo:make-episode (&key
                            name
                            conditional-p
+                           contingent-p
                            start-event
                            end-event
                            temporal-constraint
@@ -137,6 +138,7 @@ variable."))
   (odo:make-instance 'odo:episode
                      :name (or name (gensym (uiop:standard-case-symbol-name 'epi)))
                      :conditional-p conditional-p
+                     :contingent-p contingent-p
                      :start-event start-event
                      :end-event end-event
                      :temporal-constraint temporal-constraint
