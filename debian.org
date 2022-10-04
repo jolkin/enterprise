@@ -1,0 +1,67 @@
+#+title: Debian Packaging
+
+/How to build ~.deb~ files for installing MERS packages on Debian-based distributions/
+
+** Requirements
+- A Debian-based distribution. If you aren't running one, see the *Dockerfile* section below to setup
+  a container that's ready to build packages
+- The ~build-essential~ and ~dh-make~ packages
+- Your ~EMAIL~ and ~DEVFULLNAME~ environment variables must be set (use ~mers-admin@mit.edu~ and
+  ~MERS~ respectively)
+
+** Procedure
+Some background knowledge on ~.deb~ files will go a long way. Start by reading the Debian wiki [[https://wiki.debian.org/IntroDebianPackaging][intro to packaging]] and
+[[https://wiki.debian.org/HowToPackageForDebian][how-to guide for packaging]].
+
+*** Initializing a new package
+For this example, we'll assume you want to create a ~.deb~ file for ~temporal-networks~ (~t-n~) and that
+you're starting at the root of this repo.
+
+1. Create a new directory suffixed with the version number inside the ~t-n~ dir, eg. ~mkdir
+   temporal-networks/temporal-networks-1.10.0~
+2. Enter the new directory ~cd temporal-networks/temporal-networks-1.10.0~
+3. Run the interactive package creator and answer the questions ~dh_make --native --copyright "bsd"~
+   - You likely want to choose ~indep~ as the type of package
+4. Edit the newly created ~debian/control~ file
+
+** Dockerfile
+If your host machine isn't running a Debian-based distro (or if it is running Debian and you just
+want to package in an isolated environment), the steps below will setup a barebones Debian container
+that's ready to build packages. We'll also volume mount this repo, so you don't need to worry about
+getting files into/out of the container.
+
+#+begin_src dockerfile :tangle debian/Dockerfile
+FROM debian:stable-slim
+
+RUN apt update && apt upgrade -y && apt install -y \
+        build-essential dh-make sbcl
+
+USER mers
+WORKDIR /mtk
+
+ENV EMAIL=mers-admin@mit.edu
+ENV DEVFULLNAME=MERS
+
+CMD bash
+#+end_src
+
+*** Usage
+1. Tangle the file above if necessary
+2. From the root of the repo, build the image
+   #+begin_src sh
+    docker build \
+        --build-arg UID=$(id -u) \
+        --build-arg GID=$(id -g) \
+        --build-arg UNAME=$USER \
+        debian/ -t mtk-debian
+   #+end_src
+3. From the root of the repo, enter the container  ~docker run -it -v $(pwd):/mtk mtk~
+   #+begin_src sh
+    docker run -it \
+        -v $PWD:/mtk \
+        --user $(id -u):$(id -g) \
+        mtk-debian
+   #+end_src
+
+You can now follow the steps outlined in the *Procedure* section for building new packages. New
+files will be created along the way, which should be available to edit on your host.
