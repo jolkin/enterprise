@@ -27,41 +27,73 @@ you're starting at the root of this repo.
 ** Dockerfile
 If your host machine isn't running a Debian-based distro (or if it is running Debian and you just
 want to package in an isolated environment), the steps below will setup a barebones Debian container
-that's ready to build packages. We'll also volume mount this repo, so you don't need to worry about
-getting files into/out of the container.
+that's ready to build packages. We'll also volume mount this repo and fix file permissions, so you
+don't need to worry about getting files into/out of the container.
+
+# TODO need X11 DISPLAY work too
+# - can install VNC server in container. host can connect to VNC (mac prefers xquartz)
 
 #+begin_src dockerfile :tangle debian/Dockerfile
+# debian/Dockerfile
 FROM debian:stable-slim
 
 RUN apt update && apt upgrade -y && apt install -y \
-        build-essential dh-make sbcl
+        build-essential devscripts dh-make sbcl
 
-USER mers
 WORKDIR /mtk
 
-ENV EMAIL=mers-admin@mit.edu
-ENV DEVFULLNAME=MERS
+# ensure file permissions don't get borked inside the container
+ARG USER=user
+ARG UID=1000
+ARG GID=1000
+RUN groupadd -g $GID -o $USER
+RUN useradd -m -u $UID -g $GID -o $USER && \
+    chown -R $USER:$USER /mtk
+USER $USER
+ENV USER=$USER
+
+# dh_make will pull these env vars
+ARG EMAIL=mers-admin@mit.edu
+ARG DEVFULLNAME=MERS
+ENV EMAIL=$EMAIL
+ENV DEVFULLNAME=$DEVFULLNAME
 
 CMD bash
 #+end_src
 
 *** Usage
 1. Tangle the file above if necessary
-2. From the root of the repo, build the image
+2. From the root of the repo, build the image. Fill in your email and name in the command below.
    #+begin_src sh
     docker build \
         --build-arg UID=$(id -u) \
         --build-arg GID=$(id -g) \
-        --build-arg UNAME=$USER \
-        debian/ -t mtk-debian
+        --build-arg USER=$USER \
+        --build-arg EMAIL=your-email@mit.edu \
+        --build-arg DEVFULLNAME="First Last" \
+        -t mtk-debian debian/
    #+end_src
-3. From the root of the repo, enter the container  ~docker run -it -v $(pwd):/mtk mtk~
+3. From the root of the repo, enter the container
    #+begin_src sh
     docker run -it \
-        -v $PWD:/mtk \
         --user $(id -u):$(id -g) \
+        -v $PWD:/mtk \
         mtk-debian
    #+end_src
 
 You can now follow the steps outlined in the *Procedure* section for building new packages. New
-files will be created along the way, which should be available to edit on your host.
+files will be created along the way, which will also be available to edit on your host.
+
+# TODO do we just install quicklisp and run (ql:quicklisp :parse-number) for them?
+#   - use metapackages to give users the option to install extensions on top of core packages?
+#   - set up a repo that installs 3rd party deps? a level below?
+# use metapackage for all binaries
+# if source distributed, then use a source repo (which is a different thing). you can trigger a compile task
+#  - opencv is an example of a distributed source that compiles locally
+#
+# seb's advice
+# - binaries at a minimum
+# - if you need to compile, it's a hook on the install package
+# - give flows for source code with versioned dependencies
+# - could be source code that triggers build at install. or source code that puts code in the right place
+# source package has versions
