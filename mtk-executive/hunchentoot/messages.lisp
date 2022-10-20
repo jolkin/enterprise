@@ -31,7 +31,7 @@
     (local-time:format-timestring s field)))
 
 (defmethod encode-field (field)
-  (if (odo:odo-type-p field 'odo:odo-object)
+  (if (odo:type-p field 'odo:object)
       (odo:externalize field :format :jsown)
       (error "Unable to encode ~S in JSOWN" field)))
 

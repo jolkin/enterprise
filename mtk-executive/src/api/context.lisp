@@ -9,6 +9,7 @@ report messages back to the context initiator)."
   (callback-of generic-function)
   (exogenous-plan-of generic-function)
   (goal-of generic-function)
+  (model-of generic-function)
   (planning-state-of generic-function)
   (start-planning! generic-function)
   (pause-planning! generic-function)
@@ -62,6 +63,10 @@ execution task. An abstract class; do not instantiate directly."))
   (:documentation "Returns the callback used to report messages back to the
 caller for this CONTEXT."))
 
+(defgeneric model-of (context)
+  (:documentation
+   "The model used by the executive."))
+
 (defgeneric goal-of (context)
   (:documentation "The goal to be achieved during the operation of this
 CONTEXT."))
@@ -100,9 +105,9 @@ CONTEXT is :PAUSED."))
   (:documentation
    "Tell the executive to stop planning and that it will not be restarted."))
 
-(defgeneric make-execution-context (executive goal exogenous-plan callback &key)
+(defgeneric make-execution-context (executive model goal exogenous-plan callback &key)
   (:documentation
-   "Make an EXECUTION-CONTEXT for EXECUTIVE with GOAL, EXOGENOUS-PLAN, and
+   "Make an EXECUTION-CONTEXT for EXECUTIVE with MODEL, GOAL, EXOGENOUS-PLAN, and
 CALLBACK. CALLBACK must accept two arguments: the execution-context and the
 message. Executives are permitted to extend this with keyword arguments."))
 

@@ -20,13 +20,15 @@ immediately reports success."
     :initarg :context)))
 
 (defmethod make-execution-context :before ((executive echo-executive)
-                                           goal exogenous-plan callback &key)
+                                           model goal exogenous-plan callback &key)
   (unless (typep goal 'state-plan-goal)
     (error "ECHO-EXECUTIVE can only handle state plan goals."))
+  (unless (null model)
+    (error "ECHO-EXECUTIVE cannot (yet?) handle models."))
   (unless (null exogenous-plan)
     (error "ECHO-EXECUTIVE cannot (yet?) handle exogenous plans."))
   (let ((state-plan (state-plan-of goal)))
-    (unless (= 1 (length (odo:state-plan-event-list state-plan)))
+    (unless (= 1 (length (odo:event-list state-plan)))
       (error "ECHO-EXECUTIVE cannot (yet) handle state plans with more than one event."))))
 
 (defmethod simple-executive-make-planner ((executive echo-executive) context &key)
@@ -46,6 +48,6 @@ immediately reports success."
   (let ((context (slot-value dispatcher 'context)))
     (send-message context
                   (make-instance 'event-executed-message
-                                 :event-name (odo:event-name (odo:state-plan-start-event plan))
+                                 :event-name (odo:name (odo:start-event plan))
                                  :time (clock-timestamp (clock-of (executive-of context))))))
   t)

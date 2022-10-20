@@ -28,12 +28,22 @@
                  (:file "scaled" :depends-on ("defs"))
                  (:file "scaled-wall-clock" :depends-on ("defs"))
                  (:file "clock")))
+   (:module "models"
+    :depends-on ("package")
+    :components ((:file "defs")
+                 (:file "rmpl" :depends-on ("defs"))
+                 (:file "models" :depends-on ("rmpl"))))
    (:module "goals"
     :depends-on ("package")
     :components ((:file "defs")
                  (:file "rmpl" :depends-on ("defs"))
                  (:file "state-plan" :depends-on ("defs"))
                  (:file "goals")))
+   (:module "exogenous-plans"
+    :depends-on ("package")
+    :components ((:file "defs")
+                 (:file "rmpl" :depends-on ("defs"))
+                 (:file "state-plan" :depends-on ("defs"))))
    (:module "executive-mixins"
     :depends-on ("package" "api")
     :components ((:file "join-thread-callback")
@@ -46,6 +56,7 @@
                  (:file "wrappers")))
    (:file "registry" :depends-on ("package" "utils"))
    (:file "utils")
+   (:file "rmpl" :depends-on ("package"))
    (:file "mtk-executive"
     :depends-on ("package"))))
 

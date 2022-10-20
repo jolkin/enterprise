@@ -81,7 +81,6 @@ be automatically appended to the list of labels"
 (defmacro with-histogram.time (exec (&rest args) &body body)
   "Time the execution of a form and record it to a Prometheus histogram that has
 already been initialized"
-  (declare (ignore name labels))
   `(call-with-histogram.time ,exec (lambda () ,@body) ,@args))
 
 (defmethod generate-http-metrics ((exec prometheus-mixin))

@@ -60,15 +60,16 @@ instantiated, a clock and a dispatch driver must be provided."))
   (:method ((executive simple-executive))
     'simple-execution-context))
 
-(defmethod make-execution-context ((executive simple-executive) goal exogenous-plan callback
+(defmethod make-execution-context ((executive simple-executive) model goal exogenous-plan callback
                                    &key)
   (make-instance (simple-execution-context-class executive)
                  :executive executive
+                 :model model
                  :goal goal
                  :exogenous-plan exogenous-plan
                  :callback callback))
 
-(defmethod make-execution-context :after ((executive simple-executive) goal exogenous-plan callback
+(defmethod make-execution-context :after ((executive simple-executive) model goal exogenous-plan callback
                                           &key)
   "After creating a context, increment the count"
   (counter.inc executive :name "contexts_created_total"))
@@ -88,6 +89,10 @@ that no other messages are sent after a context finished message.")
     :accessor callback-of
     :documentation "The function to be called when the executive produces
 events related to this context.")
+   (model
+    :initarg :model
+    :reader model-of
+    :documentation "The model of the world used by the executive.")
    (goal
     :initarg :goal
     :reader goal-of
@@ -241,7 +246,6 @@ sure to set the context slot if you want Prometheus metrics."))
        (apply #'simple-executive-planner-next-plans planner args)))))
 
 (defmethod simple-executive-planner-next-plans :around ((planner simple-executive-prometheus-planner-mixin)
-                                                        &rest args
                                                         &key)
   "Wrap plan generation in a timer to generate metrics for Prometheus"
   (if (not (has-prometheus-integration-p planner))
