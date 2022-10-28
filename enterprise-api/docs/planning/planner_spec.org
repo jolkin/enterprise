@@ -1,0 +1,331 @@
+#+TITLE: Planning API
+#+OPTIONS: H:5
+* Summary
+  :PROPERTIES:
+  :CUSTOM_ID: summary
+  :END:
+
+  The planning endpoints are designed to support a wide variety of use cases,
+  including:
+
+  + Requesting a single plan
+  + Requesting multiple plans for the same problem
+  + Relaxing constraints while planning.
+  + Continuous planning (replanning based on a new initial state that is reached
+    during the execution of a previously generated plan)
+
+  To support these use cases, each planning request starts a planning
+  session. While the planning session is active, its state can be queried and
+  any results produced are reported to the caller using HTTP callbacks. A
+  planning session can be terminated by user specified conditions (timeout,
+  number of solutions produced, etc.), a user initiated termination through the
+  API, or for any reason by the cloud orchestration software.
+
+** Terminology
+   :PROPERTIES:
+   :CUSTOM_ID: terminology
+   :END:
+
+   This section defines useful terminology used throughout the planning API.
+
+*** Describing a planning problem
+    :PROPERTIES:
+    :CUSTOM_ID: terminology-problem
+    :END:
+
+    A planning problem is defined by
+
+    + Model :: The definition of any object types and the actions available to
+               the planner.
+    + World State :: The initial state of the world that the planner should
+                     begin planning from.
+    + Goal :: What the planner is trying to accomplish.
+
+*** Describing a planning result
+    :PROPERTIES:
+    :CUSTOM_ID: terminology-result
+    :END:
+
+    + Plan :: The plan computed by the planner, in a format that is transparent
+              to the caller.
+    + Plan Summary :: This is a string that compactly encodes a plan in a format
+                      that is opaque to the caller. If given the same =<model,
+                      state, goal>= tuple, the same plan must generate an
+                      identical plan summary.
+
+*** Describing the planner state
+    :PROPERTIES:
+    :CUSTOM_ID: terminology-state
+    :END:
+
+    + Session ID :: This is a string that identifies a planning session. This is
+                    required when using the API to query or control a planning
+                    session.
+    + State Token :: This is a string that encodes the internal state of the
+                     planner. It is typically provided at the end of a planning
+                     session. It is meant to be used for warm restarts of a
+                     planning process. Its contents are opaque to the caller.
+
+* Endpoints
+  :PROPERTIES:
+  :CUSTOM_ID: endpoints
+  :END:
+** =/api/metadata=
+   All planners should advertise their names and capabilities to the rest of the system using this
+   endpoint. It responds to GET requests with a JSON object, as shown below:
+
+   #+BEGIN_SRC javascript
+     {
+       "name": "example",
+       "kind": "planner",
+       "inputFormats": ["ccqsp", "rmpl"],
+       "outputFormats": ["ccqsp"],
+       "supportedFeatures": [],
+       "subplanners": [],
+       "version": "v1.0.0"
+     }
+   #+END_SRC
+
+** =/api/plans=
+   :PROPERTIES:
+   :CUSTOM_ID: endpoints-plan
+   :END:
+   This endpoint is for intiating a planning process. It accepts POST requests
+   of the form:
+
+   #+BEGIN_SRC javascript
+     {
+         // REQUIRED FIELDS
+
+         // The model that is being used for planning.
+         "model": {},
+
+         // The initial state used for planning.
+         "worldState": {},
+
+         // The goal to plan for.
+         "goal": {},
+
+         // An object describing when the planning process should terminate.
+         "termination": {},
+
+         // OPTIONAL FIELDS
+         //
+         // Where to send POSTs to when events happen during planning.
+         "callback": "http://1.2.3.4/planner-callback",
+
+         // A state token from a prior request, used to pre-populate the solver
+         // state. These tokens should be opaque to the caller.
+         "stateToken": "abcdef123456",
+
+         // A list of plans (described by plan summaries) that should *not* be returned
+         // by the planner.
+         "skipPlans": [],
+
+         // If used in continuous planning mode, this describes the state of the
+         // currently executing plan (definition TBD).
+         "executionState": {},
+
+         // Any additional information that does not affect the correctness of the
+         // planning problem. May include bookkeeping info, hints to increase
+         // performance, data collection metrics, etc.
+         "annotations": {}
+     }
+   #+END_SRC
+
+   If the planner is called with a state token provided and no change in the
+   state, the planner must generate the next plan that solves the
+   problem. Callers may additionally skip over plans (if the planner does not
+   support state tokens or the state token has become invalid) by providing the
+   optional =skipPlans= field with a list of plan summaries that the caller has
+   already seen.
+
+   A planner can be used in continuous planning mode by providing a value for
+   the =executionState= key that describes which plan is being executed and what
+   state it is in.
+
+   If a callback is provided, the return from this endpoint is a JSON object of
+   the form:
+
+   #+BEGIN_SRC javascript
+     {
+         "sessionId": "some-string"
+     }
+   #+END_SRC
+
+   If no callback is provided, the planner operates in a synchronous mode and
+   returns the solutions once the termination conditions have been met. When
+   operating in this mode, relaxations are not currently supported (but will
+   likely be supported in the future). It returns a JSON object of the form:
+
+   #+BEGIN_SRC javascript
+     {
+         // String representing the internal state of the planner.
+         "stateToken": "abcdef123456"
+         // A list of plans produced.
+         "plans": [
+             {
+                 // The format the plan is encoded as.
+                 "format": "ccqsp",
+                 "planSummary": "arbitrary string",
+                 // The plan encoded as a UTF-8 string.
+                 "plan": ""
+             }
+         ],
+         // Present if the planner has proven the problem infeasible.
+         "infeasible": true
+     }
+   #+END_SRC
+
+*** Termination Conditions
+    :PROPERTIES:
+    :CUSTOM_ID: endpoints-plan-termination
+    :END:
+    The termination object describes under what conditions to end the planning
+    session. If any condition is met, the session is terminated. All fields are
+    optional, but at least one must be provided.
+
+    #+BEGIN_SRC javascript
+      {
+          // End after this many seconds.
+          "timeout": 60,
+          // End after this many plans have been found (may terminate earlier if this
+          // fewer plans than this exist).
+          "plans": 5,
+          // End only after the optimal solution has been found.
+          "optimal": true
+      }
+    #+END_SRC
+
+*** Callback Format
+    :PROPERTIES:
+    :CUSTOM_ID: endpoints-plan-callback
+    :END:
+    The provided callback is POSTed to for a number of events encountered by the
+    planner. A JSON object is included in the POST request with a =type= field
+    that describes the type of the event. When parsing the callback response,
+    the receiving program should not error on unexpected keys as the callback
+    format may be extended.
+
+**** plan
+     :PROPERTIES:
+     :CUSTOM_ID: endpoints-plan-callback-plan
+     :END:
+
+     A plan event is produced when the planner finds a new plan. The JSON object
+     sent as the data looks like:
+
+     #+BEGIN_SRC javascript
+       {
+           "type": "plan",
+           "sessionId"; "session id",
+           // The format the plan is encoded as.
+           "format": "ccqsp",
+           "planSummary": "arbitrary string",
+           // The plan encoded as a UTF-8 string.
+           "plan": ""
+       }
+     #+END_SRC
+
+**** infeasible
+     :PROPERTIES:
+     :CUSTOM_ID: endpoints-plan-callback-infeasible
+     :END:
+     An infeasible event is produced when the planner has proved that no
+     solution exists.
+
+     #+BEGIN_SRC javascript
+       {
+           "type": "infeasible",
+           "sessionId": "session id"
+       }
+     #+END_SRC
+
+**** termination
+     :PROPERTIES:
+     :CUSTOM_ID: endpoints-plan-callback-termination
+     :END:
+     A termination event is produced when the planning session ends.
+
+     #+BEGIN_SRC javascript
+       {
+           "type": "termination",
+           "sessionId": "session id",
+           // The reason the session was terminated.
+           "reason": {
+               // Present only if terminated through the API.
+               "api": true,
+               // Present only if abnormally terminated (planner SIGTERMed, etc.)
+               "abnormal": "a string hopefully describing the reason",
+               // Present only if a user specified condition triggered the
+               // termination. Object contains the condition(s) that caused the
+               // termination.
+               "userCondition": {},
+               // Present if all plans have been produced.
+               "plansExhausted": true
+           },
+           // The planner internal state at time of termination.
+           "stateToken": "abcdef123456"
+       }
+     #+END_SRC
+
+**** relaxation
+     :PROPERTIES:
+     :CUSTOM_ID: endpoints-plan-callback-relaxation
+     :END:
+     A relaxation event is produced if the planner has determined that a
+     feasible plan may exist if some constraints are relaxed. The planner will
+     not actually perform the relaxation until it is told that the caller
+     accepts. (See [[*=/sessions/:sessionId/relaxations/:relaxationId=][below]]).
+
+     #+BEGIN_SRC javascript
+       {
+           "type": "relaxation",
+           "sessionId": "session id",
+           // This is used to identify the relaxation when accepting or denying it.
+           "relaxationId": "relaxation id",
+           // A list of proposed changes to the problem. The objects in the list depend
+           // on the model and goal used. See documents for individual planners for
+           // more details.
+           "relaxation": []
+       }
+     #+END_SRC
+
+** =/api/sessions/:sessionId/relaxations/:relaxationId=
+   :PROPERTIES:
+   :CUSTOM_ID: endpoints-relaxation
+   :END:
+   POST to this endpoint in order to accept or reject the proposed
+   relaxation. Accepts a JSON object of the form:
+
+   #+BEGIN_SRC javascript
+     {
+         // A boolean stating if the relaxation is accepted.
+         "accept": true
+     }
+   #+END_SRC
+
+** =/api/sessions/:sessionId=
+   :PROPERTIES:
+   :CUSTOM_ID: endpoints-session
+   :END:
+   Responds to GET requests. Returns a JSON object describing the current status
+   of the planning session. More fields may be added over time.
+
+   #+BEGIN_SRC javascript
+     {
+         // Number of seconds (wall clock) the planning session has been active.
+         "realTime": 20,
+         // The number of plans found so far.
+         "plans": 2,
+         // The termination conditions.
+         "termination": {}
+     }
+   #+END_SRC
+
+   The termination object is the same termination object provided by the caller,
+   but modified to incorporate any constraints the planner has imposed on
+   it. For example, the planner may be configured with a maximum timeout that is
+   less than the user requested timeout.
+
+   If DELETEd, the planning session is terminated.

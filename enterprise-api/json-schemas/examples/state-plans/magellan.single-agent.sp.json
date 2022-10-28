@@ -1,0 +1,567 @@
+{
+  "$id": "single_agent_AB",
+  "$type": "statePlan",
+  "$features": ["chanceConstraints"],
+  "stateSpace": {
+    "$type": "stateSpace",
+    "events": [
+      {
+        "$id": "mission_start",
+        "$type": "event",
+        "domain": {
+          "$type": "realDomain",
+          "ranges": [
+            {
+              "bounds": [
+                0,
+                "Infinity"
+              ],
+              "maxClosed": false,
+              "minClosed": true
+            }
+          ]
+        }
+      },
+      {
+        "$id": "visitA_start",
+        "$type": "event",
+        "domain": {
+          "$type": "realDomain",
+          "ranges": [
+            {
+              "bounds": [
+                0,
+                "Infinity"
+              ],
+              "maxClosed": false,
+              "minClosed": true
+            }
+          ]
+        }
+      },
+      {
+        "$id": "visitA_end",
+        "$type": "event",
+        "domain": {
+          "$type": "realDomain",
+          "ranges": [
+            {
+              "bounds": [
+                0,
+                "Infinity"
+              ],
+              "maxClosed": false,
+              "minClosed": true
+            }
+          ]
+        }
+      },
+      {
+        "$id": "visitB_start",
+        "$type": "event",
+        "domain": {
+          "$type": "realDomain",
+          "ranges": [
+            {
+              "bounds": [
+                0,
+                "Infinity"
+              ],
+              "maxClosed": false,
+              "minClosed": true
+            }
+          ]
+        }
+      },
+      {
+        "$id": "visitB_end",
+        "$type": "event",
+        "domain": {
+          "$type": "realDomain",
+          "ranges": [
+            {
+              "bounds": [
+                0,
+                "Infinity"
+              ],
+              "maxClosed": false,
+              "minClosed": true
+            }
+          ]
+        }
+      },
+      {
+        "$id": "mission_end",
+        "$type": "event",
+        "domain": {
+          "$type": "realDomain",
+          "ranges": [
+            {
+              "bounds": [
+                0,
+                "Infinity"
+              ],
+              "maxClosed": false,
+              "minClosed": true
+            }
+          ]
+        }
+      }
+    ],
+    "stateVariables": [
+      {
+        "$id": "X-AUV",
+        "$type": "stateVariable",
+        "timeDomain": {
+          "$type": "realDomain",
+          "ranges": [
+            {
+              "bounds": [
+                0,
+                "Infinity"
+              ],
+              "maxClosed": false,
+              "minClosed": true
+            }
+          ]
+        },
+        "range": {
+          "$type": "realDomain",
+          "ranges": [
+            {
+              "bounds": [
+                "-Infinity",
+                "Infinity"
+              ],
+              "maxClosed": true,
+              "minClosed": true
+            }
+          ]
+        }
+      },
+      {
+        "$id": "Y-AUV",
+        "$type": "stateVariable",
+        "timeDomain": {
+          "$type": "realDomain",
+          "ranges": [
+            {
+              "bounds": [
+                0,
+                "Infinity"
+              ],
+              "maxClosed": false,
+              "minClosed": true
+            }
+          ]
+        },
+        "range": {
+          "$type": "realDomain",
+          "ranges": [
+            {
+              "bounds": [
+                "-Infinity",
+                "Infinity"
+              ],
+              "maxClosed": true,
+              "minClosed": true
+            }
+          ]
+        }
+      },
+      {
+        "$id": "VX-AUV",
+        "$type": "stateVariable",
+        "timeDomain": {
+          "$type": "realDomain",
+          "ranges": [
+            {
+              "bounds": [
+                0,
+                "Infinity"
+              ],
+              "maxClosed": false,
+              "minClosed": true
+            }
+          ]
+        },
+        "range": {
+          "$type": "realDomain",
+          "ranges": [
+            {
+              "bounds": [
+                -2,
+                2
+              ],
+              "maxClosed": true,
+              "minClosed": true
+            }
+          ]
+        }
+      },
+      {
+        "$id": "VY-AUV",
+        "$type": "stateVariable",
+        "timeDomain": {
+          "$type": "realDomain",
+          "ranges": [
+            {
+              "bounds": [
+                0,
+                "Infinity"
+              ],
+              "maxClosed": false,
+              "minClosed": true
+            }
+          ]
+        },
+        "range": {
+          "$type": "realDomain",
+          "ranges": [
+            {
+              "bounds": [
+                -2,
+                2
+              ],
+              "maxClosed": true,
+              "minClosed": true
+            }
+          ]
+        }
+      }
+    ],
+    "variables": []
+  },
+  "startEvent": "mission_start",
+  "constraints": [
+    {
+      "$id": "TempConstr1",
+      "$type": "constraint",
+      "expression": {
+        "$type": "simpleTemporalApplication",
+        "from": {
+          "ref": "mission_start"
+        },
+        "to": {
+          "ref": "visitA_start"
+        },
+        "lowerBound": 0.001,
+        "upperBound": 5000
+      }
+    },
+    {
+      "$id": "TempConstr2",
+      "$type": "constraint",
+      "expression": {
+        "$type": "simpleTemporalApplication",
+        "from": {
+          "ref": "visitA_end"
+        },
+        "to": {
+          "ref": "visitB_start"
+        },
+        "lowerBound": 5,
+        "upperBound": 55
+      }
+    },
+    {
+      "$id": "TempConstr3",
+      "$type": "constraint",
+      "expression": {
+        "$type": "simpleTemporalApplication",
+        "from": {
+          "ref": "visitB_end"
+        },
+        "to": {
+          "ref": "mission_end"
+        },
+        "lowerBound": 0.001,
+        "upperBound": 5000
+      }
+    }
+  ],
+  "episodes": [
+    {
+      "$id": "mission",
+      "$type": "episode",
+      "startEvent": "mission_start",
+      "endEvent": "mission_end",
+      "duration": {
+        "$type": "simpleDuration",
+        "lowerBound": 0.5,
+        "upperBound": 200
+      },
+      "startConstraints": [
+        {
+          "$type": "stateConstraint",
+          "expression": {
+            "$type": "equalApplication",
+            "left": {
+              "$type": "Application",
+              "numbers": [
+                {
+                  "$type": "stateVarApplication",
+                  "stateVar": "X-AUV",
+                  "currentTime": true
+                }
+              ]
+            },
+            "right": 10.0
+          }
+        },
+        {
+          "$type": "stateConstraint",
+          "expression": {
+            "$type": "equalApplication",
+            "left": {
+              "$type": "Application",
+              "numbers": [
+                {
+                  "$type": "stateVarApplication",
+                  "stateVar": "Y-AUV",
+                  "currentTime": true
+                }
+              ]
+            },
+            "right": -3.0
+          }
+        }
+      ],
+      "endConstraints": [
+        {
+          "$type": "stateConstraint",
+          "expression": {
+            "$type": "withinGeometryApplication",
+            "agentPosition": [
+              {
+                "$type": "stateVarApplication",
+                "stateVar": "X-AUV",
+                "currentTime": true
+              },
+              {
+                "$type": "stateVarApplication",
+                "stateVar": "Y-AUV",
+                "currentTime": true
+              }
+            ],
+            "geometry": {
+              "$id": "D",
+              "type": "Polygon",
+              "coordinates": [[
+                [-4.5, -2.5],
+                [-4.0, -3.0],
+                [-4.5, -3.5],
+                [-5.0, -3.0]
+              ]]
+            }
+          }
+        }
+      ],
+      "overAllConstraints": [
+        {
+          "$type": "stateConstraint",
+          "expression": {
+            "$type": "leApplication",
+            "numbers": [
+              {
+                "$type": "Application",
+                "numbers": [
+                  {
+                    "$type": "stateVarApplication",
+                    "stateVar": "V-AUV",
+                    "currentTime": true
+                  }
+                ]
+              },
+              2.0
+            ]
+          },
+          "$annotations": {
+            "maxNorm": true
+          }
+        },
+        {
+          "$id": "obstacles",
+          "$type": "stateConstraint",
+          "expression": {
+            "$type": "obstacleAvoidanceApplication",
+            "map": {
+              "$type": "environment",
+              "$id": "simple_env",
+              "type": "FeatureCollection",
+              "features": [
+                {
+                  "type": "Feature",
+                  "properties": {
+                      "$id": "ob_1"
+                    },
+                  "geometry": {
+                    "type": "Polygon",
+                    "coordinates": [[
+                      [11.294585099595215, 2.8064285843430383],
+                      [11.23068790835707, 1.4184644123951946],
+                      [12.51951063966606, 2.120883462299239],
+                      [11.778752022630348, 2.7818029675344023],
+                      [11.294585099595215, 2.8064285843430383]
+                    ]]
+                  }
+                },
+                {
+                  "type": "Feature",
+                  "properties": {
+                      "$id": "ob_2"
+                    },
+                  "geometry": {
+                    "type": "Polygon",
+                    "coordinates": [[
+                      [1.6447819181083059, -3.5679490394489104],
+                      [2.8120687485461557, -3.9582719956881833],
+                      [2.6531929794825473, -2.6573723901029007],
+                      [1.5199625739591274, -3.4232826236279323],
+                      [1.6447819181083059, -3.5679490394489104]
+                    ]]
+                  }
+                },
+                {
+                  "type": "Feature",
+                  "properties": {
+                      "$id": "ob_3"
+                    },
+                  "geometry": {
+                    "type": "Polygon",
+                    "coordinates": [[
+                      [-4.071536964583152, 1.145227596098966],
+                      [-4.41110721249858, 1.5773605312413745],
+                      [-5.791364223790012, 0.7521525899418116],
+                      [-4.9985659206540225, 0.04911382165868117],
+                      [-4.071536964583152, 1.145227596098966]
+                    ]]
+                  }
+                },
+                {
+                  "type": "Feature",
+                  "properties": {
+                      "$id": "ob_4"
+                    },
+                  "geometry": {
+                    "type": "Polygon",
+                    "coordinates": [[
+                      [0.38634502788985053, 2.2989669713924834],
+                      [0.03750556112265491, 1.58469244524269],
+                      [1.0135703347765561, 0.781610842220928],
+                      [1.6887698992131575, 1.8970590185031746],
+                      [0.38634502788985053, 2.2989669713924834]
+                    ]]
+                  }
+                },
+                {
+                  "type": "Feature",
+                  "properties": {
+                      "$id": "ob_5"
+                    },
+                  "geometry": {
+                    "type": "Polygon",
+                    "coordinates": [[
+                      [6.647314068887973, 0.3452836322241968],
+                      [7.9785094174521545, 0.46805092704684037],
+                      [7.870493409754335, 1.431302801821508],
+                      [6.817445341607537, 1.1727052608686834],
+                      [6.647314068887973, 0.3452836322241968]
+                    ]]
+                  }
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "$id": "visitA",
+      "$type": "episode",
+      "startEvent": "visitA_start",
+      "endEvent": "visitA_end",
+      "duration": {
+        "$type": "simpleDuration",
+        "lowerBound": 10,
+        "upperBound": 30
+      },
+      "overAllConstraints": [
+         {
+          "$type": "stateConstraint",
+          "expression": {
+            "$type": "withinGeometryApplication",
+            "agentPosition": [
+              {
+                "$type": "stateVarApplication",
+                "stateVar": "X-AUV",
+                "currentTime": true
+              },
+              {
+                "$type": "stateVarApplication",
+                "stateVar": "Y-AUV",
+                "currentTime": true
+              }
+            ],
+            "geometry": {
+              "$id": "A",
+              "type": "Polygon",
+              "coordinates": [[
+                [5.0, 2.0],
+                [6.0, 2.0],
+                [6.5, 3.0],
+                [5.5, 3.5]
+              ]]
+            }
+          }
+        }
+      ]
+    },
+    {
+      "$id": "visitB",
+      "$type": "episode",
+      "startEvent": "visitB_start",
+      "endEvent": "visitB_end",
+      "duration": {
+        "$type": "simpleDuration",
+        "lowerBound": 5,
+        "upperBound": 40
+      },
+      "overAllConstraints": [
+         {
+          "$type": "stateConstraint",
+          "expression": {
+            "$type": "withinGeometryApplication",
+            "agentPosition": [
+              {
+                "$type": "stateVarApplication",
+                "stateVar": "X-AUV",
+                "currentTime": true
+              },
+              {
+                "$type": "stateVarApplication",
+                "stateVar": "Y-AUV",
+                "currentTime": true
+              }
+            ],
+            "geometry": {
+              "$id": "B",
+              "type": "Polygon",
+              "coordinates": [[
+                [-4.0, 4.0],
+                [-3.0, 4.5],
+                [-1.0, 3.0],
+                [-2.0, 2.5]
+              ]]
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "chanceConstraints": [],
+  "$annotations": {
+    "endEvent": "mission_end",
+    "environmentId": "simple_env"
+  }
+}

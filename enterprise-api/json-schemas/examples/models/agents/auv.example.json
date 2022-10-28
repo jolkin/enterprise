@@ -1,0 +1,49 @@
+{
+  "name": "auv1",
+
+  "stateVariables": ["x", "y", "z", "pitchAngle", "heading"],
+
+  "defaultDynamics": "thrusterMode",
+
+  "dynamicModes": [
+    {
+      "name": "thrusterMode",
+      "description": "AUV dynamics with a thruster",
+      "dynamicsType": "linear",
+      "controlVariables": ["speed", "rudderAngle", "pitchVelocity"],
+      "stateUnits": ["m", "m", "m", "rad", "rad"],
+      "controlUnits": ["m/s", "rad", "m/s"],
+      "ltiSystem": {
+        "A": [[1, 0, 0, 0, 0],
+              [0, 1, 0, 0, 0],
+              [0, 0, 1, 0, 0],
+              [0, 0, 0, 1, 0],
+              [0, 0, 0,0, 1]],
+        "B": [[2, 0, 0],
+              [1, 0, 0],
+              [3, 0, 1],
+              [0, 0, 2],
+              [0, 1, 0]]
+      },
+      "stateBounds": {
+        "stateUpperBounds": [null, null, 60, null, null],
+        "stateLowerBounds": [null, null, 10, null, null]
+      },
+      "controlBounds": {
+        "controlUpperBounds": [null, -1, null],
+        "controlLowerBounds": [null, 1, null]
+      },
+      "stochastic": true,
+      "wCovariance": {
+        "qMatrix": [[0.004, 0, 0, 0, 0],
+                    [0, 0.004, 0, 0, 0],
+                    [0, 0, 0.004, 0, 0],
+                    [0, 0, 0, 0.004, 0],
+                    [0, 0, 0,0, 0.004]]
+      },
+      "stochasticDurations": false
+    }
+  ],
+
+  "scriptCompiler": "glider-compiler"
+}

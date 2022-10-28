@@ -1,0 +1,212 @@
+{
+  "model": {
+    "vehicles": [{
+      "name": "glider",
+      "stateVariables": ["x", "y", "z", "diveAngle"],
+      "defaultDynamics": "yoMode",
+      "dynamicModes": [{
+        "name": "yoMode",
+        "description": "AUV dynamics without thruster",
+        "dynamicsType": "linear",
+        "controlVariables": ["vx", "vy"],
+        "stateUnits": ["m", "m", "m", "rad"],
+        "controlUnits": ["m\/s", "m\/s"],
+        "ltiSystem": {
+          "A": [[0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]],
+          "B": [[1, 0], [0, 1], [0, 0], [0, 0]]
+        },
+        "stateBounds": {
+          "stateUpperBounds": [null, null, 60, 60],
+          "stateLowerBounds": [null, null, -60, -60]
+        },
+        "controlBounds": {
+          "controlUpperBounds": [null, null],
+          "controlLowerBounds": [null, null],
+          "controlMagUpperBound": 5.5,
+          "controlMagLowerBound": 5.5
+        },
+        "stochastic": true,
+        "wCovariance": {
+          "qMatrix": [[0.0001, 0, 0, 0], [0, 0.0001, 0, 0], [0, 0, 0, 0], [0, 0, 0, 0]]
+        },
+        "stochasticDurations": true,
+        "durationSigmaScaleFactor": 0.15
+      }],
+      "scriptCompiler": "glider-compiler",
+      "id": 1800
+    }],
+    "environments": [{
+      "type": "FeatureCollection",
+      "features": null,
+      "properties": {
+        "id": 1801
+      }
+    }]
+  },
+  "worldState": {},
+  "goal": {
+    "type": "ccqsp",
+    "name": "ccqsp799",
+    "require": [
+      "core"
+    ],
+    "id": 799,
+    "objective": "minTime",
+    "annotations": null,
+    "events": [
+      {
+        "name": "start",
+        "id": 1,
+        "annotations": null
+      },
+      {
+        "name": "end",
+        "id": 2,
+        "annotations": null
+      }
+    ],
+    "episodes": [
+      {
+        "name": "epi793",
+        "id": 793,
+        "fromEvent": 1,
+        "toEvent": 2,
+        "lowerBound": 0,
+        "upperBound": null,
+        "predicate": {
+          "type": "avoidObstacles",
+          "annotations": null,
+          "agents": [
+            1800
+          ],
+          "environment": 1801
+        },
+        "predicateDuration": "overAll",
+        "annotations": null
+      },
+      {
+        "name": "epi794",
+        "id": 794,
+        "fromEvent": 1,
+        "toEvent": 2,
+        "lowerBound": 0,
+        "upperBound": null,
+        "predicate": {
+          "type": "dynamics",
+          "annotations": null,
+          "agents": [
+            1800
+          ],
+          "dynamicsMode": "default",
+          "initialState": [0.01, 0.01, 0, 0.78],
+          "initialCovariance": [[0.001, 0, 0, 0], [0, 0.001, 0, 0], [0, 0, 0.001, 0], [0, 0, 0, 0.001]]
+        },
+        "predicateDuration": "overAll",
+        "annotations": null
+      },
+      {
+        "name": "epi795",
+        "id": 795,
+        "fromEvent": 1,
+        "toEvent": 2,
+        "lowerBound": 0,
+        "upperBound": 3600,
+        "predicate": {
+          "type": "goTo",
+          "agents": [1800],
+          "boundaries": {
+            "type": "Feature",
+            "geometry": {
+              "type": "Polygon",
+              "coordinates": [[[0.010999999776482583, -0.008999999776482581], [0.008999999776482581, -0.008999999776482581], [0.008999999776482581, -0.010999999776482583], [0.010999999776482583, -0.010999999776482583], [0.010999999776482583, -0.008999999776482581]]]
+            }
+          }
+        },
+        "predicateDuration": "atEnd",
+        "annotations": null
+      }
+    ],
+    "chanceConstraints": [
+      {
+        "name": "chanceConstraint814",
+        "id": 814,
+        "constraints": [
+          793,
+          795
+        ],
+        "failureProbability": 0.05,
+        "annotations": null
+      }
+    ],
+    "stateSpace": {
+      "eventAssignments": [
+        {
+          "event": 1,
+          "lowerBound": 0,
+          "upperBound": 0
+        },
+        {
+          "event": 2,
+          "lowerBound": 1,
+          "upperBound": 1
+        }
+      ],
+      "agentAssignments": [
+        {
+          "agent": 1800,
+          "stateAssignment": {
+            "type": "piecewiseLinear",
+            "assignment": [
+              [
+                0,
+                [
+                  0,
+                  0,
+                  0,
+                  0
+                ]
+              ],
+              [
+                1,
+                [
+                  1,
+                  0,
+                  0,
+                  0
+                ]
+              ]
+            ]
+          },
+          "controlAssignment": {
+            "type": "piecewiseConstant",
+            "assignment": [
+              [
+                0,
+                [
+                  1,
+                  0
+                ]
+              ],
+              [
+                1,
+                null
+              ]
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "termination": {
+    "timeout": 120,
+    "plans": 10,
+    "optimal": false
+  },
+  "callback": "http://1.2.3.4/planner-callback",
+  "stateToken": "abcdef123456",
+  "skipPlans": [
+    "123456abcdef"
+  ],
+  "executionState": {},
+  "annotations": {}
+}

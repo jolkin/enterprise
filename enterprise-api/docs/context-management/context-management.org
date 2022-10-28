@@ -1,0 +1,105 @@
+* Context Management
+
+   Recall that a context's state is described completely by the following:
+
+   + goal-plan :: The goal to achieve. This can be modified by the user.
+   + exogenous-plan :: The expected, time-evolved state of the world. This can
+     be modified by the user.
+   + planning-p :: True if the executive is currently generating plans.
+   + executing-p :: True if the executive is currently performing execution.
+   + cost-bounds :: The current lower and upper bounds on the cost incurred by
+     executing *any* plan generated in this context. These bounds can only
+     tighten during planning. During execution they may loosen if unexpected
+     things happen.
+   + temporal-bounds :: The current lower and upper bounds on total execution
+     time for *any* plan generated in this context. These bounds can only
+     tighten during planning. During execution they may loosen if unexpected
+     things happen.
+   + plans :: A list of plans produced in this context. Some extra properties
+     of plans are listed below. Plans may be removed from this list if they
+     become invalid due to changes to the goal- or exogenous- plans, or they
+     are no longer compatible with the state of the world during execution.
+   + execution-start-time :: If execution against this goal has started, the
+     absolute time at which it started.
+   + executing-plan :: The plan that is currently executing, if any.
+   + execution-state :: A state plan representing what has actually been
+     executed. As events get executed or variables are committed to, they get
+     introduced into this state plan with their domains fixed.
+
+** Context Management Functionality
+
+   This set of functionality is used to create, save, and destroy contexts. It
+   consists of three functions:
+
+*** function: =make-context=
+
+**** Arguments
+
+     + goal plan :: A state plan describing the time-evolved goal to be
+       achieved.
+     + exogenous plan :: A state plan describing both the initial conditions of
+       the world and the anticipated future state of the world (which is beyond
+       the executive's control).
+     + options :: (Optional). A dictionary of configuration options. Executives
+       *must* provide sensible defaults. An example use of this is to provide
+       search guidance to the planner.
+     + callback :: A function of one argument that is called any time an event
+       of interest occurs during this context (e.g., the goal is proved to be
+       infeasible or a plan is found).
+     + start-planning :: A boolean (defaults to true) stating if planning
+       should immediately begin.
+     + warmstart info :: (Optional). Information necessary to warmstart the
+       context. Must be the contents of a previous call to
+       =context-warmstart-info=.
+
+**** Returns
+
+     + context :: An object representing the ongoing context.
+
+*** =close-context=
+
+    Stop all planning and execution happening in the context and allow the
+    executive to free any resources pertaining to the context.
+
+**** Arguments
+
+     + context :: An object representing an open context.
+
+**** Returns
+
+     Nothing
+
+*** function: =context-state=
+
+    Return the current state of the context.
+
+**** Arguments
+
+     + context :: An object representing an open context.
+
+**** Returns
+
+     + context-state :: An object describing the state of the context as described above.
+
+*** function: =context-warmstart-info=
+
+    Return the current state of the context, such that the context can be
+    recreated at a later time with the same state.
+
+**** Arguments
+
+     + context :: An object representing an open context.
+
+**** Returns
+
+     + warmstart-info :: An opaque object describing the state of the context.
+
+** Context Management Events
+
+*** event: =context-changed=
+
+    Triggered on any change of the state of context.
+
+*** data:
+    
+    + context-state :: An objective describing the current state of the context as described above.
