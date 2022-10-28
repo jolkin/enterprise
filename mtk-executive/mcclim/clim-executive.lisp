@@ -40,7 +40,7 @@
          (frame (slot-value executive 'frame)))
     (clim-sys:with-lock-held ((slot-value frame 'lock))
       (let ((stamp (exec:clock-timestamp (exec:clock-of executive)))
-            (event-name (odo:event-name (odo:state-plan-start-event plan))))
+            (event-name (odo:name (odo:start-event plan))))
         (exec:send-message dispatcher (make-instance 'exec:event-executed-message
                                                      :time stamp
                                                      :event-name event-name))

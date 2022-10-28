@@ -31,7 +31,7 @@
                                        :buckets '(10 25 50 75 100 250 500 750 1000 1500 2000 3000)))
 
 (defmethod make-execution-context :before ((executive prometheus-executive)
-                                           goal exogenous-plan callback &key)
+                                           model goal exogenous-plan callback &key)
   (exec:counter.inc executive :name "contexts_created_total" :labels (list "TODO"))
   (unless (typep goal 'state-plan-goal)
     (error "PROMETHEUS-EXECUTIVE can only handle state plan goals."))

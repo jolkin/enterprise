@@ -32,6 +32,8 @@
    #:executive-name
    #:executive-of
    #:executive-version
+   #:exogenous-plan
+   #:exogenous-plan-class-name-for-json-name
    #:exogenous-plan-of
    #:generate-http-metrics
    #:goal
@@ -45,8 +47,12 @@
    #:join-context
    #:make-clock
    #:make-execution-context
+   #:make-rmpl-execution-context-tuple
    #:malformed-plan-request-message
    #:metrics-of
+   #:model
+   #:model-class-name-for-json-name
+   #:model-of
    #:pause-planning!
    #:plan-found-message
    #:plan-found-message-plan
@@ -58,10 +64,13 @@
    #:plans-exhausted-message
    #:prometheus-mixin
    #:registered-executive-class-names
+   #:registered-exogenous-plan-class-names
    #:registered-goal-class-names
+   #:registered-model-class-names
    #:resume-planning!
    #:rmpl-control-program-goal
-   #:rmpl-files-control-program-goal
+   #:rmpl-function-args
+   #:rmpl-initial-state
    #:scale-of
    #:scaled-clock
    #:scaled-wall-clock
@@ -79,6 +88,7 @@
    #:simulated-clock
    #:start-planning!
    #:start-time-of
+   #:state-plan-exogenous-plan
    #:state-plan-goal
    #:state-plan-of
    #:stop-planning!

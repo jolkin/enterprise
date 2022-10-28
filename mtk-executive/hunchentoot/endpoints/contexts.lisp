@@ -38,7 +38,7 @@ HUNCHENTOOT-CONTEXT's MESSAGE-DB."
         (executive (executive-of acceptor))
         (ht-context (make-instance 'hunchentoot-context)))
     (setf (context-of ht-context)
-          (exec:make-execution-context executive (parse-goal (jsown:val data "goal")) nil
+          (exec:make-execution-context executive nil (parse-goal (jsown:val data "goal")) nil
                                        (make-context-callback ht-context)))
     (bt:with-lock-held ((lock-of acceptor))
       (setf (gethash (id-of ht-context) (context-ht-of acceptor))

@@ -10,6 +10,9 @@
    (conditional-p
     :initarg :conditional-p
     :reader odo:conditional-p)
+   (contingent-p
+    :initarg :contingent-p
+    :reader odo:contingent-p)
    (start-event
     :initarg :start-event
     :reader odo:start-event)
@@ -43,6 +46,7 @@
                                    &key
                                      name
                                      conditional-p
+                                     contingent-p
                                      start-event
                                      end-event
                                      temporal-constraint
@@ -56,6 +60,7 @@
     (make-instance '%episode
                    :name name
                    :conditional-p conditional-p
+                   :contingent-p contingent-p
                    :start-event start-event
                    :end-event end-event
                    :temporal-constraint temporal-constraint
