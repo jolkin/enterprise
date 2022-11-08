@@ -604,10 +604,12 @@
       ;;   (format t "~A-->~A:[~A,~A]  ~A~%" (event-name start) (event-name end)
       ;;           (duration-lower-bound duration) (duration-upper-bound duration) (temporal-duration-controllable? duration)))
 
-      (let ((start-node (make-instance 'temporal-event :network stn))
-            (end-node (make-instance 'temporal-event :network stn))
-            (lb (lower-bound constraint))
-            (ub (upper-bound constraint)))
+      (let* ((start-node-name (temporal-networks:name (from-event constraint)))
+             (end-node-name (temporal-networks:name (to-event constraint)))
+             (start-node (make-instance 'temporal-event :network stn :name start-node-name))
+             (end-node (make-instance 'temporal-event :network stn :name end-node-name))
+             (lb (lower-bound constraint))
+             (ub (upper-bound constraint)))
 
         (if (gethash (from-event constraint) event-node-map)
             (setf start-node (gethash (from-event constraint) event-node-map))
@@ -624,7 +626,8 @@
 
               ;; we need to generate six edges
               ;; four unconditional plus two conditional
-              (let* ((mid-node (make-instance 'temporal-event :network stn))
+              (let* ((mid-node-name (format nil "MID-~A-~A" start-node-name end-node-name))
+                     (mid-node (make-instance 'temporal-event :network stn :name mid-node-name))
                      (lb-forward-edge (create-edge-from-constraint :start start-node :end mid-node :weight lb))
                      (lb-backward-edge (create-edge-from-constraint :start mid-node :end start-node :weight (* -1 lb)))
                      (ub-forward-edge (create-edge-from-constraint :start mid-node :end end-node :weight (- ub lb)))
