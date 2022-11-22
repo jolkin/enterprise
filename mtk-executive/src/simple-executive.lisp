@@ -54,6 +54,12 @@ instantiated, a clock and a dispatch driver must be provided."))
                                :labels '("donep")
                                :buckets '(10 25 50 75 100 250 500 750 1000 1500 2000 3000))))
 
+(defgeneric receive-event! (executive data clock)
+  (:documentation
+   "Some external service is letting the executive know about an exogenous event")
+  (:method ((executive simple-executive) data clock)
+    (format t data)))
+
 (defgeneric simple-execution-context-class (executive)
   (:documentation
    "Return a class designator for the execution context class for EXECUTIVE.")

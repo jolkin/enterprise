@@ -10,8 +10,11 @@
 
    Input: An STNU.
 
-   Output: A boolean representing whether the STNU is controllable. It also
-   outputs a conflict if the network is uncontrollable."
+   Output:
+    boolean - whether the STNU is controllable
+    temporal-controllability::temporal-conflict - conflict given when the STNU is uncontrollable
+    hash-table - distance graph when controllable
+    temporal-network::event - terminating node when uncontrollable. used for testing"
 
   (multiple-value-bind (stn cdg lower-edges positive-map gamma event-node-map)
       (ecase *cdg-type*
@@ -35,10 +38,11 @@
 
 (defun run-main-dc-n3 (graph global-predecessors dag novel-edges
                        negative-nodes positive-map event-node-map)
-  (let ((ids (make-incremental-data-structures)))
+  (let ((ids (make-incremental-data-structures))
+        d-graph)
     (loop for start-node being the hash-keys in negative-nodes using (hash-value value) do
          (when value
-           (multiple-value-bind (result edges)
+           (multiple-value-bind (result edges conflicts updated-graph)
                (rebooting-dijkstra graph
                                    global-predecessors
                                    dag
@@ -46,20 +50,33 @@
                                    start-node
                                    (list start-node)
                                    negative-nodes)
-             (when (not result)
-               (setf (incremental-data-structures-shortest-path-predecessors ids) global-predecessors)
-               (setf (incremental-data-structures-completed-calls-dag ids) dag)
-               (setf (incremental-data-structures-negative-nodes ids) negative-nodes)
-               (setf (incremental-data-structures-novel-edges ids) novel-edges)
-               (setf (incremental-data-structures-graph ids) graph)
-               (setf (incremental-data-structures-cdg-conflicts ids) (cdg-conflicts edges positive-map))
-               (setf (incremental-data-structures-positive-map ids) positive-map)
-               (setf (incremental-data-structures-event-node-map ids) event-node-map)
-               (return-from run-main-dc-n3
-                            (values nil
-                                    (conflict-from-edges edges positive-map event-node-map)
-                                    ids))))))
-    (values t nil nil)))
+             (if result
+                 ;; controllable so far
+                 ;; some callers want the d-graph
+                 (setf d-graph updated-graph)
+                 ;; uncontrollable
+                 (progn
+                   (setf (incremental-data-structures-shortest-path-predecessors ids) global-predecessors)
+                   (setf (incremental-data-structures-completed-calls-dag ids) dag)
+                   (setf (incremental-data-structures-negative-nodes ids) negative-nodes)
+                   (setf (incremental-data-structures-novel-edges ids) novel-edges)
+                   (setf (incremental-data-structures-graph ids) graph)
+                   (setf (incremental-data-structures-cdg-conflicts ids) (cdg-conflicts edges positive-map))
+                   (setf (incremental-data-structures-positive-map ids) positive-map)
+                   (setf (incremental-data-structures-event-node-map ids) event-node-map)
+                   (return-from run-main-dc-n3
+                     (values nil
+                             (conflict-from-edges edges positive-map event-node-map)
+                             nil
+                             ids)))))))
+    (values t nil d-graph nil)))
+
+;; https://stackoverflow.com/a/22920783/11494693
+(defmethod print-object ((object hash-table) stream)
+  (format stream "#HASH{~{~{(~a : ~a)~}~^ ~}}"
+          (loop for key being the hash-keys of object
+                using (hash-value value)
+                collect (list key value))))
 
 (defun cdg-conflicts (edges positive-map)
   (let ((main-cycle (list))
@@ -146,15 +163,17 @@
      (queue-struct-weight q2)))
 
 (defun rebooting-dijkstra (graph global-predecessors completed-calls-dag novel-edges start-node maintained-stack negative-nodes)
-  "Performs the Rebooting Dijkstra algorithm to detect dynamic controllability"
+  "Performs the Rebooting Dijkstra algorithm to detect dynamic controllability
+   Returns (controllable, conflicting edges, d-graph, terminating node)"
   (cond
-    ((member start-node (cdr maintained-stack)) (values nil nil start-node))
+    ((member start-node (cdr maintained-stack)) (values nil nil start-node nil))
     (t (let ((min-distances (make-hash-table :test 'equal))
              (predecessors (make-hash-table :test 'equal))
              (dag-links (make-hash-table :test 'equal))
              (all-nodes (loop for node being the hash-keys of graph collect node))
              (queue (make-queue :priority-queue :compare #'queue-struct<)))
          (dolist (node all-nodes)
+           ;; prep the d-graph and the queue
            (setf (gethash node min-distances) +inf+))
          (setf (gethash start-node min-distances) 0)
          (dolist (edge (gethash start-node graph))
@@ -164,6 +183,8 @@
              (when (and (< weight 0)
                         (or (null (gethash from-node min-distances))
                             (< weight (gethash from-node min-distances))))
+               ;; TODO maybe we add weight to the min-distances? I think they're being stored
+               ;; separately. still pretty sure the min distances is the d-graph
                (setf (gethash from-node min-distances) weight)
                (setf (gethash from-node predecessors) edge)
                (qpush queue (make-queue-struct :weight weight
@@ -175,6 +196,7 @@
                      (label (queue-struct-label qs))
                      (node-distance (gethash current-node min-distances)))
                 (if (>= node-distance 0)
+                    ;; controllable so far
                     (let ((edge-list (gethash start-node graph))
                           (new-edge (create-edge current-node
                                                  start-node
@@ -182,6 +204,7 @@
                       (setf (gethash start-node graph) (cons new-edge edge-list))
                       (setf (gethash new-edge novel-edges) t))
                     (progn
+                      ;; node-distance < 0. might be SRNC. recurse
                       (when (gethash current-node negative-nodes)
                         (multiple-value-bind (result edges terminating-node)
                             (rebooting-dijkstra graph
@@ -191,6 +214,9 @@
                                                 current-node
                                                 (cons current-node maintained-stack)
                                                 negative-nodes)
+
+                          ;; not controllable
+                          ;; TODO pretty sure this is generating the conflict
                           (when (not result)
                             (when (not (null terminating-node))
                               (let ((new-edges (list))
@@ -211,6 +237,9 @@
                               (if (equal terminating-node start-node)
                                   (setf terminating-node nil)))
                             (return-from rebooting-dijkstra (values nil edges terminating-node)))))
+
+                      ;; TODO I'm pretty sure this comment vvv is right
+                      ;; SRNC subgraph became positive. collapse it
                       (when (second (multiple-value-list (gethash current-node negative-nodes)))
                         (setf (gethash current-node dag-links) t))
                       (dolist (edge (gethash current-node graph))
@@ -228,10 +257,12 @@
                                 (qpush queue (make-queue-struct :weight new-weight
                                                                 :node from-node
                                                                 :label label))))))))))
+
+         ;; controllable
          (setf (gethash start-node negative-nodes) nil)
          (setf (gethash start-node global-predecessors) predecessors)
          (setf (gethash start-node completed-calls-dag) dag-links)
-         (values t nil nil)))))
+         (values t nil nil graph)))))
 
 (defun label-removal-applies? (label weight reverse-adjacency-graph)
   ;; Note: `label` is a node, i.e., event.

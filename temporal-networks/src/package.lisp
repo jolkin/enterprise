@@ -59,6 +59,7 @@
    #:simple-contingent-temporal-constraint
    #:probabilistic-temporal-constraint
    #:find-temporal-constraint
+   #:find-temporal-constraint-by-name
    #:remove-temporal-constraint!
    #:add-constraint-added-handler
    #:remove-constraint-added-handler

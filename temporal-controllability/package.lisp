@@ -36,9 +36,22 @@
            #:negative-cycle-constraints
            #:incremental-dc
            #:delay-controllable?
+           #:create-edge-from-constraint
            #:create-temporal-conflict
            #:create-negative-cycle
+           #:convert-variable-to-fixed-delay
            #:add-cycle-to-conflict
            #:add-constraint-to-cycle
            #:negative-cycle-value
-           #:variable-delay-controllable?))
+           #:variable-delay-controllable?
+
+           ;; d-edge
+           #:d-edge-weight
+           #:d-edge-from-node
+           #:d-edge-to-node
+           #:d-edge-is-upper-case?
+           #:d-edge-conditional?
+           #:d-edge-conditioned-node
+
+           #:print-edge
+           #:print-edge-set))

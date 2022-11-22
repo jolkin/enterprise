@@ -113,6 +113,12 @@ HUNCHENTOOT-CONTEXT's MESSAGE-DB."
            (setf plan (odo:internalize (jsown:val data "plan") :format :jsown))
            (setf plan (get-plan context id)))
        (exec:execute-plan! context plan)))
+    ;; an exogenous event occurred that the executive needs to know about (eg. for dynamic
+    ;; scheduling)
+    ((and (eql method :post)
+          (equal resource "/execution/event"))
+     (let* ((data (unjsonify)))
+       (exec:receive-event! data)))
     (t
      (jsonify (jsown:new-js
                 ("message" (format nil "unknown resource ~S for request" resource)))

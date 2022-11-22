@@ -7,6 +7,7 @@
    #:callback-of
    #:class-initargs
    #:class-initarg-type
+   #:clock
    #:clock-of
    #:clock-sleep
    #:clock-timestamp
@@ -53,6 +54,7 @@
    #:model
    #:model-class-name-for-json-name
    #:model-of
+   #:observe-event!
    #:pause-planning!
    #:plan-found-message
    #:plan-found-message-plan
@@ -63,6 +65,7 @@
    #:planning-time-exceeded-message
    #:plans-exhausted-message
    #:prometheus-mixin
+   #:receive-event!
    #:registered-executive-class-names
    #:registered-exogenous-plan-class-names
    #:registered-goal-class-names

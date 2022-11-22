@@ -12,8 +12,12 @@
         (upper-gammas (make-hash-table :test 'equal))
         (lower-gammas (make-hash-table :test 'equal)))
     (do-constraints (constraint stnu)
-      (let ((start-node (make-instance 'temporal-event :network new-stnu))
-            (end-node (make-instance 'temporal-event :network new-stnu)))
+      (let ((start-node (make-instance 'temporal-event :network new-stnu
+                                                       ;; :id (tn:id (from-event constraint))
+                                                       :name (tn:name (from-event constraint))))
+            (end-node (make-instance 'temporal-event :network new-stnu
+                                                     ;; :id (tn:id (to-event constraint))
+                                                     :name (tn:name (to-event constraint)))))
         (if (gethash (from-event constraint) event-node-map)
           (setf start-node (gethash (from-event constraint) event-node-map))
           (setf (gethash (from-event constraint) event-node-map) start-node))
@@ -70,4 +74,8 @@
                          :to-event (gethash (to-event requirement) event-node-map)
                          :lower-bound lb
                          :upper-bound ub))))
+
+    ;; (tn:do-constraints (constraint new-stnu)
+    ;;   (format t "~A to ~A in [~A, ~A]~%" (tn:from-event constraint) (tn:to-event constraint) (tn:lower-bound constraint) (tn:upper-bound constraint)))
+
     new-stnu))

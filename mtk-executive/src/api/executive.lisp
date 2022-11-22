@@ -57,3 +57,7 @@ a :TYPE defined."
 (defgeneric executive-of (object)
   (:documentation
    "Returns the executive to which OBJECT is associated."))
+
+(defgeneric observe-event! (executive event-id)
+  (:documentation
+  "Record the observation of a contingent event"))
