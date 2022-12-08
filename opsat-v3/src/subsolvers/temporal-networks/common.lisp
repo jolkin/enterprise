@@ -121,7 +121,9 @@ temporal constraint. Return from-event, to-event, lower-bound, and upper-bound."
           (odo:argument-value expr 'from)
           (odo:argument-value expr 'to)
           (odo:argument-value expr 'lower-bound)
-          (odo:argument-value expr 'upper-bound)))
+          (odo:argument-value expr 'upper-bound)
+          (odo:argument-value expr 'min-observation-delay)
+          (odo:argument-value expr 'max-observation-delay)))
 
 (defmethod %process-expression ((type (eql 'odo:soft-simple-temporal)) expr)
   (let ((lb-slack (odo:argument-value expr 'lower-bound-slack))
