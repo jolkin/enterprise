@@ -1,8 +1,11 @@
 #+TITLE: Revert Repos
-#+author: cameronp@mit.edu
+#+author: Cameron Pittman
+#+email: cameronp@mit.edu
 
 This script will revert repos to their upstream counterparts. It assumes you are using ~git~ over
 SSH. The easiest way to run it is to ~C-c C-c~ on it.
+
+It might also be worth trying [[https://stackoverflow.com/a/3816292/11494693][this]].
 
 #+begin_src lisp :results replace
 (defun delete-clone-clean (repo-name url)
