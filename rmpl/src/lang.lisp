@@ -8,6 +8,7 @@
         #:rmpl/lang/events
         #:rmpl/lang/foreign-symbol-defs
         #:rmpl/lang/initial-state
+        #:rmpl/lang/model
         #:rmpl/lang/noop
         #:rmpl/lang/package
         #:rmpl/lang/primitives)

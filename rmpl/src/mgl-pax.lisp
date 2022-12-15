@@ -31,7 +31,7 @@
 
 ;; * RMPL Declarations
 
-(define-locative-type rmpl-declaration ()
+(40ants-doc/locatives/base::define-locative-type rmpl-declaration ()
   "Refers to a declaration.")
 
 (defmethod locate-object (symbol (locative-type (eql 'rmpl-declaration))

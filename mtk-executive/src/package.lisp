@@ -36,6 +36,8 @@
    #:exogenous-plan
    #:exogenous-plan-class-name-for-json-name
    #:exogenous-plan-of
+   #:file-model
+   #:file-of
    #:generate-http-metrics
    #:goal
    #:goal-class-name-for-json-name
@@ -74,6 +76,7 @@
    #:rmpl-control-program-goal
    #:rmpl-function-args
    #:rmpl-initial-state
+   #:rmpl-model
    #:scale-of
    #:scaled-clock
    #:scaled-wall-clock

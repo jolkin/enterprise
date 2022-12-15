@@ -39,7 +39,7 @@
 
 (defmacro define-exogenous-plan-class (name superclasses direct-slots &body options)
   `(progn
-     (defclass ,name ,(or superclasses (list 'plan))
+     (defclass ,name ,(or superclasses (list 'exogenous-plan))
        ,direct-slots
        ,@options)
      (register-exogenous-plan-class ',name)))

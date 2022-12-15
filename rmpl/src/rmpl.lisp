@@ -7,6 +7,7 @@
         #:rmpl/doc
         #:rmpl/environment
         #:rmpl/initial-states
+        #:rmpl/models
         #:rmpl/load
         #:rmpl/mop
         #:rmpl/namespaces
@@ -46,6 +47,7 @@ documentation is found in the ~@rmpl-dev~ section."
   (@rmpl/load section)
   (@rmpl/environment section)
   (@rmpl/initial-states section)
+  (@rmpl/models section)
   (@rmpl/reader section)
   (@rmpl/asdf section)
   (@rmpl/control-programs section)
@@ -58,6 +60,7 @@ documentation is found in the ~@rmpl-dev~ section."
   (@rmpl-dev/mop section)
   (@rmpl-dev/namespaces section)
   (@rmpl-dev/initial-states section)
+  (@rmpl-dev/models section)
   (@rmpl-dev/declarations section)
   (@rmpl-dev/version section)
   (@rmpl-dev/with-control-programs section))
