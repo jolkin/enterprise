@@ -9,6 +9,7 @@
           #:opsat-v3/propagation/props/reif/linear
           #:opsat-v3/propagation/props/reif/inequality
           #:opsat-v3/propagation/props/reif/simple-temporal
+          #:opsat-v3/propagation/props/reif/probabilistic-duration
           #:opsat-v3/propagation/props/reif/numeric-inequality
           #:opsat-v3/propagation/props/reif/normal-cdf-eq
           #:opsat-v3/propagation/props/reif/normal-cdf-neq
@@ -27,6 +28,7 @@
   (@opsat-v3-dev/propagation/props/reif/equality section)
   (@opsat-v3-dev/propagation/props/reif/inequality section)
   (@opsat-v3-dev/propagation/props/reif/simple-temporal section)
+  (@opsat-v3-dev/propagation/props/reif/probabilistic-duration section)
   (@opsat-v3-dev/propagation/props/reif/numeric-inequality section)
   (@opsat-v3-dev/propagation/props/reif/boolean section)
   (@opsat-v3-dev/propagation/props/reif/circuit section)

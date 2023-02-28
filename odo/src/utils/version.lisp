@@ -2,7 +2,7 @@
 
 ;; NOTE: If this form changes position in this file you *must* update odo.asd as
 ;; well.
-(defparameter *version* "0.5.1")
+(defparameter *version* "0.5.6")
 
 (defun odo-version ()
   *version*)

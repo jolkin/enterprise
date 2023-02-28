@@ -74,10 +74,11 @@ automata, and optimization problems."
      (:file "automata" :depends-on ("types"))
      (:file "bdd" :depends-on ("types"))
      (:file "chance-constraint" :depends-on ("types"))
+     (:file "chance-constraint-generics")
      (:file "conditional-variable" :depends-on ("doms" "infinity" "types" "variable"))
      (:file "conditional")
      (:file "constraint" :depends-on ("types"))
-     (:file "csp" :depends-on ("objectives" "types"))
+     (:file "csp" :depends-on ("objectives" "types" "chance-constraint-generics"))
      (:module "doms"
       :depends-on ("types" "infinity")
       :components
@@ -137,7 +138,7 @@ automata, and optimization problems."
        (:file "defs")))
      (:file "relaxation")
      (:file "state-constraint" :depends-on ("types"))
-     (:file "state-plan" :depends-on ("types"))
+     (:file "state-plan" :depends-on ("types" "chance-constraint-generics"))
      (:file "state-space" :depends-on ("types"))
      (:file "state-variable" :depends-on ("doms" "types"))
      (:module "transforms"
@@ -325,14 +326,19 @@ automata, and optimization problems."
   :description "MERS specific Minizinc predicates, with decomposition to flatzinc"
   :pathname "mznlib/mers/"
   :components
-  ((:static-file "choice_var.mzn")
+  ((:static-file "chance_constraint.mzn")
+   (:static-file "choice_var.mzn")
    (:static-file "contingent.mzn")
    (:static-file "controllability.mzn")
    (:static-file "episode.mzn")
    (:static-file "fzn_all_different_int.mzn")
+   (:static-file "fzn_chance_constraint.mzn")
    (:static-file "fzn_episode.mzn")
+   (:static-file "fzn_ptc.mzn")
    (:static-file "fzn_stc.mzn")
-   (:static-file "relaxable_w_linear_cost.mzn")
+   (:static-file "normal_dist.mzn")
+   (:static-file "ptc.mzn")
+   (:static-file "relaxation.mzn")
    (:static-file "risk_bound.mzn")
    (:static-file "stc.mzn")
    (:static-file "uncontrollable_var.mzn")))
@@ -342,9 +348,13 @@ automata, and optimization problems."
   :description "Decomposition of Minizinc predicates to Odo primitives"
   :pathname "mznlib/odo/"
   :components
-  ((:static-file "fzn_episode.mzn")
+  ((:static-file "fzn_chance_constraint.mzn")
+   (:static-file "fzn_episode.mzn")
    (:static-file "fzn_episode_imp.mzn")
    (:static-file "fzn_episode_reif.mzn")
+   (:static-file "fzn_ptc.mzn")
+   (:static-file "fzn_ptc_imp.mzn")
+   (:static-file "fzn_ptc_reif.mzn")
    (:static-file "fzn_stc.mzn")
    (:static-file "fzn_stc_imp.mzn")
    (:static-file "fzn_stc_reif.mzn")))

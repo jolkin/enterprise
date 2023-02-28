@@ -171,6 +171,7 @@ setup the fasl cache to use the build/ folder for opsat files."
 #+sbcl
 (setup-test-coverage!)
 (pushnew :lpsolve *features*)
+(pushnew :ipopt *features*)
 
 ;; Run the test suite
 (run-test-suite)

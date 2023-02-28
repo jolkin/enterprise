@@ -14,6 +14,13 @@
 (:system "xpath")
 (:system "cxml-stp")
 
+;; Used for writing a minizinc config file
+(:system "shasht")
+
+(:gitlab "asdf-release-ops"
+ :path "daewok/asdf-release-ops"
+ :branch "main")
+
 ;; Documentation
 (:system "mgl-pax/full")
 
@@ -25,4 +32,6 @@
 
 (:asd "opsat-v3+ipopt.asd")
 
-;;(:asd "opsat-v3-bins.asd")
+(:asd "opsat-v3-bins.asd")
+
+(:asd "opsat-v3-asdf.asd")

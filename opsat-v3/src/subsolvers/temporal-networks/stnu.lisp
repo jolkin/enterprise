@@ -11,7 +11,8 @@
                 #:temporal-conflict-cycles
                 #:negative-cycle-constraints)
   (:import-from #:odo)
-  (:export #:strong-controllability-checker))
+  (:export #:strong-controllability-checker
+           #:dynamic-controllability-checker))
 
 (in-package #:opsat-v3/subsolvers/temporal-networks/stnu)
 

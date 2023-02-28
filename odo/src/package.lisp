@@ -72,6 +72,8 @@
    #:chance-constraint-iterator
    #:chance-constraint-list
    #:chance-constraint-p
+   #:chance-constraint-relaxation
+   #:chance-constraint-relaxation-p
    #:child-high
    #:child-low
    #:circuit
@@ -101,7 +103,6 @@
    #:constraint-suspension
    #:constraint-suspension-p
    #:contingent-constraint
-   #:contingent-p
    #:continuous-temporal-relaxation
    #:continuous-temporal-relaxation-p
    #:controllable-conditional-event
@@ -181,6 +182,7 @@
    #:ge
    #:geom
    #:geom-within
+   #:get-chance-constraint
    #:get-constraint
    #:get-interface-variable
    #:get-location
@@ -264,6 +266,7 @@
    #:make-state-plan
    #:make-state-space
    #:make-state-variable
+   #:make-temporal-chance-constraint
    #:make-transition-constraint
    #:make-variable
    #:make-variable-vector
@@ -363,6 +366,7 @@
    #:relaxation-p
    #:relaxation-cost
    #:relaxation-list
+   #:remove-chance-constraint!
    #:remove-constraint!
    #:remove-interface-variable!
    #:remove-state-constraint!
@@ -414,6 +418,8 @@
    #:supertype
    #:symbolic-infinity-p
    #:target
+   #:temporal-chance-constraint
+   #:temporal-chance-constraint-p
    #:temporal-constraint
    #:temporal-to-linear
    #:terminal-p

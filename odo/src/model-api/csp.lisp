@@ -132,6 +132,7 @@ will not be removed from the `CSP`."))
 (defun odo:make-csp (&key
                        (state-space (odo:make-state-space))
                        constraints
+                       chance-constraints
                        (objective-goal :satisfy)
                        objective-function
                        annotations)
@@ -142,6 +143,9 @@ this problem.
 
 + If `CONSTRAINTS` is provided, the constraints are added to the CSP
 by `ADD-CONSTRAINT!`
+
++ If `CHANCE-CONSTRAINTS` is provided, the chance constraints are added
+to the CSP by `ADD-CHANCE-CONSTRAINT!`
 
 + `OBJECTIVE-GOAL` is a keyword as described by `OBJECTIVE-GOAL`
 
@@ -155,7 +159,10 @@ by `ADD-CONSTRAINT!`
                          :objective-goal objective-goal
                          :objective-function objective-function)
     (when constraints
-      (odo:add-constraint! it constraints))))
+      (odo:add-constraint! it constraints))
+    (when chance-constraints
+      (dolist (cc chance-constraints)
+        (odo:add-chance-constraint! it cc)))))
 
 (defun odo:csp-equal (csp-1 csp-2)
   "Returns T iff `CSP-1` and `CSP-2` are equal.
@@ -172,6 +179,9 @@ by `ADD-CONSTRAINT!`
                   (odo:state-space csp-2))
      (alex:set-equal (odo:constraint-list csp-1)
                      (odo:constraint-list csp-2)
+                     :test #'odo:equal-p)
+     (alex:set-equal (odo:chance-constraint-list csp-1)
+                     (odo:chance-constraint-list csp-2)
                      :test #'odo:equal-p)
      (utils:plist-equal (odo:annotation-plist csp-1)
                         (odo:annotation-plist csp-2))
@@ -206,7 +216,13 @@ by `ADD-CONSTRAINT!`
         :until (odo:it-done c-it)
         :for c := (odo:it-next c-it)
         :do
-           (odo:add-constraint! it (odo:copy c :context context))))))
+           (odo:add-constraint! it (odo:copy c :context context)))
+      (loop
+        :with cc-it := (odo:chance-constraint-iterator self)
+        :until (odo:it-done cc-it)
+        :for cc := (odo:it-next cc-it)
+        :do
+           (odo:add-chance-constraint! it (odo:copy cc :context context))))))
 
 
 
@@ -219,7 +235,17 @@ by `ADD-CONSTRAINT!`
          (non-string-constraints (remove-if #'utils:string-sortable-p raw-constraints
                                             :key #'odo:name))
          (constraints (append (utils:string-sort string-constraints :key #'odo:name)
-                              non-string-constraints)))
+                              non-string-constraints))
+         (raw-chance-constraints (copy-list (odo:chance-constraint-list prob)))
+         (string-chance-constraints (remove-if-not #'utils:string-sortable-p
+                                                   raw-chance-constraints
+                                                   :key #'odo:name))
+         (non-string-chance-constraints (remove-if #'utils:string-sortable-p
+                                                   raw-chance-constraints
+                                                   :key #'odo:name))
+         (chance-constraints (append (utils:string-sort string-chance-constraints
+                                                  :key #'odo:name)
+                                     non-string-chance-constraints)))
     (prin1 :state-space stream)
     (write-char #\space stream)
     (pprint-newline :fill stream)
@@ -236,6 +262,19 @@ by `ADD-CONSTRAINT!`
          (write-char #\space stream)
          (pprint-newline :mandatory stream)))
     (pprint-newline :mandatory stream)
+
+    (prin1 :chance-constraints stream)
+    (write-char #\space stream)
+    (pprint-newline :fill stream)
+    (pprint-logical-block (stream chance-constraints :prefix "(" :suffix ")")
+      (pprint-exit-if-list-exhausted)
+      (loop
+         (write (pprint-pop) :stream stream)
+         (pprint-exit-if-list-exhausted)
+         (write-char #\space stream)
+         (pprint-newline :mandatory stream)))
+    (pprint-newline :mandatory stream)
+
     (prin1 :objective-goal stream)
     (write-char #\Space stream)
     (pprint-newline :fill stream)

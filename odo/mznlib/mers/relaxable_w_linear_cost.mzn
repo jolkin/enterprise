@@ -1,1 +1,0 @@
-annotation relaxable_w_linear_cost(bool: lb_relaxable, float: lb_cost_ratio, bool: ub_relaxable, float: ub_cost_ratio);

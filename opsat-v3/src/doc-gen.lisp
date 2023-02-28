@@ -30,7 +30,7 @@
   nil)
 
 (defun update-html (&optional (directory (asdf:system-relative-pathname
-                                          :opsat-v3 "opsat-v3/build/doc/")))
+                                          :opsat-v3 "build/doc/")))
   (declare (special @opsat-v3 @opsat-v3-dev @opsat-v3-manual))
   (dolist (section *sections*)
     (eval-defsection section))
@@ -39,7 +39,7 @@
     (ensure-directories-exist directory)
     (dolist (f *opsat-v3-doc-resources*)
       (uiop:copy-file (asdf:system-relative-pathname
-                       :opsat-v3 (concatenate 'string "opsat-v3/src/doc/" f))
+                       :opsat-v3 (concatenate 'string "src/doc/" f))
                       (merge-pathnames f directory)))
     (let ((*document-uppercase-is-code* nil)
           (*document-max-table-of-contents-level* 4)

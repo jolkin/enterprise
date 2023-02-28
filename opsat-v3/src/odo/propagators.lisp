@@ -494,6 +494,14 @@
         (error "Cannot negate a simple-temporal in a reif yet")
         (make-predicate/simple-temporal from-event to-event lower-bound upper-bound))))
 
+(defmethod %make-reif-helper ((type (eql 'odo:probabilistic-duration)) pred &optional negated-p)
+  (let ((from-event (odo:argument-value pred 'odo:from))
+        (to-event (odo:argument-value pred 'odo:to))
+        (distribution (odo:argument-value pred 'odo:distribution)))
+    (if negated-p
+        (error "Cannot negate a probabilistic-duration in a reif yet")
+        (make-predicate/probabilistic-duration from-event to-event distribution))))
+
 (defmethod %make-reif-helper ((type (eql 'odo:activep)) pred &optional negated-p)
   (let ((variable (odo:argument-value pred 'odo:x)))
     (if negated-p

@@ -1,7 +1,7 @@
 (in-package #:odo/model-api)
 
-;; (40ants-doc/locatives/base:define-locative-type odo-function ()
-;;   "Refers to an Odo function.")
+(40ants-doc/locatives/base:define-locative-type odo-function ()
+  "Refers to an Odo function.")
 
 (defclass odo-function ()
   ((name

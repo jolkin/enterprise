@@ -2,7 +2,10 @@
                      (:use #:cl
                            #:fiveam
                            #:temporal-networks
-                           #:temporal-controllability))
+                           #:temporal-controllability)
+                     (:import-from #:temporal-controllability
+                                   #:d-edge-from-node
+                                   #:d-edge-to-node))
 
 (in-package #:temporal-controllability/test)
 

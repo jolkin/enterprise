@@ -7,7 +7,7 @@
 % Overall deadline and some contingent constraints are relaxable.
 
 include "stc.mzn";
-include "relaxable_w_linear_cost.mzn";
+include "relaxation.mzn";
 include "uncontrollable_var.mzn";
 include "contingent.mzn";
 include "controllability.mzn";
@@ -40,9 +40,9 @@ constraint (lunch = 0) -> stc(X_S, X_E, 60.0, MAX_TIME);
 % C4
 constraint (lunch = 1) -> stc(Y_S, Y_E, 65.0, MAX_TIME);
 % C5
-constraint (store = 0) -> stc(start, A_S, 45.0, 65.0) :: contingent :: relaxable_w_linear_cost(true, 1.0, true, 1.0) :: "C5";
+constraint (store = 0) -> stc(start, A_S, 45.0, 65.0) :: contingent :: lb_relaxable(true) :: lb_linear_cost(1.0) :: ub_relaxable(true) :: ub_linear_cost(1.0) :: "C5";
 % C6
-constraint (store = 1) -> stc(start, B_S, 30.0, 50.0) :: contingent :: relaxable_w_linear_cost(true, 1.0, true, 1.0) :: "C6";
+constraint (store = 1) -> stc(start, B_S, 30.0, 50.0) :: contingent :: lb_relaxable(true) :: lb_linear_cost(1.0) :: ub_relaxable(true) :: ub_linear_cost(1.0) :: "C6";
 % C7
 constraint (lunch = 0) -> stc(X_E, end, 28.0, 35.0) :: contingent;
 % C8
@@ -60,7 +60,7 @@ constraint (store = 1 /\ lunch = 1) -> stc(B_E, Y_S, 21.0, 25.0) :: contingent;
 % C14
 % constraint (lunch = 1) -> stc(start, Y_S, 90.0, 105.0);
 % C15
-constraint stc(start, end, 0.0, 180.0) :: relaxable_w_linear_cost(false, 0.0, true, 2.0) :: "C15";
+constraint stc(start, end, 0.0, 180.0) :: ub_relaxable(true) :: ub_linear_cost(2.0) :: "C15";
 
 % store_A(100), store_B(200), lunch_X(200), lunch_Y(100)
 

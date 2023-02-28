@@ -34,7 +34,7 @@
    Input: An STNU.
 
    Output: a boolean 'controllable', and a conflict of a disjunctive set of negative cycles,
-   nil if the network is dynamically controllable"
+   nil if the network is dynamically controllable, allmax cdg edges"
 
   ;; First, we generate a normalized distance graph of the STNU;
   ;; See (Morris 2006)
@@ -60,7 +60,12 @@
 (defun fastDC (cdg lower-edges positive-map stn)
 
   "This function implements the fastDC algorithm introduced in
-   (Morris 2006), with modifications for conflict extraction"
+   (Morris 2006), with modifications for conflict extraction
+
+   Input: all cdg edges, lower-case edges after normalization, positive edge map after
+   normalization, the STN representation
+
+   Output: controllablep boolean, extracted conflict, allmax cdg edges"
 
   ;; Assemble an initial STN for ITC, based on the
   ;; edges in cdg (lower case edges are ignored in allMax checking)
@@ -140,8 +145,8 @@
       (multiple-value-bind (consistent neg-cycle)
           (temporal-network-consistent? itc)
         (if consistent
-            (values t nil)
-            (values nil (extract-conflict neg-cycle reduced-edges stn-cdg-map positive-map)))))))
+            (values t nil cdg)
+            (values nil (extract-conflict neg-cycle reduced-edges stn-cdg-map positive-map) cdg))))))
 
 (defun reduce-path (lower-edge moat-path)
 
@@ -465,7 +470,7 @@
                              :from-event start :to-event end
                              :lower-bound +-inf+ :upper-bound (d-edge-weight new-edge))))
 
-        (push new-edge cdg)
+        (nconc cdg (list new-edge))
         (setf (gethash new-constraint stn-cdg-map) new-edge)
         (setf (gethash new-edge cdg-stn-map) new-constraint)
         (return-from add-reduced-edge t))))

@@ -82,6 +82,28 @@
 
     (is (= 13 (odo:evaluate-objective (odo:objective-function csp) csp)))))
 
+(defun test-chance-constraint (csp)
+  (let* ((x (odo:make-variable 'integer :min -3 :max 3 :name 'x))
+         (c (odo:make-constraint (odo:ge x 0) :name 'c))
+         (cc (odo:make-chance-constraint :name 'cc
+                                         :constraints (list c)
+                                         :failure-probability 0.01)))
+    (odo:add-constraint! csp c)
+
+    (signals error (odo:get-chance-constraint csp 'cc))
+    (is (eql 'unknown (odo:get-chance-constraint csp 'cc nil 'unknown)))
+    (odo:add-chance-constraint! csp cc)
+    (is (eql cc (odo:get-chance-constraint csp 'cc)))
+
+    (odo:remove-chance-constraint! csp cc)
+    (signals error (odo:get-chance-constraint csp 'cc))
+    (is (eql 'unknown (odo:get-chance-constraint csp 'cc nil 'unknown)))
+    (odo:add-chance-constraint! csp cc)
+    (finishes (odo:get-chance-constraint csp 'cc))
+
+    (let ((copied-csp (odo:copy csp)))
+      (is (odo:csp-equal copied-csp csp)))))
+
 (defun test-csp-implementation (fun)
   (let ((csp (funcall fun)))
     (test-state-space csp)
@@ -89,6 +111,8 @@
     (test-csp csp))
   (let ((csp (funcall fun)))
     (test-attribute-objective csp))
+  (let ((csp (funcall fun)))
+    (test-chance-constraint csp))
   (let ((csp (funcall fun))
         (x (odo:make-variable 'member :members '("aba" "ccc")
                                       :name :x)))

@@ -379,3 +379,36 @@
               (dynamically-controllable? stnu :algorithm algorithm)
             (is-true controllablep)
             (is (null conflict))))))
+
+(test dc-test-n4-allmax ()
+
+  ;;  e1 --- e2 --- e3
+  ;;  \\============//
+
+  ;; in allmax, we should see the ctg edge get normalized and the lower case edge get removed
+
+  (let ((stnu (tn:make-simple-temporal-network-with-uncertainty :test1-stn)))
+    (make-instance 'tn:simple-temporal-constraint
+                   :network stnu
+                   :from-event :e1 :to-event :e2
+                   :lower-bound 0 :upper-bound 2)
+    (make-instance 'tn:simple-temporal-constraint
+                   :network stnu
+                   :from-event :e2 :to-event :e3
+                   :lower-bound 0 :upper-bound 2)
+    (make-instance 'tn:simple-contingent-temporal-constraint
+                   :network stnu
+                   :from-event :e1 :to-event :e3
+                   :lower-bound 0 :upper-bound 4)
+    (multiple-value-bind (controllablep conflict allmax)
+        (dynamically-controllable? stnu :algorithm :n4)
+      (is-true controllablep)
+      (is-true allmax "AllMax distance graph is returned")
+      (let ((events (make-hash-table :test #'equal)))
+        (loop :for edge :in allmax
+              :do (setf (gethash (d-edge-from-node edge) events) t)
+                  (setf (gethash (d-edge-to-node edge) events) t))
+        (is (eq (length allmax) 9)
+            "AllMax should have a total of 9 edges.")
+        (is (eq (hash-table-count events) 4)
+            "AllMax should consist of 4 events. The 4th is from normalizing e1=>e3.")))))

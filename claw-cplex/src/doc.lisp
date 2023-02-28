@@ -87,12 +87,12 @@ foreign definitions by CLAW-CPLEX:ENSURE-CPLEX-LOADED."
     (link restart)
     (link function)))
 
-(40ants-doc/restart::define-restart use-version (new-version)
+(40ants-doc/restart:define-restart use-version (new-version)
   "Available when UNKNOWN-CPLEX-VERSION error is signalled. Use this restart to
 pretend the loaded CPLEX version is NEW-VERSION, and use the bindings generated
 for NEW-VERSION.")
 
-(40ants-doc/restart::define-restart link (&key library-path &allow-other-keys)
+(40ants-doc/restart:define-restart link (&key library-path &allow-other-keys)
   "May be available when SYMBOL-NOT-LINKED error is signalled. Attempt to link
 CPLEX and re-call the function.
 

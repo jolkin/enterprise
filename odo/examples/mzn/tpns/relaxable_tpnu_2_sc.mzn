@@ -7,7 +7,7 @@
 % Overall deadline and some requirement constraints are relaxable.
 
 include "stc.mzn";
-include "relaxable_w_linear_cost.mzn";
+include "relaxation.mzn";
 include "uncontrollable_var.mzn";
 include "contingent.mzn";
 include "controllability.mzn";
@@ -32,13 +32,13 @@ var 0.0..100000.0: Y_E;
 var 0..100000: objective;
 
 % C1
-constraint (store = 0) -> stc(A_S, A_E, 50.0, 60.0) :: relaxable_w_linear_cost(true, 3.0, true, 3.0) :: "C1";
+constraint (store = 0) -> stc(A_S, A_E, 50.0, 60.0) :: lb_relaxable(true) :: lb_linear_cost(3.0) :: ub_relaxable(true) :: ub_linear_cost(3.0) :: "C1";
 % C2
-constraint (store = 1) -> stc(B_S, B_E, 45.0, 60.0) :: relaxable_w_linear_cost(true, 3.0, true, 3.0) :: "C2";
+constraint (store = 1) -> stc(B_S, B_E, 45.0, 60.0) :: lb_relaxable(true) :: lb_linear_cost(3.0) :: ub_relaxable(true) :: ub_linear_cost(3.0) :: "C2";
 % C3
-constraint (lunch = 0) -> stc(X_S, X_E, 60.0, MAX_TIME) :: relaxable_w_linear_cost(true, 2.0, true, 2.0) :: "C3";
+constraint (lunch = 0) -> stc(X_S, X_E, 60.0, MAX_TIME) :: lb_relaxable(true) :: lb_linear_cost(2.0) :: ub_relaxable(true) :: ub_linear_cost(2.0) :: "C3";
 % C4
-constraint (lunch = 1) -> stc(Y_S, Y_E, 65.0, MAX_TIME) :: relaxable_w_linear_cost(true, 2.0, true, 2.0) :: "C4";
+constraint (lunch = 1) -> stc(Y_S, Y_E, 65.0, MAX_TIME) :: lb_relaxable(true) :: lb_linear_cost(2.0) :: ub_relaxable(true) :: ub_linear_cost(2.0) :: "C4";
 % C5
 constraint (store = 0) -> stc(start, A_S, 45.0, 65.0) :: contingent;
 % C6
@@ -60,7 +60,7 @@ constraint (lunch = 0) -> stc(start, X_S, 105.0, 120.0);
 % C14
 constraint (lunch = 1) -> stc(start, Y_S, 90.0, 105.0);
 % C15
-constraint stc(start, end, 0.0, 180.0) :: relaxable_w_linear_cost(false, 0.0, true, 1.0) :: "C15";
+constraint stc(start, end, 0.0, 180.0) :: ub_relaxable(true) :: ub_linear_cost(1.0) :: "C15";
 
 % store_A(100), store_B(200), lunch_X(200), lunch_Y(100)
 

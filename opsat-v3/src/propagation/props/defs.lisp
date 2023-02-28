@@ -96,7 +96,9 @@ propagator.
                       (:int
                        'integer)
                       (:function
-                       'function)))))
+                       'function)
+                      (:list
+                       'list)))))
 
 (defun make-constructor (struct-name slot-defs real-constructor-name)
   (let* ((c-name (intern (concatenate 'string (string 'make-) (string struct-name))))
@@ -125,7 +127,7 @@ propagator.
                                            (make-prop-var-ref :index (var-base/index x))
                                            x))
                                      ,name))
-                         ((:boolean :real :int :constant-vector :predicate :function)
+                         ((:boolean :real :int :constant-vector :predicate :function :list)
                           name))))
                   slot-keys slot-names)))))
 
