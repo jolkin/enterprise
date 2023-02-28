@@ -73,6 +73,7 @@
                "mtk-executive+drakma" "mtk-executive+hunchentoot"
                "mockingbird" "parachute")
   :components ((:file "package")
+               (:file "clock")
                (:file "hunchentoot-server" :depends-on ("package"))
                (:file "echo-http" :depends-on ("hunchentoot-server"))
                (:file "prometheus" :depends-on ("hunchentoot-server"))))

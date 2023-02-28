@@ -36,7 +36,11 @@ you and many of the annoying things to implement (like pausing planning)."
     :reader executive-name)
    (clock
     :initform (make-clock :wall-clock)
-    :reader clock-of))
+    :reader clock-of)
+   (verbose
+    :initarg :verbose
+    :initform nil
+    :documentation "Log extra debug information"))
   (:documentation
    "A \"simple\" executive consisting of a planner and a dispatcher. When
 instantiated, a clock and a dispatch driver must be provided."))
@@ -291,9 +295,9 @@ sure to set the context slot if you want Prometheus metrics."))
 implementation of EXECUTE-PLAN!"))
 
 (defmethod execute-plan! ((context simple-execution-context) plan &rest args &key)
-  (print "pre-slots on execute")
+  ;; (print "pre-slots on execute")
   (with-slots (dispatcher dispatcher-thread) context
-    (print "executing plan")
+    ;; (print "executing plan")
     (setf dispatcher-thread
           (bt:make-thread (lambda ()
                             (let* ((exec (executive-of context))
@@ -301,7 +305,7 @@ implementation of EXECUTE-PLAN!"))
                               (send-message context (make-instance 'execution-started-message
                                                                    :plan plan
                                                                    :time (clock-timestamp clock)))
-                              (print "applying execution")
+                              ;; (print "applying execution")
                               (apply #'execute-plan! dispatcher plan args)
                               (send-message context (make-instance 'execution-finished-message
                                                                    :plan plan

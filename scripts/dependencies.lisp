@@ -1,5 +1,5 @@
 (map nil #'ql:quickload '(:40ants-doc
-                          :40ants-doc-full
+                          ;; :40ants-doc-full
                           :alexandria
                           :anaphora
                           :atomics

@@ -148,7 +148,7 @@
           (temporal-network-consistent? itc)
         (if consistent
             (values t nil cdg stn)
-            (values nil (extract-conflict neg-cycle reduced-edges stn-cdg-map positive-map) nil nil))))))
+            (values nil (extract-conflict neg-cycle reduced-edges stn-cdg-map positive-map) cdg nil))))))
 
 (defun reduce-path (lower-edge moat-path)
 
@@ -472,7 +472,7 @@
                              :from-event start :to-event end
                              :lower-bound +-inf+ :upper-bound (d-edge-weight new-edge))))
 
-        (push new-edge (cdr (last cdg)))
+        (nconc cdg (list new-edge))
         (setf (gethash new-constraint stn-cdg-map) new-edge)
         (setf (gethash new-edge cdg-stn-map) new-constraint)
         (return-from add-reduced-edge t))))

@@ -87,7 +87,7 @@ may return different results. For instance, if `APPLICATION-OPERATOR` returns
     (declare (notinline odo:application-operator))
     (when *circle-detect-operator* (error "OPERATOR not implemented"))
     (let ((*circle-detect-operator* t))
-      (odo:application-operator application-expression)))))
+      (odo:operator application-expression)))))
 
 (defgeneric odo:arguments (application-expression)
   (:documentation

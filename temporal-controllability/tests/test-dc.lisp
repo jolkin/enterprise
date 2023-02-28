@@ -389,7 +389,7 @@
   ;;  e1 --- e2 --- e3
   ;;  \\============//
 
-  ;; in allmax, we should see the ctg edge get normalized and the lower case edge gets removed
+  ;; in allmax, we should see the ctg edge get normalized and the lower case edge get removed
 
   (let ((stnu (tn:make-simple-temporal-network-with-uncertainty :test1-stn)))
     (make-instance 'tn:simple-temporal-constraint
@@ -409,10 +409,10 @@
       (is-true allmax "AllMax distance graph is returned")
       (let* ((events (make-hash-table :test #'equal)))
         (loop :for edge :in allmax
-              :do (progn
-                    (setf (gethash (d-edge-from-node edge) events) t)
-                    (setf (gethash (d-edge-to-node edge) events) t)))
-        (is-true (eq (length allmax) 9)
-                 "AllMax should have a total of 9 edges")
-        (is-true (eq (hash-table-count events) 4)
-                 "AllMax should consist of 4 events. The 4th is from normalizing e1=>e3")))))
+              :do (setf (gethash (d-edge-from-node edge) events) t)
+              :do (setf (gethash (d-edge-to-node edge) events) t))
+        (is-true controllablep)
+        (is (eq (length allmax) 9)
+            "AllMax should have a total of 9 edges")
+        (is (eq (hash-table-count events) 4)
+            "AllMax should consist of 4 events. The 4th is from normalizing e1=>e3")))))
