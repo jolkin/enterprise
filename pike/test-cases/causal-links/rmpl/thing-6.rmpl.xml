@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<RMPL file="thing-6.rmpl">
+  <Class name="Thing">
+    <Mode name="not_predicate">
+      <Modifiers>
+        <Initial/>
+      </Modifiers>
+    </Mode>
+    <Mode name="predicate"/>
+    <Method name="make_p">
+      <ParameterList/>
+      <Primitive/>
+      <Duration>
+        <Controllable lbound="1" ubound="2"/>
+      </Duration>
+      <Behavior>
+        <PreCondition>
+          <True/>
+        </PreCondition>
+        <PostCondition>
+          <ThisEquals>
+            <Identifier name="predicate"/>
+          </ThisEquals>
+        </PostCondition>
+      </Behavior>
+    </Method>
+    <Method name="negate_p">
+      <ParameterList/>
+      <Primitive/>
+      <Duration>
+        <Controllable lbound="1" ubound="2"/>
+      </Duration>
+      <Behavior>
+        <PreCondition>
+          <True/>
+        </PreCondition>
+        <PostCondition>
+          <ThisEquals>
+            <Identifier name="not_predicate"/>
+          </ThisEquals>
+        </PostCondition>
+      </Behavior>
+    </Method>
+    <Method name="require_p">
+      <ParameterList/>
+      <Primitive/>
+      <Duration>
+        <Controllable lbound="1" ubound="2"/>
+      </Duration>
+      <Behavior>
+        <PreCondition>
+          <ThisEquals>
+            <Identifier name="predicate"/>
+          </ThisEquals>
+        </PreCondition>
+        <PostCondition>
+          <True/>
+        </PostCondition>
+      </Behavior>
+    </Method>
+    <Method name="noop">
+      <ParameterList/>
+      <Primitive/>
+      <Duration>
+        <Controllable lbound="1" ubound="2"/>
+      </Duration>
+    </Method>
+    <Method name="wait">
+      <ParameterList/>
+      <Primitive/>
+      <Duration>
+        <Controllable lbound="0" ubound="inf"/>
+      </Duration>
+    </Method>
+  </Class>
+  <Class name="Main">
+    <Field>
+      <VarSpec type="Thing" name="thing"/>
+    </Field>
+    <Constructor name="Main">
+      <ParameterList/>
+      <Assignment lhs="thing">
+        <Identifier name="not_predicate"/>
+      </Assignment>
+    </Constructor>
+    <Method name="run">
+      <ParameterList/>
+      <Body>
+        <Parallel>
+          <Body>
+            <Sequence>
+              <Body>
+                <Call>
+                  <Identifier name="thing.wait"/>
+                </Call>
+              </Body>
+              <Body>
+                <Call>
+                  <Identifier name="thing.make_p"/>
+                </Call>
+              </Body>
+              <Body>
+                <Call>
+                  <Identifier name="thing.wait"/>
+                </Call>
+              </Body>
+            </Sequence>
+          </Body>
+          <Body>
+            <Sequence>
+              <Body>
+                <Call>
+                  <Identifier name="thing.wait"/>
+                </Call>
+              </Body>
+              <Body>
+                <Call>
+                  <Identifier name="thing.require_p"/>
+                </Call>
+              </Body>
+              <Body>
+                <Call>
+                  <Identifier name="thing.wait"/>
+                </Call>
+              </Body>
+            </Sequence>
+          </Body>
+          <Body>
+            <Sequence>
+              <Body>
+                <Call>
+                  <Identifier name="thing.wait"/>
+                </Call>
+              </Body>
+              <Body>
+                <Call>
+                  <Identifier name="thing.negate_p"/>
+                </Call>
+              </Body>
+              <Body>
+                <Call>
+                  <Identifier name="thing.wait"/>
+                </Call>
+              </Body>
+            </Sequence>
+          </Body>
+        </Parallel>
+      </Body>
+    </Method>
+  </Class>
+</RMPL>

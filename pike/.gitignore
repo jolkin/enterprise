@@ -1,0 +1,10 @@
+.git_credentials
+*.dot
+*.pdf
+*.fasl
+*.DS_Store
+\#*\#
+*~
+.\#*
+.git_credentials
+.clpm/

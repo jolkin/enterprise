@@ -1,0 +1,46 @@
+class Block {
+  
+}
+
+class Cart {
+  
+}
+
+class Agent {
+  primitive method pick-up-block-from-ground(Block t) [2, 5];
+  primitive method pick-up-block(Block t, Block b) [2, 5];
+  primitive method pick-up-block-from-cart(Block t, Cart cart) [2, 5];
+
+  primitive method put-block-on-ground(Block t) [2, 5];
+  primitive method stack-block(Block t, Block b) [2, 5];
+  primitive method put-block-on-cart(Block t, Cart cart) [2, 5];
+}
+
+class Main {
+  Agent wam;
+  Agent human;
+  
+  Block redblock;
+  Block pinkblock;
+  Block blueblock;
+  Block limeblock;
+  
+  Cart cart;
+  
+  method run() {
+    sequence {
+      wam.pick-up-block(redblock, limeblock);
+      wam.put-block-on-cart(redblock, cart);
+      choose {
+        with choice: sequence {
+          wam.pick-up-block(pinkblock, blueblock);
+          wam.stack-block(pinkblock, redblock);
+        }
+        with choice: sequence {
+          human.pick-up-block(pinkblock, blueblock);
+          human.stack-block(pinkblock, redblock);
+        }
+      }
+      }
+  }
+}

@@ -1,0 +1,48 @@
+class Human {
+  primitive method make_choice_1();
+  primitive method make_choice_2();
+}
+
+class Robot {
+  primitive method make_choice_1();
+  primitive method make_choice_2();
+}
+
+class Main {
+	Human h;
+    Robot r;
+  
+  method run() {
+    sequence {
+      parallel {
+         choose {
+           with choice: h.make_choice_1();
+           with choice: h.make_choice_2();
+          }
+          choose {
+           with choice: r.make_choice_1();
+           with choice: r.make_choice_2();
+          }
+    	}
+      choose {
+        with choice: h.make_choice_1();
+        with choice: sequence {h.make_choice_2(); h.make_choice_2();}
+      }
+      parallel {
+         choose {
+           with choice: h.make_choice_1();
+           with choice: h.make_choice_2();
+          }
+          choose {
+           with choice: r.make_choice_1();
+           with choice: r.make_choice_2();
+          }
+    	}
+      choose {
+        with choice: h.make_choice_1();
+        with choice: sequence {h.make_choice_2(); h.make_choice_2();}
+      }
+      
+    }
+  }
+} 

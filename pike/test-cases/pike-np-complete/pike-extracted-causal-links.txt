@@ -1,0 +1,14 @@
+Pike found these causal links:
+
+  Causal link for precondition (clause-holds c3) of event Event_0x7fe2aed39150:
+    Producers: Event_0x7fe2aed16f90, Event_0x7fe2aef93ed0
+    Threats  : 
+
+  Causal link for precondition (clause-holds c2) of event Event_0x7fe2aed29e50:
+    Producers: Event_0x7fe2aed16750, Event_0x7fe2aed16190, Event_0x7fe2aed16f90
+    Threats  : 
+
+  Causal link for precondition (clause-holds c1) of event Event_0x7fe2aed29b90:
+    Producers: Event_0x7fe2aed169d0, Event_0x7fe2aef93ed0
+    Threats  : 
+

@@ -1,0 +1,164 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ProbModelXML formatVersion="0.2.0">
+  <ProbNet type="InfluenceDiagram">
+    <Comment showWhenOpeningNetwork="false"><![CDATA[<<Double click to add/modify comment>>]]></Comment>
+    <DecisionCriteria>
+      <Criterion name="---" unit="---" />
+    </DecisionCriteria>
+    <AdditionalProperties />
+    <Variables>
+      <Variable name="weather" type="finiteStates" role="chance">
+        <Coordinates x="501" y="119" />
+        <States>
+          <State name="rainy" />
+          <State name="sunny" />
+        </States>
+      </Variable>
+      <Variable name="x_weather_1" type="finiteStates" role="chance">
+        <Coordinates x="366" y="207" />
+        <States>
+          <State name="unobserved" />
+          <State name="rainy" />
+          <State name="sunny" />
+        </States>
+      </Variable>
+      <Variable name="x_weather_2" type="finiteStates" role="chance">
+        <Coordinates x="615" y="212" />
+        <States>
+          <State name="unobserved" />
+          <State name="rainy" />
+          <State name="sunny" />
+        </States>
+      </Variable>
+      <Variable name="x_commute" type="finiteStates" role="chance">
+        <Coordinates x="495" y="340" />
+        <States>
+          <State name="bike" />
+          <State name="run" />
+          <State name="car" />
+        </States>
+      </Variable>
+      <Variable name="x_snooze" type="finiteStates" role="chance">
+        <Coordinates x="349" y="462" />
+        <States>
+          <State name="get_up" />
+          <State name="snooze" />
+        </States>
+      </Variable>
+      <Variable name="x_breakfast" type="finiteStates" role="chance">
+        <Coordinates x="651" y="463" />
+        <States>
+          <State name="cereal" />
+          <State name="eggs" />
+        </States>
+      </Variable>
+      <Variable name="active_x_weather_1" type="finiteStates" role="decision">
+        <Coordinates x="151" y="204" />
+        <States>
+          <State name="n" />
+          <State name="y" />
+        </States>
+      </Variable>
+      <Variable name="active_x_weather_2" type="finiteStates" role="decision">
+        <Coordinates x="846" y="217" />
+        <States>
+          <State name="n" />
+          <State name="y" />
+        </States>
+      </Variable>
+    </Variables>
+    <Links>
+      <Link directed="true">
+        <Variable name="weather" />
+        <Variable name="x_weather_1" />
+      </Link>
+      <Link directed="true">
+        <Variable name="weather" />
+        <Variable name="x_weather_2" />
+      </Link>
+      <Link directed="true">
+        <Variable name="weather" />
+        <Variable name="x_commute" />
+      </Link>
+      <Link directed="true">
+        <Variable name="x_commute" />
+        <Variable name="x_snooze" />
+      </Link>
+      <Link directed="true">
+        <Variable name="x_commute" />
+        <Variable name="x_breakfast" />
+      </Link>
+      <Link directed="true">
+        <Variable name="active_x_weather_1" />
+        <Variable name="x_weather_1" />
+      </Link>
+      <Link directed="true">
+        <Variable name="active_x_weather_2" />
+        <Variable name="x_weather_2" />
+      </Link>
+    </Links>
+    <Potentials>
+      <Potential type="Table" role="conditionalProbability">
+        <Variables>
+          <Variable name="weather" />
+        </Variables>
+        <Values>0.25 0.75</Values>
+      </Potential>
+      <Potential type="Table" role="conditionalProbability">
+        <Variables>
+          <Variable name="x_weather_1" />
+          <Variable name="weather" />
+          <Variable name="active_x_weather_1" />
+        </Variables>
+        <Values>1.0 0.0 0.0 1.0 0.0 0.0 0.0 1.0 0.0 0.0 0.0 1.0</Values>
+      </Potential>
+      <Potential type="Table" role="conditionalProbability">
+        <Variables>
+          <Variable name="x_weather_2" />
+          <Variable name="weather" />
+          <Variable name="active_x_weather_2" />
+        </Variables>
+        <Values>1.0 0.0 0.0 1.0 0.0 0.0 0.0 1.0 0.0 0.0 0.0 1.0</Values>
+      </Potential>
+      <Potential type="Table" role="conditionalProbability">
+        <Variables>
+          <Variable name="x_commute" />
+          <Variable name="weather" />
+        </Variables>
+        <Values>0.1 0.1 0.8 0.4 0.4 0.2</Values>
+      </Potential>
+      <Potential type="Table" role="conditionalProbability">
+        <Variables>
+          <Variable name="x_snooze" />
+          <Variable name="x_commute" />
+        </Variables>
+        <Values>0.1 0.9 0.9 0.1 0.1 0.9</Values>
+      </Potential>
+      <Potential type="Table" role="conditionalProbability">
+        <Variables>
+          <Variable name="x_breakfast" />
+          <Variable name="x_commute" />
+        </Variables>
+        <Values>0.1 0.9 0.1 0.9 0.9 0.1</Values>
+      </Potential>
+    </Potentials>
+  </ProbNet>
+  <InferenceOptions>
+    <MulticriteriaOptions>
+      <SelectedAnalysisType>UNICRITERION</SelectedAnalysisType>
+      <Unicriterion>
+        <Scales>
+          <Scale Criterion="---" Value="1.0" />
+        </Scales>
+      </Unicriterion>
+      <CostEffectiveness>
+        <Scales>
+          <Scale Criterion="---" Value="1.0" />
+        </Scales>
+        <CE_Criteria>
+          <CE_Criterion Criterion="---" Value="Cost" />
+        </CE_Criteria>
+      </CostEffectiveness>
+    </MulticriteriaOptions>
+  </InferenceOptions>
+</ProbModelXML>
