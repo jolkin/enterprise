@@ -1,0 +1,49 @@
+============================================================
+PACKAGES
+
++ rubato/tests
+
+  This top-level package defines all the test suites, including
+  hierarchically-contained sub-suites. The following "sub"-packages
+  (Lisp packages aren't really nested) then populate those sub-suites
+  with tests. No test suites should be defined anywhere else.
+
++ rubato/tests/public
+
+  This is the sole package testing Rubato's public interface, as
+  supplied by "rubato/public". All other sub-packages host tests for
+  internal functionality. However, due to its reliance on said
+  functionality, this package's tests are run last.
+
++ rubato/tests/solvers
+
+  This package tests the solver interfaces provided by "rubato/solvers",
+  so that Rubato's main algorithmic functions can use them with
+  confidence.
+
+============================================================
+TEST SUITES
+
+Rubato uses the FiveAM test framework. Below is a listing of the defined
+test suites, in hierarchical order, and in the order in which they are
+run. The second-level suites refer to the source packages they test, and
+have corresponding folders under "tests". The third-level suites refer
+to the specific functionality being tested, and correspond to files
+within those folders. (Other files may also be present, playing a
+supporting role. Their purpose is described in subsequent sections.)
+
++ rubato
+  + rubato/solvers
+    + rubato/solvers/stnu-controllability
+    + rubato/solvers/nonlinear-programming
+    + rubato/solvers/variable-enumeration
+  + rubato/public
+    + rubato/public/static
+    + rubato/public/dynamic
+    + rubato/public/tn-checkers
+
+Note that some source packages, such as "rubato/hierarchical", don't
+have a corresponding test suite. This is because they are exercised
+through other packages. In the previous case, "rubato/hierarchical"'s
+functionality is accessed through the "rubato/public" package, so the
+`rubato/public` test suite covers it.

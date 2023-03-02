@@ -1,0 +1,95 @@
+============================================================
+REQUIREMENTS
+
+0. Rubato has been tested on SBCL via the standard MERS CI pipeline.
+
+1. Rubato uses ASDF and CLPM to manage its dependencies.
+
+2. Rubato accesses the Ipopt solver through the "num-opt" package, hence
+   the following:
+
+   a. Ipopt needs to be installed, and then made accessible to the
+      running Lisp via the "ipopt-cffi" package.
+
+   b. The `:ipopt` symbol feature needs to be present in `*features*`.
+      Rubato enforces this in its asd file, so that "num-opt" will load
+      its Ipopt backend.
+
+      As of yet, there is unfortunately no clear standard for who is
+      responsible for pushing this symbol feature. Currently for
+      development, it is set in the "~/.sbclrc" file mounted into the
+      Docker container, while for CI testing, it is specified in
+      "scripts/ci-test.lisp".
+
+The MERS Lisp development Docker images (Debian-based) provide an
+environment with the above items installed. Specifically, Rubato
+development is performed on the following image:
+
+  registry.mers.csail.mit.edu/mars-toolkit/lisp-devel-images/sbcl:
+  latest-amd64
+
+============================================================
+LOADING
+
+First, install and activate Rubato's CLPM bundle context, which
+downloads all the system dependencies and points ASDF to them. The
+presence of a top-level "clpmfile.lock" file means all of Rubato's
+dependencies have been resolved and frozen prior. So even if they have
+upstream updates, CLPM will fetch the versions that are compatible with
+Rubato.
+
+Optionally, enable ASDF integration with the CLPM client, so that if
+ASDF tries to load a missing system, the CLPM client will step in to
+install it. But this really shouldn't happen.
+
+--------------------------------------------------
+;; Paths are given assuming the Docker image is being used.
+;; Adjust accordingly.
+> (clpm-client:install :context #p"/home/lisp/common-lisp/rubato/clpmfile")
+> (clpm-client:activate-context #p"/home/lisp/common-lisp/rubato/clpmfile")
+;; Optional.
+> (clpm-client:activate-asdf-integration)
+--------------------------------------------------
+
+With the bundle activated, ASDF will be able to find all of Rubato's
+dependencies (at their correct versions, too) when loading Rubato.
+
+--------------------------------------------------
+> (asdf:load-system "rubato")
+--------------------------------------------------
+
+============================================================
+TESTING AND RELEASING
+
+Having loaded the system, run the entire test suite using ASDF. To run
+individual tests or suites, change into the "rubato/tests" package, and
+call FiveAM's `run!` function on the test symbols.
+
+--------------------------------------------------
+> (asdf:test-system "rubato")
+> (in-package #:rubato/tests)
+> (fiveam:run! 'rubato)
+> (fiveam:run! 'static)
+--------------------------------------------------
+
+This repo performs continuous integration (CI) for test and release
+using the GitLab CI scripts provided by CLCI.
+
+  https://clci.common-lisp.dev/clci-gitlab-ci/
+  https://git.common-lisp.net/clci/gitlab-ci
+
+The top-level ".gitlab-ci.yml" file pulls in the relevant scripts. Of
+those, the test-pipeline script runs "scripts/ci-test.lisp", which calls
+`asdf:test-system`. Currently, we only test on SBCL in the latest MERS
+Docker image, which contains the required third-party solvers.
+
+To trigger a CI release, take the following steps:
+
+1. Bump the version number in the ASDF defsystems.
+2. Update "CHANGELOG.md" with the new version and release notes.
+3. Create a (protected) tag in the GitLab repo.
+
+When these succeed, the CI scripts post a new CLPM release to the MERS
+CLPI.
+
+  https://clpi.mers.group/projects

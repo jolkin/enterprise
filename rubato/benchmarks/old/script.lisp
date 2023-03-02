@@ -1,0 +1,5 @@
+(load-mtk)
+(mtk:load-system '#:rubato)
+(in-package #:rubato/benchmarks/old)
+(benchmark-zipcar-scenarios (range 1 10))
+;; (load "/path/to/rubato/benchmarks/old/run-record.lisp")

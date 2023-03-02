@@ -1,0 +1,474 @@
+============================================================
+OVERVIEW
+
+The files in the `utilities` folder define a set of common data
+structures and helper functions that can be used across different
+implementations. (Even if there were just one implementation, separating
+them out lets the implementation package focus on the algorithm logic.)
+Below we list them in the order from roughly most general to most
+Rubato-specific. This is also the order in which "rubato.asd" says they
+should be loaded.
+
++ infinity
++ bimap
++ temporal-networks
++ cycles
++ variables
++ expressions
++ rubato-mappings
+
+============================================================
+INFINITY.LISP
+
+We use the "float-features" package for portable infinities. This file
+maps the double-float negative and positive infinities from "float-
+features" to the following constants. Only these constants should be
+used to refer to infinity, for ease of searching.
+
+--------------------------------------------------
+CONSTANT +-inf+
+CONSTANT +inf+
+
+============================================================
+BIMAP.LISP
+
+Below is a general `bimap` class for representing and accessing a
+bijective mapping between two sets. Bimaps are used a various points in
+the implementations, where variables or constraints need to be converted
+into another form, or between levels, and then mapped back.
+
+--------------------------------------------------
+CLASS bimap
+
+This represents a bijective mapping between two sets. For the sake of
+convention, these sets are referred to as keys and values. Forward
+mappings go from keys to values, and vice versa for backwards.
+
+Internally, a `bimap` maintains two hash tables, along with a test
+function. Due to the nature of bijection, these hash tables need to use
+the same equality test. E.g., `eql` keys must be mapped to values that
+are also `eql`, not `equal`. Otherwise, two different key objects could
+map to the same list, and there would be no way to invert those mappings
+given the list.
+
+The test function should be specified to the constructor via the `:test`
+keyword.
+
+--------------------------------------------------
+FUNCTION ht/present-p key hash-table => present-p
+METHOD bimap/has-key bimap value => present-p
+METHOD bimap/has-value bimap key => present-p
+
+Determine whether if key or value exists in a bimap. These are
+effectively convenience functions over `gethash`: the `ht/` variant just
+returns the `present-p` value from `gethash`, and the `bimap/` functions
+just call the `ht/` version on the appropriate forward or backward table.
+
+--------------------------------------------------
+METHOD bimap/map-forward bimap key => value, present-p
+METHOD bimap/map-backward bimap value => key, present-p
+
+Perform forward and backward lookups on a bimap. If successful, return
+`t` for `present-p`. Otherwise return `nil` for the corresponding value
+or key, as well as for `present-p`.
+
+--------------------------------------------------
+METHOD bimap/add-mapping! bimap &key key value => key, value
+METHOD bimap/remove-mapping! bimap &key key value => present-p
+
+Add and remove mappings from a bimap. When adding, both `key` and
+`value` must be specified, and they must not already exist in `bimap`
+(with respect to the test function).
+
+When removing, only one of `key` and `value` is necessary. Both may be
+provided, but then the mapping they represent must already exist in
+`bimap`. In contrast, if only one is provided, then `remove` will always
+succeed, and return whether anything was actually removed.
+
+============================================================
+TEMPORAL-NETWORKS.LISP
+
+These are tools for pulling information out of "temporal-networks" data
+structures. Most of them are focused on probabilistic durations within
+pSTNs (also called probabilistic temporal constraints). It might be nice
+to have these tools in "temporal-networks", but for now we supply them
+here.
+
+--------------------------------------------------
+MACRO with-temporal-constraints names network &body body
+
+Bind the symbols in `names` to matching temporal constraints in
+`network`, so that `body` can refer to them. Lookup is performed via
+"temporal-networks"'s `find-temporal-constraint`. Currently, no effort is
+made to ensure the supplied `names` all have matching constraint
+objects.
+
+This macro is mostly used when constructing tests and verifying them.
+
+--------------------------------------------------
+MACRO do-stcs (stc pstn) &body body
+MACRO do-prob-durs (ptc pstn) &body body
+
+Respectivley, perform `body` on each simple temporal constraint or each
+probabilistic duration in `pstn`. The duration/constraint object may be
+referred to in `body` by the symbol supplied for `stc` or `ptc`.
+
+These macros supplement the `do-constraints` macro from "temporal-
+networks".
+
+--------------------------------------------------
+FUNCTION print-temporal-network network
+
+Print the events and constraints to the REPL. Currently, `temporal-
+network` objects lack a custom print function. So this provides a
+convenience function for inspecting a temporal network's internal
+structure while debugging.
+
+--------------------------------------------------
+FUNCTION square number => number
+
+Shorthand for `(expt number 2)`.
+
+--------------------------------------------------
+FUNCTION get-distribution-statistics prob-dur
+                                  => lb ub mean variance cdf02 cdf98
+
+Retrieve and calculate the following statistics for a probabilistic
+duration's distribution. These statistics are used to initialize the
+risk allocation variables.
+
++ lb
++ ub
+
+  These represent the effective lower and upper bounds of the
+  distribution's support, so the CDF evaluated at these timepoints
+  (relative to the duration's start) should yield 0 and 1, respectively.
+  The duration should never exceed these, so neither should the risk
+  allocation variables.
+
++ mean
++ variance
+
+  The mean and variance (i.e., the first and second moments) of the
+  distribution. The lower and upper bound risk allocation variables
+  should fall on either side of the mean.
+
++ cdf02
++ cdf98
+
+  The timepoints at which the distribution's CDF evaluates to 2% and 98%,
+  respectively. These can be used as initial points.
+
+--------------------------------------------------
+FUNCTION make-distribution prob-dur => prob-dist
+
+Retrieve the distribution specification from a probabilistic duration,
+and turn it into a `probability-distribution` object.
+
+============================================================
+CYCLES.LISP
+
+Rubato extracts negative cycles from STNUs and maps them into risk
+allocation constraints. To do so, it needs an efficient representation
+of cycles in STNU distance graphs. To that end, we supply the following
+structs.
+
+--------------------------------------------------
+STRUCT edge
+SLOTS constraint    a simple temporal constraint (possibly contingent)
+      bound         :lb or :ub
+      direction     :+ or :-
+      weight        a real number
+
+The fundamental object in cycles are edges. An edge encodes one of the
+interval bounds of an STNU constraint, and it can go in the same or
+opposite direction as the constraint. If opposite, the bound's value
+gets negated for the edge's weight. We save the edge's weight, because
+the underlying STNU may get updated, and we want to maintain a record of
+which negative cycles were encountered.
+
+--------------------------------------------------
+STRUCT path
+SLOTS edges         a list of edges
+      weight        a real number
+
+A path is just a sequence of edges. The end event of each edge should be
+identical to the start event of the next. The weight is included so that
+downstream code won't have to keep recalculating it.
+
+Currently, because of how negative cycles are returned from
+"temporal-controllability", we don't verify or require the sequential
+property. But it should be enforced in the future.
+
+--------------------------------------------------
+STRUCT cycle [path]
+
+A cycle is just a path that loops back on itself. I.e., if the sequence
+of edges were rotated, it would still form a valid path. Like with
+`path`, we don't enforce this property yet.
+
+--------------------------------------------------
+STRUCT semi-reducible-cycle [cycle]
+SLOTS extensions    a list of `path` objects
+
+A cycle is semi-reducible if all its lowercase edges are followed by
+extension subpaths (necessarily negative) that reduce them away.
+Therefore, a `semi-reducible-cycle` object also records these subpaths.
+Note that semi-reducible cycles might not be simple.
+
+Currently, due to limitations of "temporal-controllability", we don't
+record which lowercase edges the extension subpaths correspond to. In
+the future, this should be rectified by making `extensions` a hash table
+that maps positions in the `edges` slots to subpath objects.
+
+============================================================
+VARIABLES.LISP
+
+As part of their operation, the Rubato algorithms generate internal
+variables and constraints, and send them to solvers. Instead of working
+with the solvers' modeling abstractions directly, Rubato uses its own
+representation of variables and constraints. Thus, when calling a solver
+(such as from "num-opt"), Rubato translates its in-house representation
+into the solver's format. It also translates back the solver's outputs
+before continuing.
+
+This design choice was made so that algorithmic code wouldn't depend on
+third-party modeling abstractions, which could evolve and force major
+refactoring within Rubato. Instead, the refactoring would be limited to
+the translation code. Also, the in-house modeling is succinct and is
+tailored to Rubato's needs. In the future, we may consider adopting
+Odo's modeling interface.
+
+To model variables, the following structs may be instantiated. They are
+backed by a hierarchy of other structs representing general types of
+variables. These supply slots such as `name` and `lower/upper-bound`.
+See "variables.lisp" for details. Notably, discrete variables must take
+on numeric values, and thus are distinct from Boolean variables, which
+should be assigned `:true` or `:false`. (This is also a consequence of
+Lisp's struct inheritance, which doesn't allow for multiple
+inheritance.)
+
+Additionally, we provide a function that converts continuous Rubato
+variables to analogous "num-opt" variables. Note that it doesn't record
+the mapping between the two; that is up to the caller.
+
+--------------------------------------------------
+STRUCT risk-allocation-variable
+
+--------------------------------------------------
+STRUCT search-variable
+
+--------------------------------------------------
+FUNCTION map-variable-to-num-opt variable => num-opt-variable
+
+============================================================
+EXPRESSIONS.LISP
+
+Constraints are represented as Boolean-valued expressions over
+variables. These expressions may themselves be composed of Boolean or
+numeric sub-expressions. Unlike variables, we don't define structs to
+represent expressions. Instead, we define them as lists in the format:
+
+  (:<operator> <sub-expression-1> <sub-expression-2> ...)
+
+This makes expressions very concise to construct, manipulate, and
+display. The operator must always be a keyword, to avoid conflating with
+Lisp symbols. Below are brief definitions of the available expression
+types, plus some examples.
+
+Also, like with variables, we provide a function that maps Rubato
+constraints (as Boolean-valued expressions) to the "num-opt" format, and
+it is up to the caller to record the mapping.
+
+--------------------------------------------------
+DEFINITIONS
+
+(:+ <term1> <term2> ...)
+(:- <term1> <term2> ...)
+
++ The terms must be numeric, i.e., numbers, numeric variables, or
+  numeric-valued expressions.
+
+(:linear (<var1> <var2> ...)
+         (<coeff1> <coeff2> ...))
+
++ The coefficients are numbers.
+
+(:cdf <dist> <var>)
+
++ The distribution is a `probability-distribution` object.
+
+(:>= <expr> <bound>)
+(:<= <expr> <bound>)
+
++ The bound is a real number.
+
+(:and <conjunct1> <conjunct2> ...)
+(:or <disjunct1> <disjunct2> ...)
+
++ The conjuncts/disjuncts are Boolean-valued expressions.
+
+--------------------------------------------------
+EXAMPLES
+
++ chance constraint
+  (:<= (:+ (:cdf <dist-1> <ra-var-1>) (:- 1 (:cdf <dist-1> <ra-var-2>))
+           (:cdf <dist-2> <ra-var-3>) (:- 1 (:cdf <dist-2> <ra-var-4>))
+           (:cdf <dist-3> <ra-var-5>) (:- 1 (:cdf <dist-3> <ra-var-6>)))
+       0.01)
+
++ resolution of a simple negative cycle
+  (:>= (:linear (<ra-var> <ra-var> <ra-var>)
+                (1 -1 -2))
+       5)
+
++ resolution of a semi-reducible negative cycle
+  (:or (:>= (:linear (<ra-var> <ra-var> <ra-var>)
+                     (1 -1 -2))
+            5)
+       (:>= (:linear (<ra-var> <ra-var> <ra-var>)
+                     (1 -1 1))
+            -3))
+
+--------------------------------------------------
+FUNCTION map-expression-to-num-opt expression &key varmap
+                                => num-opt-constraint
+
+Internally, this function unpacks `expression` into its operator and a
+list of arguments. Then it sends them to the generic function `%map-
+expression`, whose methods specialize on the operator keyword. These
+methods are responsible for constructing the desired "num-opt"
+expressions or constraints, and they call the original function (the one
+without `%`) recursively on any sub-expression arguments.
+
+It is necessary to supply a `varmap` hash table mapping Rubato variables
+to their "num-opt" counterparts, so that "num-opt" expressions can be
+instantiated with the appropriate "num-opt" variables. The original
+function saves it to the global variable *varmap* (within the "rubato/
+utilities" package), which the `%map-expression` methods then look up as
+needed. Because `*varmap*` is special and receives a dynamic binding, it
+will automatically revert to being unbound once the top-level function
+call returns.
+
+============================================================
+RUBATO-MAPPINGS.LISP
+
+As Rubato formulates subproblems and receives conflicts across multiple
+levels of abstraction, it needs to keep track of how they relate to each
+other and to the original problem. The following structs group this
+data, so that only one or two umbrella "mapping" objects need to be
+passed around, as opposed to several individual hash tables. (We decided
+not to save these in global hash tables, because if Rubato were called
+multiple times, we'd have to make sure to wipe them each time, lest we
+create a memory leak.)
+
+To make clear what mappings the slots represent, the naming convention
+for hash tables or bimaps is to use `=>`or `<=>`, respectively,
+surrounded by the key and value. For lists of objects, the convention is
+to use via plural names.
+
+--------------------------------------------------
+STRUCT risk-allocation-mappings
+
+When reformulating the original cc-pSTN problem into a risk allocation
+form, this struct relates components from the former to the latter, and
+vice versa. These mappings are used to generate subproblems for
+lower-level solvers, as well as to map those solvers' conflicts back
+into the original problem space.
+
+SLOTS
+
++ pstn<=>ra-vars
+
+  Each probabilistic duration in a pSTN introduces two risk allocation
+  variables, which impose STNU-like lower and upper bounds,
+  respectively. Hence, the keys are two-element lists of the form
+  `(<prob-dur> :lb/:ub)`, and the values are risk allocation variables.
+
++ cc<=>rcc
+
+  The risk allocation variables effect a reinterpretation of the chance
+  constraint as a union bound expression. This reformulated version gets
+  sent to the nonlinear solver, so if it gets returned as part of an
+  infeasible set, we can map it back to the original chance constraint.
+
++ pstn<=>stnu
+
+  This relates every constraint (and event? TBD) between the input pSTN
+  and the STNU object that gets sent down to the controllability
+  checker.
+
++ ra-vars<=>stnu
+
+  This is redundant, given the `pstn<=>ra-vars` and `pstn<=>stnu`
+  bimaps. But this is easily set up during problem reformulation, and it
+  saves extra lookups when converting the nonlinear solver's risk
+  allocation solution into a candidate STNU. Like `pstn<=>ra-vars` but
+  in reverse order, the keys are risk allocation variables, and the
+  values are two-element lists of the form `(<stnu-constraint>
+  :lb/:ub)`.
+
+--------------------------------------------------
+FUNCTION reformulate-problem
+
+INPUTS
+
++ pstn
++ cc
+
+OUTPUTS
+
++ ra-vars
++ rcc
++ stnu
++ ra-maps
+
+--------------------------------------------------
+STRUCT negative-cycle-mappings
+
+This structure records the translations from negative cycle conflicts
+into new risk allocation constraints. In the `:hierarchical`
+implementation, this translation is done at Level 2 and then reported to
+the Top Level or Level 3 via an object of this struct. Level 3 may also
+maintain its own struct object that merges sequential reports from
+Level 2 before reporting to the Top Level.
+
+When storing conflicts and constraints into the slots below, their
+ordering is not particularly important. (We use `bimap` slots to
+maintain the mappings, instead of relying on consistent ordering across
+lists.) Therefore for efficiency, we recommend using `push` and `nconc`
+on lists.
+
+SLOTS
+
++ negcycles
+
+  A list of `cycle` objects (or `semi-reducible-cycle` when applicable)
+  representing negative cycles that were discovered in candidate STNUs.
+
++ negcycles-ra
+
+  A list of expressions, each mapping each element of `negcycles` into
+  the space of risk allocations. These expressions may either be `:<`
+  linear inequalities, or `:and` conjunctions over such inequalities.
+
++ negcycle-ra-resolutions
+
+  A list of expressions, each representing a constraint that resolves an
+  element of `negcycles` by negating its corresponding `negcycles-ra`
+  expression. They may either be `:>=` linear inequalities, or `:or`
+  disjunctions over such inequalities.
+
++ nc<=>nc-ra
++ nc-ra<=>nc-res
++ srnc-res<=>svar
+
+  These bimaps track the negative cycles being mapped into risk
+  allocation expressions, and then negated into resolution constraints.
+  The third bimap is used only by Level 3, which further maps
+  disjunctive constraints into search variables.
+
+  Given a risk allocation constraint or a search variable assignment,
+  these bimaps allow us to trace them back to the cycles they came from.
+  Then via a `risk-allocation-mappings` object, we can link it to the
+  relevant temporal constraints in the original pSTN.
