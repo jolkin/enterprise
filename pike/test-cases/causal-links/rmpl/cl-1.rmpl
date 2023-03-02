@@ -1,0 +1,23 @@
+class Foo {
+  primitive method make-p() [0.1, 5];
+  primitive method not-p() [0.1, 5];
+  primitive method require-p() [0.1, 5];
+}
+
+class Main {
+  
+  Foo foo;
+  
+  method run() {
+    sequence {
+      foo.make-p();
+      choose {
+        with choice: foo.not-p();
+        with choice: foo.require-p();
+      }
+    }
+  }
+  
+  
+  
+}

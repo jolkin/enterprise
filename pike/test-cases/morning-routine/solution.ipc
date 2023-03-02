@@ -1,0 +1,4 @@
+0.000: (give person person umbrella)  [1.000]
+0.000: (inflate-tires person bicycle)  [1.000]
+1.001: (bike person home work)  [1.000]
+2.002: (dry-off person)  [1.000]

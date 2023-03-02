@@ -1,0 +1,2747 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   xmlns:dc="http://purl.org/dc/elements/1.1/"
+   xmlns:cc="http://creativecommons.org/ns#"
+   xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#"
+   xmlns:svg="http://www.w3.org/2000/svg"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:xlink="http://www.w3.org/1999/xlink"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   style="fill:#ffffff"
+   id="svg2"
+   version="1.1"
+   inkscape:version="0.91 r13725"
+   sodipodi:docname="tpn.svg"
+   width="3276.5"
+   height="336.32904">
+  <metadata
+     id="metadata981">
+    <rdf:RDF>
+      <cc:Work
+         rdf:about="">
+        <dc:format>image/svg+xml</dc:format>
+        <dc:type
+           rdf:resource="http://purl.org/dc/dcmitype/StillImage" />
+        <dc:title></dc:title>
+      </cc:Work>
+    </rdf:RDF>
+  </metadata>
+  <defs
+     id="defs979" />
+  <sodipodi:namedview
+     pagecolor="#ffffff"
+     bordercolor="#666666"
+     borderopacity="1"
+     objecttolerance="10"
+     gridtolerance="10"
+     guidetolerance="10"
+     inkscape:pageopacity="0"
+     inkscape:pageshadow="2"
+     inkscape:window-width="1566"
+     inkscape:window-height="969"
+     id="namedview977"
+     showgrid="false"
+     fit-margin-top="0"
+     fit-margin-left="0"
+     fit-margin-right="0"
+     fit-margin-bottom="0"
+     inkscape:zoom="0.834386"
+     inkscape:cx="407.29685"
+     inkscape:cy="275.72516"
+     inkscape:window-x="216"
+     inkscape:window-y="97"
+     inkscape:window-maximized="0"
+     inkscape:current-layer="svg2" />
+  <g
+     transform="translate(-135.01409,-47.252095)"
+     id="g6">
+    <defs
+       id="defs8">
+      <g
+         id="event">
+        <circle
+           class="event-node"
+           cx="0"
+           cy="0"
+           r="20"
+           style="stroke:#000000;stroke-width:1.5px"
+           id="circle11" />
+      </g>
+      <g
+         id="choice-event-controllable">
+        <circle
+           class="event-node"
+           cx="0"
+           cy="0"
+           r="20"
+           style="stroke:#000000;stroke-width:1.5px"
+           id="circle14" />
+        <circle
+           class="event-node"
+           cx="0"
+           cy="0"
+           r="13"
+           style="stroke:#000000;stroke-width:1.5px"
+           id="circle16" />
+      </g>
+      <g
+         id="choice-event-uncontrollable">
+        <circle
+           class="event-node"
+           cx="0"
+           cy="0"
+           r="20"
+           style="fill:#dddddd;stroke:#000000;stroke-width:1.5px"
+           id="circle19" />
+        <circle
+           class="event-node"
+           cx="0"
+           cy="0"
+           r="13"
+           style="fill:#dddddd;stroke:#000000;stroke-width:1.5px;stroke-dasharray:6, 4"
+           id="circle21" />
+        <!-- fill: #eee intead of inherit -->
+      </g>
+    </defs>
+    <g
+       class="zoom"
+       transform="translate(135.76409,48.002095)"
+       id="g23">
+      <g
+         class="edgePaths"
+         id="g25">
+        <g
+           class="edgePath enter"
+           id="g27">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 95.185185,135 4.907405,-18.6875 C 105,97.625 114.81481,60.25 122.28395,41.083333 c 7.46914,-19.166666 12.59259,-20.125 15.15432,-20.604166 L 140,20"
+             id="path29"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g31">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 383,20 14.41667,0.304577 c 14.41666,0.304578 43.25,0.913733 72.08333,13.096831 28.83333,12.183099 57.66667,35.940141 72.08333,47.818662 L 556,93.098592"
+             id="path33"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g35">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 105.55556,135 3.22222,-4.0625 C 112,126.875 118.44444,118.75 124.18519,114.58333 c 5.74074,-4.16666 10.77777,-4.375 13.29629,-4.47916 L 140,110"
+             id="path37"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g39">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 383,110 14.41667,0 c 14.41666,0 43.25,0 72.08333,0 28.83333,0 57.66667,0 72.08333,0 L 556,110"
+             id="path41"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g43">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 25,275 4.9375,-19.5 C 34.875,236 44.75,197 52.25,177 59.75,157 64.875,156 67.4375,155.5 L 70,155"
+             id="path45"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g47">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 596,110 2.68673,0.19444 c 2.68673,0.19445 8.06018,0.58334 22.14197,0.97223 14.08179,0.38889 36.87192,0.77777 52.88889,12.25 16.01698,11.47222 25.26081,34.02777 29.88272,45.30555 L 708.22222,180"
+             id="path49"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g51">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 180,272.26601 13.58333,-11.74323 c 13.58334,-11.74322 40.75,-35.22968 67.91667,-47.27401 27.16667,-12.04434 54.33333,-12.64655 67.91667,-12.94766 L 343,200"
+             id="path53"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g55">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 596,200 2.55093,0.29167 c 2.55092,0.29166 7.65277,0.875 14.68981,12.54166 C 620.27778,224.5 629.25,247.25 633.73611,258.625 L 638.22222,270"
+             id="path57"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g59">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 180,290 13.58333,0 c 13.58334,0 40.75,0 67.91667,0 27.16667,0 54.33333,0 67.91667,0 L 343,290"
+             id="path61"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g63">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 596,290 2.5,0 c 2.5,0 7.5,0 12.5,0 5,0 10,0 12.5,0 l 2.5,0"
+             id="path65"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g67">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 40,292.14286 2.652778,-0.34524 c 2.652778,-0.34524 7.958333,-1.03572 21.972222,-1.38691 14.013889,-0.35119 36.73611,-0.36309 50.75,-0.375 14.01389,-0.0119 19.31944,-0.0238 21.97222,-0.0298 L 140,290"
+             id="path69"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g71">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 666,290 2.55093,-0.29167 c 2.55092,-0.29166 7.65277,-0.875 14.68981,-12.54166 C 690.27778,265.5 699.25,242.75 703.73611,231.375 L 708.22222,220"
+             id="path73"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g75">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 801.55556,180 3.22222,-4.0625 C 808,171.875 814.44444,163.75 820.18519,159.58333 c 5.74074,-4.16666 10.77777,-4.375 13.29629,-4.47916 L 836,155"
+             id="path77"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g79">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 1168,155 3.3818,0.0694 c 3.3818,0.0695 10.1454,0.20834 66.4673,0.34723 56.3219,0.13889 162.2021,0.27777 219.2278,4.375 57.0256,4.09722 65.1966,12.15277 69.2821,16.18055 L 1530.4444,180"
+             id="path81"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g83">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 1168,245 2.5,0 c 2.5,0 7.5,0 12.5,0 5,0 10,0 12.5,0 l 2.5,0"
+             id="path85"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g87">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 801.55556,220 3.22222,4.0625 c 3.22222,4.0625 9.66666,12.1875 15.40741,16.35417 5.74074,4.16666 10.77777,4.375 13.29629,4.47916 L 836,245"
+             id="path89"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g91">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 1496,245 2.5185,-0.10417 c 2.5185,-0.10416 7.5556,-0.3125 13.2963,-4.47916 C 1517.5556,236.25 1524,228.125 1527.2222,224.0625 L 1530.4444,220"
+             id="path93"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g95">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 736,200 2.5,0 c 2.5,0 7.5,0 12.5,0 5,0 10,0 12.5,0 l 2.5,0"
+             id="path97"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g99">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 1693.7778,90 4.4861,-11.375 c 4.4861,-11.375 13.4583,-34.125 20.4954,-45.791667 7.037,-11.666666 12.1388,-12.25 14.6898,-12.541666 L 1736,20"
+             id="path101"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g103">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 1988,20 17.6667,0.157738 c 17.6666,0.157738 53,0.473214 88.3333,6.782738 35.3333,6.309524 70.6667,18.613095 88.3333,24.764881 L 2200,57.857143"
+             id="path105"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g107">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 1706,110 2.5,0 c 2.5,0 7.5,0 12.5,0 5,0 10,0 12.5,0 l 2.5,0"
+             id="path109"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g111">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 1988,110 17.6667,-0.15774 c 17.6666,-0.15774 53,-0.47321 88.3333,-6.78274 35.3333,-6.30952 70.6667,-18.613091 88.3333,-24.764877 L 2200,72.142857"
+             id="path113"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g115">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 1623.7778,180 4.4861,-11.375 c 4.4861,-11.375 13.4583,-34.125 20.4954,-45.79167 7.037,-11.66666 12.1388,-12.25 14.6898,-12.54166 L 1666,110"
+             id="path117"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g119">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 2240,65 2.6867,0.194444 c 2.6868,0.194445 8.0602,0.583334 22.142,0.972223 14.0818,0.388889 36.8719,0.777777 52.8889,12.25 16.017,11.472222 25.2608,34.027773 29.8827,45.305553 L 2352.2222,135"
+             id="path121"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g123">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 1776,236.50943 14.3333,-5.93278 c 14.3334,-5.93278 43,-17.79835 71.6667,-23.88325 28.6667,-6.08491 57.3333,-6.38915 71.6667,-6.54128 L 1948,200"
+             id="path125"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g127">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 2240,200 2.5185,0.10417 c 2.5185,0.10416 7.5556,0.3125 13.2963,4.47916 5.7408,4.16667 12.1852,12.29167 15.4074,16.35417 l 3.2222,4.0625"
+             id="path129"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g131">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 1776,253.49057 14.3333,5.93278 c 14.3334,5.93278 43,17.79835 71.6667,23.88325 28.6667,6.08491 57.3333,6.38915 71.6667,6.54128 L 1948,290"
+             id="path133"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g135">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 2240,290 2.5185,-0.10417 c 2.5185,-0.10416 7.5556,-0.3125 13.2963,-4.47916 C 2261.5556,281.25 2268,273.125 2271.2222,269.0625 L 2274.4444,265"
+             id="path137"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g139">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 1630,220 3.6194,4.82738 c 3.6195,4.82738 10.8584,14.48214 25.8556,19.38691 14.9972,4.90476 37.7528,5.05952 51.8,4.875 14.0472,-0.18453 19.3861,-0.70834 22.0556,-0.97024 L 1736,247.85714"
+             id="path141"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g143">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 2310,245 2.5509,-0.29167 c 2.551,-0.29166 7.6528,-0.875 14.6898,-12.54166 C 2334.2778,220.5 2343.25,197.75 2347.7361,186.375 L 2352.2222,175"
+             id="path145"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g147">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 1566,200 2.5,0 c 2.5,0 7.5,0 12.5,0 5,0 10,0 12.5,0 l 2.5,0"
+             id="path149"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g151">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 2445.5556,135 3.2222,-4.0625 c 3.2222,-4.0625 9.6666,-12.1875 15.4074,-16.35417 5.7407,-4.16666 10.7778,-4.375 13.2963,-4.47916 L 2480,110"
+             id="path153"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g155">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 2769,110 3.7034,0.19444 c 3.7034,0.19445 11.1102,0.58334 85.1753,0.97223 74.0651,0.38889 214.7886,0.77777 290.7889,12.25 76.0003,11.47222 87.2775,34.02777 92.916,45.30555 L 3247.2222,180"
+             id="path157"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g159">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 2769,200 2.5,0 c 2.5,0 7.5,0 12.5,0 5,0 10,0 12.5,0 l 2.5,0"
+             id="path161"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g163">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 2445.5556,175 3.2222,4.0625 c 3.2222,4.0625 9.6666,12.1875 15.4074,16.35417 5.7407,4.16666 10.7778,4.375 13.2963,4.47916 L 2480,200"
+             id="path165"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g167">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 3205,200 2.5,0 c 2.5,0 7.5,0 12.5,0 5,0 10,0 12.5,0 l 2.5,0"
+             id="path169"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g171">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 2380,155 2.5,0 c 2.5,0 7.5,0 12.5,0 5,0 10,0 12.5,0 l 2.5,0"
+             id="path173"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g175">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 96.666667,175 4.666663,13.86607 c 4.66667,13.86607 14,41.59822 21.22223,57.90774 7.22222,16.30952 12.33333,21.19643 14.88888,23.63988 L 140,272.85714"
+             id="path177"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g179">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 1692.3636,130 4.7159,14.66964 c 4.716,14.66965 14.1478,44.00893 21.4205,60.79465 7.2727,16.78571 12.3864,21.01785 14.9432,23.13392 l 2.5568,2.11608"
+             id="path181"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g183">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 35.555556,315 12.007716,3.69444 c 12.007716,3.69445 36.023148,11.08334 558.084878,14.51389 522.06175,3.43056 1542.16975,2.90278 2065.90275,-16.625 523.7331,-19.52777 551.0911,-58.05555 564.7701,-77.31944 L 3250,220"
+             id="path185"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g187">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 180,20 13.58333,0 c 13.58334,0 40.75,0 67.91667,0 27.16667,0 54.33333,0 67.91667,0 L 343,20"
+             id="path189"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g191">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 180,110 13.58333,0 c 13.58334,0 40.75,0 67.91667,0 27.16667,0 54.33333,0 67.91667,0 L 343,110"
+             id="path193"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g195">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 383,200 14.41667,0 c 14.41666,0 43.25,0 72.08333,0 28.83333,0 57.66667,0 72.08333,0 L 556,200"
+             id="path197"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g199">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 383,290 14.41667,0 c 14.41666,0 43.25,0 72.08333,0 28.83333,0 57.66667,0 72.08333,0 L 556,290"
+             id="path201"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g203">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 876,155 21,0 c 21,0 63,0 105,0 42,0 84,0 105,0 l 21,0"
+             id="path205"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g207">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 876,245 21,0 c 21,0 63,0 105,0 42,0 84,0 105,0 l 21,0"
+             id="path209"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g211">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 1238,245 18.1667,0 c 18.1666,0 54.5,0 90.8333,0 36.3333,0 72.6667,0 90.8333,0 L 1456,245"
+             id="path213"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g215">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 1776,20 14.3333,0 c 14.3334,0 43,0 71.6667,0 28.6667,0 57.3333,0 71.6667,0 L 1948,20"
+             id="path217"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g219">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 1776,110 14.3333,0 c 14.3334,0 43,0 71.6667,0 28.6667,0 57.3333,0 71.6667,0 L 1948,110"
+             id="path221"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g223">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 1988,200 17.6667,0 c 17.6666,0 53,0 88.3333,0 35.3333,0 70.6667,0 88.3333,0 L 2200,200"
+             id="path225"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g227">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 1988,290 17.6667,0 c 17.6666,0 53,0 88.3333,0 35.3333,0 70.6667,0 88.3333,0 L 2200,290"
+             id="path229"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g231">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 2520,110 17.4167,0 c 17.4166,0 52.25,0 87.0833,0 34.8333,0 69.6667,0 87.0833,0 L 2729,110"
+             id="path233"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g235">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 2520,200 17.4167,0 c 17.4166,0 52.25,0 87.0833,0 34.8333,0 69.6667,0 87.0833,0 L 2729,200"
+             id="path237"
+             inkscape:connector-curvature="0" />
+        </g>
+        <g
+           class="edgePath enter"
+           id="g239">
+          <path
+             style="opacity:1;fill:none;stroke:#333333;stroke-width:1.5;marker-end:url(#arrowhead-rgb_51__51__51_)"
+             d="m 2839,200 27.1667,0 c 27.1666,0 81.5,0 135.8333,0 54.3333,0 108.6667,0 135.8333,0 L 3165,200"
+             id="path241"
+             inkscape:connector-curvature="0" />
+        </g>
+        <defs
+           id="defs243">
+          <marker
+             id="arrowhead-rgb_51__51__51_"
+             viewBox="0 0 10 10"
+             refX="8"
+             refY="5"
+             markerUnits="strokeWidth"
+             markerWidth="8"
+             markerHeight="5"
+             orient="auto"
+             style="fill:#333333">
+            <path
+               d="M 0,0 10,5 0,10 Z"
+               id="path246"
+               inkscape:connector-curvature="0" />
+          </marker>
+          <marker
+             id="arrowhead"
+             viewBox="0 0 10 10"
+             refX="8"
+             refY="5"
+             markerUnits="strokeWidth"
+             markerWidth="8"
+             markerHeight="5"
+             orient="auto"
+             style="fill:#333333">
+            <path
+               d="M 0,0 10,5 0,10 Z"
+               id="path249"
+               inkscape:connector-curvature="0" />
+          </marker>
+        </defs>
+      </g>
+      <g
+         class="edgeLabels"
+         id="g251">
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Temporal Constraint&lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; tc1&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; choice_start_connector&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev3&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev5&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [ε, ∞]&lt;/br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: x_A1 = mug"
+           transform="translate(125,20)"
+           id="g253">
+          <rect
+             rx="5"
+             ry="5"
+             x="0"
+             y="0"
+             width="0"
+             height="0"
+             id="rect255"
+             style="fill:#ffffff" />
+          <g
+             id="g257">
+            <g
+               id="g259" />
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Temporal Constraint&lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; tc2&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; choice_end_connector&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev6&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev4&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [ε, ∞]&lt;/br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: x_A1 = mug"
+           transform="translate(469.5,20)"
+           id="g261">
+          <rect
+             rx="5"
+             ry="5"
+             x="0"
+             y="0"
+             width="0"
+             height="0"
+             id="rect263"
+             style="fill:#ffffff" />
+          <g
+             id="g265">
+            <g
+               id="g267" />
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Temporal Constraint&lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; tc3&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; choice_start_connector&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev3&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev7&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [ε, ∞]&lt;/br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: x_A1 = glass"
+           transform="translate(125,110)"
+           id="g269">
+          <rect
+             rx="5"
+             ry="5"
+             x="0"
+             y="0"
+             width="0"
+             height="0"
+             id="rect271"
+             style="fill:#ffffff" />
+          <g
+             id="g273">
+            <g
+               id="g275" />
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Temporal Constraint&lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; tc4&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; choice_end_connector&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev8&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev4&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [ε, ∞]&lt;/br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: x_A1 = glass"
+           transform="translate(469.5,110)"
+           id="g277">
+          <rect
+             rx="5"
+             ry="5"
+             x="0"
+             y="0"
+             width="0"
+             height="0"
+             id="rect279"
+             style="fill:#ffffff" />
+          <g
+             id="g281">
+            <g
+               id="g283" />
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Temporal Constraint&lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; tc5&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; parallel_start_connector&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev1&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev3&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [ε, ∞]&lt;/br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: true"
+           transform="translate(55,155)"
+           id="g285">
+          <rect
+             rx="5"
+             ry="5"
+             x="0"
+             y="0"
+             width="0"
+             height="0"
+             id="rect287"
+             style="fill:#ffffff" />
+          <g
+             id="g289">
+            <g
+               id="g291" />
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Temporal Constraint&lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; tc6&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; parallel_end_connector&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev4&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev2&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [ε, ∞]&lt;/br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: true"
+           transform="translate(646,110)"
+           id="g293">
+          <rect
+             rx="5"
+             ry="5"
+             x="0"
+             y="0"
+             width="0"
+             height="0"
+             id="rect295"
+             style="fill:#ffffff" />
+          <g
+             id="g297">
+            <g
+               id="g299" />
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Temporal Constraint&lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; tc7&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; choice_start_connector&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev9&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev11&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [ε, ∞]&lt;/br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: x_R1 = grounds"
+           transform="translate(261.5,200)"
+           id="g301">
+          <rect
+             rx="5"
+             ry="5"
+             x="0"
+             y="0"
+             width="0"
+             height="0"
+             id="rect303"
+             style="fill:#ffffff" />
+          <g
+             id="g305">
+            <g
+               id="g307" />
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Temporal Constraint&lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; tc8&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; choice_end_connector&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev12&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev10&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [ε, ∞]&lt;/br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: x_R1 = grounds"
+           transform="translate(611,200)"
+           id="g309">
+          <rect
+             rx="5"
+             ry="5"
+             x="0"
+             y="0"
+             width="0"
+             height="0"
+             id="rect311"
+             style="fill:#ffffff" />
+          <g
+             id="g313">
+            <g
+               id="g315" />
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Temporal Constraint&lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; tc9&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; choice_start_connector&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev9&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev13&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [ε, ∞]&lt;/br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: x_R1 = juice"
+           transform="translate(261.5,290)"
+           id="g317">
+          <rect
+             rx="5"
+             ry="5"
+             x="0"
+             y="0"
+             width="0"
+             height="0"
+             id="rect319"
+             style="fill:#ffffff" />
+          <g
+             id="g321">
+            <g
+               id="g323" />
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Temporal Constraint&lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; tc10&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; choice_end_connector&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev14&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev10&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [ε, ∞]&lt;/br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: x_R1 = juice"
+           transform="translate(611,290)"
+           id="g325">
+          <rect
+             rx="5"
+             ry="5"
+             x="0"
+             y="0"
+             width="0"
+             height="0"
+             id="rect327"
+             style="fill:#ffffff" />
+          <g
+             id="g329">
+            <g
+               id="g331" />
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Temporal Constraint&lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; tc11&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; parallel_start_connector&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev1&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev9&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [ε, ∞]&lt;/br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: true"
+           transform="translate(90,290)"
+           id="g333">
+          <rect
+             rx="5"
+             ry="5"
+             x="0"
+             y="0"
+             width="0"
+             height="0"
+             id="rect335"
+             style="fill:#ffffff" />
+          <g
+             id="g337">
+            <g
+               id="g339" />
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Temporal Constraint&lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; tc12&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; parallel_end_connector&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev10&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev2&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [ε, ∞]&lt;/br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: true"
+           transform="translate(681,290)"
+           id="g341">
+          <rect
+             rx="5"
+             ry="5"
+             x="0"
+             y="0"
+             width="0"
+             height="0"
+             id="rect343"
+             style="fill:#ffffff" />
+          <g
+             id="g345">
+            <g
+               id="g347" />
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Temporal Constraint&lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; tc13&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; choice_start_connector&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev15&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev17&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [ε, ∞]&lt;/br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: x_A2 = juice"
+           transform="translate(821,155)"
+           id="g349">
+          <rect
+             rx="5"
+             ry="5"
+             x="0"
+             y="0"
+             width="0"
+             height="0"
+             id="rect351"
+             style="fill:#ffffff" />
+          <g
+             id="g353">
+            <g
+               id="g355" />
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Temporal Constraint&lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; tc14&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; choice_end_connector&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev18&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev16&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [ε, ∞]&lt;/br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: x_A2 = juice"
+           transform="translate(1347,155)"
+           id="g357">
+          <rect
+             rx="5"
+             ry="5"
+             x="0"
+             y="0"
+             width="0"
+             height="0"
+             id="rect359"
+             style="fill:#ffffff" />
+          <g
+             id="g361">
+            <g
+               id="g363" />
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Temporal Constraint&lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; tc15&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; sequence_connector&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev20&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev21&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [ε, ∞]&lt;/br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: x_A2 = coffee"
+           transform="translate(1183,245)"
+           id="g365">
+          <rect
+             rx="5"
+             ry="5"
+             x="0"
+             y="0"
+             width="0"
+             height="0"
+             id="rect367"
+             style="fill:#ffffff" />
+          <g
+             id="g369">
+            <g
+               id="g371" />
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Temporal Constraint&lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; tc19&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; choice_start_connector&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev15&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev19&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [ε, ∞]&lt;/br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: x_A2 = coffee"
+           transform="translate(821,245)"
+           id="g373">
+          <rect
+             rx="5"
+             ry="5"
+             x="0"
+             y="0"
+             width="0"
+             height="0"
+             id="rect375"
+             style="fill:#ffffff" />
+          <g
+             id="g377">
+            <g
+               id="g379" />
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Temporal Constraint&lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; tc20&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; choice_end_connector&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev22&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev16&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [ε, ∞]&lt;/br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: x_A2 = coffee"
+           transform="translate(1511,245)"
+           id="g381">
+          <rect
+             rx="5"
+             ry="5"
+             x="0"
+             y="0"
+             width="0"
+             height="0"
+             id="rect383"
+             style="fill:#ffffff" />
+          <g
+             id="g385">
+            <g
+               id="g387" />
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Temporal Constraint&lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; tc21&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; sequence_connector&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev2&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev15&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [ε, ∞]&lt;/br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: true"
+           transform="translate(751,200)"
+           id="g389">
+          <rect
+             rx="5"
+             ry="5"
+             x="0"
+             y="0"
+             width="0"
+             height="0"
+             id="rect391"
+             style="fill:#ffffff" />
+          <g
+             id="g393">
+            <g
+               id="g395" />
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Temporal Constraint&lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; tc22&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; choice_start_connector&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev25&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev27&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [ε, ∞]&lt;/br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: x_A3 = bagel"
+           transform="translate(1721,20)"
+           id="g397">
+          <rect
+             rx="5"
+             ry="5"
+             x="0"
+             y="0"
+             width="0"
+             height="0"
+             id="rect399"
+             style="fill:#ffffff" />
+          <g
+             id="g401">
+            <g
+               id="g403" />
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Temporal Constraint&lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; tc23&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; choice_end_connector&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev28&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev26&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [ε, ∞]&lt;/br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: x_A3 = bagel"
+           transform="translate(2094,20)"
+           id="g405">
+          <rect
+             rx="5"
+             ry="5"
+             x="0"
+             y="0"
+             width="0"
+             height="0"
+             id="rect407"
+             style="fill:#ffffff" />
+          <g
+             id="g409">
+            <g
+               id="g411" />
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Temporal Constraint&lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; tc24&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; choice_start_connector&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev25&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev29&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [ε, ∞]&lt;/br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: x_A3 = cereal"
+           transform="translate(1721,110)"
+           id="g413">
+          <rect
+             rx="5"
+             ry="5"
+             x="0"
+             y="0"
+             width="0"
+             height="0"
+             id="rect415"
+             style="fill:#ffffff" />
+          <g
+             id="g417">
+            <g
+               id="g419" />
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Temporal Constraint&lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; tc25&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; choice_end_connector&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev30&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev26&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [ε, ∞]&lt;/br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: x_A3 = cereal"
+           transform="translate(2094,110)"
+           id="g421">
+          <rect
+             rx="5"
+             ry="5"
+             x="0"
+             y="0"
+             width="0"
+             height="0"
+             id="rect423"
+             style="fill:#ffffff" />
+          <g
+             id="g425">
+            <g
+               id="g427" />
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Temporal Constraint&lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; tc26&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; parallel_start_connector&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev23&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev25&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [ε, ∞]&lt;/br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: true"
+           transform="translate(1651,110)"
+           id="g429">
+          <rect
+             rx="5"
+             ry="5"
+             x="0"
+             y="0"
+             width="0"
+             height="0"
+             id="rect431"
+             style="fill:#ffffff" />
+          <g
+             id="g433">
+            <g
+               id="g435" />
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Temporal Constraint&lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; tc27&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; parallel_end_connector&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev26&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev24&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [ε, ∞]&lt;/br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: true"
+           transform="translate(2290,65)"
+           id="g437">
+          <rect
+             rx="5"
+             ry="5"
+             x="0"
+             y="0"
+             width="0"
+             height="0"
+             id="rect439"
+             style="fill:#ffffff" />
+          <g
+             id="g441">
+            <g
+               id="g443" />
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Temporal Constraint&lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; tc28&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; choice_start_connector&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev31&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev33&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [ε, ∞]&lt;/br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: x_R2 = milk"
+           transform="translate(1862,200)"
+           id="g445">
+          <rect
+             rx="5"
+             ry="5"
+             x="0"
+             y="0"
+             width="0"
+             height="0"
+             id="rect447"
+             style="fill:#ffffff" />
+          <g
+             id="g449">
+            <g
+               id="g451" />
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Temporal Constraint&lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; tc29&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; choice_end_connector&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev34&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev32&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [ε, ∞]&lt;/br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: x_R2 = milk"
+           transform="translate(2255,200)"
+           id="g453">
+          <rect
+             rx="5"
+             ry="5"
+             x="0"
+             y="0"
+             width="0"
+             height="0"
+             id="rect455"
+             style="fill:#ffffff" />
+          <g
+             id="g457">
+            <g
+               id="g459" />
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Temporal Constraint&lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; tc30&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; choice_start_connector&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev31&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev35&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [ε, ∞]&lt;/br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: x_R2 = creamcheese"
+           transform="translate(1862,290)"
+           id="g461">
+          <rect
+             rx="5"
+             ry="5"
+             x="0"
+             y="0"
+             width="0"
+             height="0"
+             id="rect463"
+             style="fill:#ffffff" />
+          <g
+             id="g465">
+            <g
+               id="g467" />
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Temporal Constraint&lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; tc31&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; choice_end_connector&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev36&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev32&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [ε, ∞]&lt;/br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: x_R2 = creamcheese"
+           transform="translate(2255,290)"
+           id="g469">
+          <rect
+             rx="5"
+             ry="5"
+             x="0"
+             y="0"
+             width="0"
+             height="0"
+             id="rect471"
+             style="fill:#ffffff" />
+          <g
+             id="g473">
+            <g
+               id="g475" />
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Temporal Constraint&lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; tc32&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; parallel_start_connector&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev23&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev31&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [ε, ∞]&lt;/br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: true"
+           transform="translate(1686,250)"
+           id="g477">
+          <rect
+             rx="5"
+             ry="5"
+             x="0"
+             y="0"
+             width="0"
+             height="0"
+             id="rect479"
+             style="fill:#ffffff" />
+          <g
+             id="g481">
+            <g
+               id="g483" />
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Temporal Constraint&lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; tc33&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; parallel_end_connector&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev32&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev24&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [ε, ∞]&lt;/br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: true"
+           transform="translate(2325,245)"
+           id="g485">
+          <rect
+             rx="5"
+             ry="5"
+             x="0"
+             y="0"
+             width="0"
+             height="0"
+             id="rect487"
+             style="fill:#ffffff" />
+          <g
+             id="g489">
+            <g
+               id="g491" />
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Temporal Constraint&lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; tc34&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; sequence_connector&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev16&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev23&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [ε, ∞]&lt;/br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: true"
+           transform="translate(1581,200)"
+           id="g493">
+          <rect
+             rx="5"
+             ry="5"
+             x="0"
+             y="0"
+             width="0"
+             height="0"
+             id="rect495"
+             style="fill:#ffffff" />
+          <g
+             id="g497">
+            <g
+               id="g499" />
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Temporal Constraint&lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; tc35&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; choice_start_connector&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev37&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev39&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [ε, ∞]&lt;/br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: x_A4 = cereal"
+           transform="translate(2465,110)"
+           id="g501">
+          <rect
+             rx="5"
+             ry="5"
+             x="0"
+             y="0"
+             width="0"
+             height="0"
+             id="rect503"
+             style="fill:#ffffff" />
+          <g
+             id="g505">
+            <g
+               id="g507" />
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Temporal Constraint&lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; tc36&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; choice_end_connector&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev40&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev38&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [ε, ∞]&lt;/br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: x_A4 = cereal"
+           transform="translate(3002,110)"
+           id="g509">
+          <rect
+             rx="5"
+             ry="5"
+             x="0"
+             y="0"
+             width="0"
+             height="0"
+             id="rect511"
+             style="fill:#ffffff" />
+          <g
+             id="g513">
+            <g
+               id="g515" />
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Temporal Constraint&lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; tc37&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; sequence_connector&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev42&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev43&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [ε, ∞]&lt;/br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: x_A4 = bagel"
+           transform="translate(2784,200)"
+           id="g517">
+          <rect
+             rx="5"
+             ry="5"
+             x="0"
+             y="0"
+             width="0"
+             height="0"
+             id="rect519"
+             style="fill:#ffffff" />
+          <g
+             id="g521">
+            <g
+               id="g523" />
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Temporal Constraint&lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; tc41&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; choice_start_connector&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev37&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev41&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [ε, ∞]&lt;/br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: x_A4 = bagel"
+           transform="translate(2465,200)"
+           id="g525">
+          <rect
+             rx="5"
+             ry="5"
+             x="0"
+             y="0"
+             width="0"
+             height="0"
+             id="rect527"
+             style="fill:#ffffff" />
+          <g
+             id="g529">
+            <g
+               id="g531" />
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Temporal Constraint&lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; tc42&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; choice_end_connector&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev44&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev38&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [ε, ∞]&lt;/br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: x_A4 = bagel"
+           transform="translate(3220,200)"
+           id="g533">
+          <rect
+             rx="5"
+             ry="5"
+             x="0"
+             y="0"
+             width="0"
+             height="0"
+             id="rect535"
+             style="fill:#ffffff" />
+          <g
+             id="g537">
+            <g
+               id="g539" />
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Temporal Constraint&lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; tc43&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; sequence_connector&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev24&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev37&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [ε, ∞]&lt;/br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: true"
+           transform="translate(2395,155)"
+           id="g541">
+          <rect
+             rx="5"
+             ry="5"
+             x="0"
+             y="0"
+             width="0"
+             height="0"
+             id="rect543"
+             style="fill:#ffffff" />
+          <g
+             id="g545">
+            <g
+               id="g547" />
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Temporal Constraint&lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; tc44&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; steve&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev3&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev9&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [ε, ∞]&lt;/br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: true"
+           transform="translate(125,260)"
+           id="g549">
+          <rect
+             rx="5"
+             ry="5"
+             x="0"
+             y="0"
+             width="0"
+             height="0"
+             id="rect551"
+             style="fill:#ffffff" />
+          <g
+             id="g553">
+            <g
+               id="g555" />
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Temporal Constraint&lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; tc45&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; steve&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev25&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev31&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [ε, ∞]&lt;/br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: true"
+           transform="translate(1721,220)"
+           id="g557">
+          <rect
+             rx="5"
+             ry="5"
+             x="0"
+             y="0"
+             width="0"
+             height="0"
+             id="rect559"
+             style="fill:#ffffff" />
+          <g
+             id="g561">
+            <g
+               id="g563" />
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Temporal Constraint&lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; tc46&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; steve&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev1&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev38&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [0, 7]&lt;/br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: true"
+           transform="translate(1637.5,340)"
+           id="g565">
+          <rect
+             rx="5"
+             ry="5"
+             x="0"
+             y="0"
+             width="0"
+             height="0"
+             id="rect567"
+             style="fill:#ffffff" />
+          <g
+             id="g569">
+            <g
+               id="g571" />
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           transform="translate(261.5,20)"
+           original-title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;          Episode          &lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; ep1&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; h:Human.make_choice_1()&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev5&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev6&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [0.5, 1]&lt;/br/&gt;&lt;strong&gt;Dispatch:&lt;/strong&gt; (get human mug)&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: x_A1 = mug&lt;br/&gt;&lt;strong&gt;State Constraint:&lt;/strong&gt; true&lt;br/&gt;&lt;strong&gt;Macro TPN ID:&lt;/strong&gt; "
+           id="g573">
+          <rect
+             rx="5"
+             ry="5"
+             x="-64.5"
+             y="-11"
+             width="129"
+             height="22"
+             id="rect575"
+             style="fill:#ffffff" />
+          <g
+             transform="translate(-64.5,-11)"
+             id="g577">
+            <g
+               id="g579">
+              <g
+                 id="g581">
+                <rect
+                   class="dispatch-box"
+                   width="129"
+                   height="22"
+                   rx="5"
+                   ry="5"
+                   style="fill:#ffc0c0;stroke:#9a4545;stroke-width:1"
+                   id="rect583"
+                   x="0"
+                   y="0" />
+                <text
+                   style="font-family:sans-serif"
+                   text-anchor="left"
+                   y="16"
+                   id="text585">
+                  <tspan
+                     x="3"
+                     style="fill:#9a4545"
+                     id="tspan587">(get human mug)</tspan>
+                </text>
+              </g>
+            </g>
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           transform="translate(261.5,110)"
+           original-title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;          Episode          &lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; ep2&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; h:Human.make_choice_2()&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev7&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev8&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [0.5, 1]&lt;/br/&gt;&lt;strong&gt;Dispatch:&lt;/strong&gt; (get human glass)&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: x_A1 = glass&lt;br/&gt;&lt;strong&gt;State Constraint:&lt;/strong&gt; true&lt;br/&gt;&lt;strong&gt;Macro TPN ID:&lt;/strong&gt; "
+           id="g589">
+          <rect
+             rx="5"
+             ry="5"
+             x="-66.5"
+             y="-11"
+             width="133"
+             height="22"
+             id="rect591"
+             style="fill:#ffffff" />
+          <g
+             transform="translate(-66.5,-11)"
+             id="g593">
+            <g
+               id="g595">
+              <g
+                 id="g597">
+                <rect
+                   class="dispatch-box"
+                   width="133"
+                   height="22"
+                   rx="5"
+                   ry="5"
+                   style="fill:#ffc0c0;stroke:#9a4545;stroke-width:1"
+                   id="rect599"
+                   x="0"
+                   y="0" />
+                <text
+                   style="font-family:sans-serif"
+                   text-anchor="left"
+                   y="16"
+                   id="text601">
+                  <tspan
+                     x="3"
+                     style="fill:#9a4545"
+                     id="tspan603">(get human glass)</tspan>
+                </text>
+              </g>
+            </g>
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           transform="translate(469.5,200)"
+           original-title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;          Episode          &lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; ep3&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; r:Robot.make_choice_1()&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev11&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev12&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [0.5, 1]&lt;/br/&gt;&lt;strong&gt;Dispatch:&lt;/strong&gt; (get robot grounds)&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: x_R1 = grounds&lt;br/&gt;&lt;strong&gt;State Constraint:&lt;/strong&gt; true&lt;br/&gt;&lt;strong&gt;Macro TPN ID:&lt;/strong&gt; "
+           id="g605">
+          <rect
+             rx="5"
+             ry="5"
+             x="-71.5"
+             y="-11"
+             width="143"
+             height="22"
+             id="rect607"
+             style="fill:#ffffff" />
+          <g
+             transform="translate(-71.5,-11)"
+             id="g609">
+            <g
+               id="g611">
+              <g
+                 id="g613">
+                <rect
+                   class="dispatch-box"
+                   width="143"
+                   height="22"
+                   rx="5"
+                   ry="5"
+                   style="fill:#ffc0c0;stroke:#9a4545;stroke-width:1"
+                   id="rect615"
+                   x="0"
+                   y="0" />
+                <text
+                   style="font-family:sans-serif"
+                   text-anchor="left"
+                   y="16"
+                   id="text617">
+                  <tspan
+                     x="3"
+                     style="fill:#9a4545"
+                     id="tspan619">(get robot grounds)</tspan>
+                </text>
+              </g>
+            </g>
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           transform="translate(469.5,290)"
+           original-title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;          Episode          &lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; ep4&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; r:Robot.make_choice_2()&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev13&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev14&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [0.5, 1]&lt;/br/&gt;&lt;strong&gt;Dispatch:&lt;/strong&gt; (get robot juice)&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: x_R1 = juice&lt;br/&gt;&lt;strong&gt;State Constraint:&lt;/strong&gt; true&lt;br/&gt;&lt;strong&gt;Macro TPN ID:&lt;/strong&gt; "
+           id="g621">
+          <rect
+             rx="5"
+             ry="5"
+             x="-59.5"
+             y="-11"
+             width="119"
+             height="22"
+             id="rect623"
+             style="fill:#ffffff" />
+          <g
+             transform="translate(-59.5,-11)"
+             id="g625">
+            <g
+               id="g627">
+              <g
+                 id="g629">
+                <rect
+                   class="dispatch-box"
+                   width="119"
+                   height="22"
+                   rx="5"
+                   ry="5"
+                   style="fill:#ffc0c0;stroke:#9a4545;stroke-width:1"
+                   id="rect631"
+                   x="0"
+                   y="0" />
+                <text
+                   style="font-family:sans-serif"
+                   text-anchor="left"
+                   y="16"
+                   id="text633">
+                  <tspan
+                     x="3"
+                     style="fill:#9a4545"
+                     id="tspan635">(get robot juice)</tspan>
+                </text>
+              </g>
+            </g>
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;          Episode          &lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; ep5&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; h:Human.make_choice_1()&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev17&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev18&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [0.5, 1]&lt;/br/&gt;&lt;strong&gt;Dispatch:&lt;/strong&gt; (pour-juice human juice glass)&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: x_A2 = juice&lt;br/&gt;&lt;strong&gt;State Constraint:&lt;/strong&gt; true&lt;br/&gt;&lt;strong&gt;Macro TPN ID:&lt;/strong&gt; "
+           transform="translate(1002,155)"
+           id="g637">
+          <rect
+             rx="5"
+             ry="5"
+             x="-109.5"
+             y="-11"
+             width="219"
+             height="22"
+             id="rect639"
+             style="fill:#ffffff" />
+          <g
+             transform="translate(-109.5,-11)"
+             id="g641">
+            <g
+               id="g643">
+              <g
+                 id="g645">
+                <rect
+                   class="dispatch-box"
+                   width="219"
+                   height="22"
+                   rx="5"
+                   ry="5"
+                   style="fill:#ffc0c0;stroke:#9a4545;stroke-width:1"
+                   id="rect647"
+                   x="0"
+                   y="0" />
+                <text
+                   style="font-family:sans-serif"
+                   text-anchor="left"
+                   y="16"
+                   id="text649">
+                  <tspan
+                     x="3"
+                     style="fill:#9a4545"
+                     id="tspan651">(pour-juice human juice glass)</tspan>
+                </text>
+              </g>
+            </g>
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           transform="translate(1002,245)"
+           original-title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;          Episode          &lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; ep6&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; h:Human.make_choice_2()&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev19&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev20&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [3, 5]&lt;/br/&gt;&lt;strong&gt;Dispatch:&lt;/strong&gt; (make-coffee human grounds)&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: x_A2 = coffee&lt;br/&gt;&lt;strong&gt;State Constraint:&lt;/strong&gt; true&lt;br/&gt;&lt;strong&gt;Macro TPN ID:&lt;/strong&gt; "
+           id="g653">
+          <rect
+             rx="5"
+             ry="5"
+             x="-111"
+             y="-11"
+             width="222"
+             height="22"
+             id="rect655"
+             style="fill:#ffffff" />
+          <g
+             transform="translate(-111,-11)"
+             id="g657">
+            <g
+               id="g659">
+              <g
+                 id="g661">
+                <rect
+                   class="dispatch-box"
+                   width="222"
+                   height="22"
+                   rx="5"
+                   ry="5"
+                   style="fill:#ffc0c0;stroke:#9a4545;stroke-width:1"
+                   id="rect663"
+                   x="0"
+                   y="0" />
+                <text
+                   style="font-family:sans-serif"
+                   text-anchor="left"
+                   y="16"
+                   id="text665">
+                  <tspan
+                     x="3"
+                     style="fill:#9a4545"
+                     id="tspan667">(make-coffee human grounds)</tspan>
+                </text>
+              </g>
+            </g>
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;          Episode          &lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; ep7&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; h:Human.make_choice_2()&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev21&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev22&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [0.5, 1]&lt;/br/&gt;&lt;strong&gt;Dispatch:&lt;/strong&gt; (pour-coffee human mug)&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: x_A2 = coffee&lt;br/&gt;&lt;strong&gt;State Constraint:&lt;/strong&gt; true&lt;br/&gt;&lt;strong&gt;Macro TPN ID:&lt;/strong&gt; "
+           transform="translate(1347,245)"
+           id="g669">
+          <rect
+             rx="5"
+             ry="5"
+             x="-94"
+             y="-11"
+             width="188"
+             height="22"
+             id="rect671"
+             style="fill:#ffffff" />
+          <g
+             transform="translate(-94,-11)"
+             id="g673">
+            <g
+               id="g675">
+              <g
+                 id="g677">
+                <rect
+                   class="dispatch-box"
+                   width="188"
+                   height="22"
+                   rx="5"
+                   ry="5"
+                   style="fill:#ffc0c0;stroke:#9a4545;stroke-width:1"
+                   id="rect679"
+                   x="0"
+                   y="0" />
+                <text
+                   style="font-family:sans-serif"
+                   text-anchor="left"
+                   y="16"
+                   id="text681">
+                  <tspan
+                     x="3"
+                     style="fill:#9a4545"
+                     id="tspan683">(pour-coffee human mug)</tspan>
+                </text>
+              </g>
+            </g>
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;          Episode          &lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; ep8&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; h:Human.make_choice_1()&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev27&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev28&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [0.5, 1]&lt;/br/&gt;&lt;strong&gt;Dispatch:&lt;/strong&gt; (get human bagel)&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: x_A3 = bagel&lt;br/&gt;&lt;strong&gt;State Constraint:&lt;/strong&gt; true&lt;br/&gt;&lt;strong&gt;Macro TPN ID:&lt;/strong&gt; "
+           transform="translate(1862,20)"
+           id="g685">
+          <rect
+             rx="5"
+             ry="5"
+             x="-68.5"
+             y="-11"
+             width="137"
+             height="22"
+             id="rect687"
+             style="fill:#ffffff" />
+          <g
+             transform="translate(-68.5,-11)"
+             id="g689">
+            <g
+               id="g691">
+              <g
+                 id="g693">
+                <rect
+                   class="dispatch-box"
+                   width="137"
+                   height="22"
+                   rx="5"
+                   ry="5"
+                   style="fill:#ffc0c0;stroke:#9a4545;stroke-width:1"
+                   id="rect695"
+                   x="0"
+                   y="0" />
+                <text
+                   style="font-family:sans-serif"
+                   text-anchor="left"
+                   y="16"
+                   id="text697">
+                  <tspan
+                     x="3"
+                     style="fill:#9a4545"
+                     id="tspan699">(get human bagel)</tspan>
+                </text>
+              </g>
+            </g>
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;          Episode          &lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; ep9&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; h:Human.make_choice_2()&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev29&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev30&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [0.5, 1]&lt;/br/&gt;&lt;strong&gt;Dispatch:&lt;/strong&gt; (get human cereal)&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: x_A3 = cereal&lt;br/&gt;&lt;strong&gt;State Constraint:&lt;/strong&gt; true&lt;br/&gt;&lt;strong&gt;Macro TPN ID:&lt;/strong&gt; "
+           transform="translate(1862,110)"
+           id="g701">
+          <rect
+             rx="5"
+             ry="5"
+             x="-71"
+             y="-11"
+             width="142"
+             height="22"
+             id="rect703"
+             style="fill:#ffffff" />
+          <g
+             transform="translate(-71,-11)"
+             id="g705">
+            <g
+               id="g707">
+              <g
+                 id="g709">
+                <rect
+                   class="dispatch-box"
+                   width="142"
+                   height="22"
+                   rx="5"
+                   ry="5"
+                   style="fill:#ffc0c0;stroke:#9a4545;stroke-width:1"
+                   id="rect711"
+                   x="0"
+                   y="0" />
+                <text
+                   style="font-family:sans-serif"
+                   text-anchor="left"
+                   y="16"
+                   id="text713">
+                  <tspan
+                     x="3"
+                     style="fill:#9a4545"
+                     id="tspan715">(get human cereal)</tspan>
+                </text>
+              </g>
+            </g>
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           transform="translate(2094,200)"
+           original-title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;          Episode          &lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; ep10&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; r:Robot.make_choice_1()&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev33&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev34&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [0.5, 1]&lt;/br/&gt;&lt;strong&gt;Dispatch:&lt;/strong&gt; (get robot milk)&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: x_R2 = milk&lt;br/&gt;&lt;strong&gt;State Constraint:&lt;/strong&gt; true&lt;br/&gt;&lt;strong&gt;Macro TPN ID:&lt;/strong&gt; "
+           id="g717">
+          <rect
+             rx="5"
+             ry="5"
+             x="-57.5"
+             y="-11"
+             width="115"
+             height="22"
+             id="rect719"
+             style="fill:#ffffff" />
+          <g
+             transform="translate(-57.5,-11)"
+             id="g721">
+            <g
+               id="g723">
+              <g
+                 id="g725">
+                <rect
+                   class="dispatch-box"
+                   width="115"
+                   height="22"
+                   rx="5"
+                   ry="5"
+                   style="fill:#ffc0c0;stroke:#9a4545;stroke-width:1"
+                   id="rect727"
+                   x="0"
+                   y="0" />
+                <text
+                   style="font-family:sans-serif"
+                   text-anchor="left"
+                   y="16"
+                   id="text729">
+                  <tspan
+                     x="3"
+                     style="fill:#9a4545"
+                     id="tspan731">(get robot milk)</tspan>
+                </text>
+              </g>
+            </g>
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;          Episode          &lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; ep11&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; r:Robot.make_choice_2()&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev35&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev36&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [0.5, 1]&lt;/br/&gt;&lt;strong&gt;Dispatch:&lt;/strong&gt; (get robot creamcheese)&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: x_R2 = creamcheese&lt;br/&gt;&lt;strong&gt;State Constraint:&lt;/strong&gt; true&lt;br/&gt;&lt;strong&gt;Macro TPN ID:&lt;/strong&gt; "
+           transform="translate(2094,290)"
+           id="g733">
+          <rect
+             rx="5"
+             ry="5"
+             x="-91"
+             y="-11"
+             width="182"
+             height="22"
+             id="rect735"
+             style="fill:#ffffff" />
+          <g
+             transform="translate(-91,-11)"
+             id="g737">
+            <g
+               id="g739">
+              <g
+                 id="g741">
+                <rect
+                   class="dispatch-box"
+                   width="182"
+                   height="22"
+                   rx="5"
+                   ry="5"
+                   style="fill:#ffc0c0;stroke:#9a4545;stroke-width:1"
+                   id="rect743"
+                   x="0"
+                   y="0" />
+                <text
+                   style="font-family:sans-serif"
+                   text-anchor="left"
+                   y="16"
+                   id="text745">
+                  <tspan
+                     x="3"
+                     style="fill:#9a4545"
+                     id="tspan747">(get robot creamcheese)</tspan>
+                </text>
+              </g>
+            </g>
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;          Episode          &lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; ep12&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; h:Human.make_choice_1()&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev39&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev40&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [1, 2]&lt;/br/&gt;&lt;strong&gt;Dispatch:&lt;/strong&gt; (mix human cereal milk)&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: x_A4 = cereal&lt;br/&gt;&lt;strong&gt;State Constraint:&lt;/strong&gt; true&lt;br/&gt;&lt;strong&gt;Macro TPN ID:&lt;/strong&gt; "
+           transform="translate(2624.5,110)"
+           id="g749">
+          <rect
+             rx="5"
+             ry="5"
+             x="-89.5"
+             y="-11"
+             width="179"
+             height="22"
+             id="rect751"
+             style="fill:#ffffff" />
+          <g
+             transform="translate(-89.5,-11)"
+             id="g753">
+            <g
+               id="g755">
+              <g
+                 id="g757">
+                <rect
+                   class="dispatch-box"
+                   width="179"
+                   height="22"
+                   rx="5"
+                   ry="5"
+                   style="fill:#ffc0c0;stroke:#9a4545;stroke-width:1"
+                   id="rect759"
+                   x="0"
+                   y="0" />
+                <text
+                   style="font-family:sans-serif"
+                   text-anchor="left"
+                   y="16"
+                   id="text761">
+                  <tspan
+                     x="3"
+                     style="fill:#9a4545"
+                     id="tspan763">(mix human cereal milk)</tspan>
+                </text>
+              </g>
+            </g>
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;          Episode          &lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; ep13&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; h:Human.make_choice_2()&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev41&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev42&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [3, 5]&lt;/br/&gt;&lt;strong&gt;Dispatch:&lt;/strong&gt; (toast human bagel)&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: x_A4 = bagel&lt;br/&gt;&lt;strong&gt;State Constraint:&lt;/strong&gt; true&lt;br/&gt;&lt;strong&gt;Macro TPN ID:&lt;/strong&gt; "
+           transform="translate(2624.5,200)"
+           id="g765">
+          <rect
+             rx="5"
+             ry="5"
+             x="-74.5"
+             y="-11"
+             width="149"
+             height="22"
+             id="rect767"
+             style="fill:#ffffff" />
+          <g
+             transform="translate(-74.5,-11)"
+             id="g769">
+            <g
+               id="g771">
+              <g
+                 id="g773">
+                <rect
+                   class="dispatch-box"
+                   width="149"
+                   height="22"
+                   rx="5"
+                   ry="5"
+                   style="fill:#ffc0c0;stroke:#9a4545;stroke-width:1"
+                   id="rect775"
+                   x="0"
+                   y="0" />
+                <text
+                   style="font-family:sans-serif"
+                   text-anchor="left"
+                   y="16"
+                   id="text777">
+                  <tspan
+                     x="3"
+                     style="fill:#9a4545"
+                     id="tspan779">(toast human bagel)</tspan>
+                </text>
+              </g>
+            </g>
+          </g>
+        </g>
+        <g
+           style="opacity:1"
+           class="edgeLabel enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;          Episode          &lt;/h4&gt;&lt;/strong&gt;&lt;br/&gt;&lt;strong&gt;ID:&lt;/strong&gt; ep14&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; h:Human.make_choice_2()&lt;br/&gt;&lt;strong&gt;From:&lt;/strong&gt; ev43&lt;br/&gt;&lt;strong&gt;To:&lt;/strong&gt; ev44&lt;br/&gt;&lt;strong&gt;Duration:&lt;/strong&gt; [1, 2]&lt;/br/&gt;&lt;strong&gt;Dispatch:&lt;/strong&gt; (add-spread human bagel creamcheese)&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt;: x_A4 = bagel&lt;br/&gt;&lt;strong&gt;State Constraint:&lt;/strong&gt; true&lt;br/&gt;&lt;strong&gt;Macro TPN ID:&lt;/strong&gt; "
+           transform="translate(3002,200)"
+           id="g781">
+          <rect
+             rx="5"
+             ry="5"
+             x="-148"
+             y="-11"
+             width="296"
+             height="22"
+             id="rect783"
+             style="fill:#ffffff" />
+          <g
+             transform="translate(-148,-11)"
+             id="g785">
+            <g
+               id="g787">
+              <g
+                 id="g789">
+                <rect
+                   class="dispatch-box"
+                   width="296"
+                   height="22"
+                   rx="5"
+                   ry="5"
+                   style="fill:#ffc0c0;stroke:#9a4545;stroke-width:1"
+                   id="rect791"
+                   x="0"
+                   y="0" />
+                <text
+                   style="font-family:sans-serif"
+                   text-anchor="left"
+                   y="16"
+                   id="text793">
+                  <tspan
+                     x="3"
+                     style="fill:#9a4545"
+                     id="tspan795">(add-spread human bagel creamcheese)</tspan>
+                </text>
+              </g>
+            </g>
+          </g>
+        </g>
+      </g>
+      <g
+         class="nodes"
+         id="g797">
+        <g
+           style="opacity:1"
+           class="node enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev1&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; START_PARALLEL&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; true&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; "
+           transform="translate(20,295)"
+           id="g799">
+          <use
+             xlink:href="#event"
+             id="use801"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev2&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; END_PARALLEL&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; true&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; "
+           transform="translate(716,200)"
+           id="g803">
+          <use
+             xlink:href="#event"
+             id="use805"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev3&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; run_choice_0_start&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; true&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; x_A1 (uncontrollable)"
+           transform="translate(90,155)"
+           id="g807">
+          <use
+             xlink:href="#choice-event-uncontrollable"
+             id="use809"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev4&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; run_choice_0_end&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; true&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; "
+           transform="translate(576,110)"
+           id="g811">
+          <use
+             xlink:href="#event"
+             id="use813"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev5&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; Human.make_choice_1_start&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; x_A1 = mug&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; "
+           transform="translate(160,20)"
+           id="g815">
+          <use
+             xlink:href="#event"
+             id="use817"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           transform="translate(363,20)"
+           original-title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev6&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; Human.make_choice_1_end&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; x_A1 = mug&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; "
+           id="g819">
+          <use
+             xlink:href="#event"
+             id="use821"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev7&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; Human.make_choice_2_start&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; x_A1 = glass&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; "
+           transform="translate(160,110)"
+           id="g823">
+          <use
+             xlink:href="#event"
+             id="use825"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev8&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; Human.make_choice_2_end&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; x_A1 = glass&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; "
+           transform="translate(363,110)"
+           id="g827">
+          <use
+             xlink:href="#event"
+             id="use829"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev9&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; run_choice_1_start&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; true&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; x_R1 (controllable)"
+           transform="translate(160,290)"
+           id="g831">
+          <use
+             xlink:href="#choice-event-controllable"
+             id="use833"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev10&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; run_choice_1_end&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; true&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; "
+           transform="translate(646,290)"
+           id="g835">
+          <use
+             xlink:href="#event"
+             id="use837"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev11&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; Robot.make_choice_1_start&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; x_R1 = grounds&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; "
+           transform="translate(363,200)"
+           id="g839">
+          <use
+             xlink:href="#event"
+             id="use841"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev12&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; Robot.make_choice_1_end&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; x_R1 = grounds&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; "
+           transform="translate(576,200)"
+           id="g843">
+          <use
+             xlink:href="#event"
+             id="use845"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev13&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; Robot.make_choice_2_start&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; x_R1 = juice&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; "
+           transform="translate(363,290)"
+           id="g847">
+          <use
+             xlink:href="#event"
+             id="use849"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev14&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; Robot.make_choice_2_end&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; x_R1 = juice&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; "
+           transform="translate(576,290)"
+           id="g851">
+          <use
+             xlink:href="#event"
+             id="use853"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev15&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; run_choice_2_start&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; true&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; x_A2 (uncontrollable)"
+           transform="translate(786,200)"
+           id="g855">
+          <use
+             xlink:href="#choice-event-uncontrollable"
+             id="use857"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev16&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; run_choice_2_end&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; true&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; "
+           transform="translate(1546,200)"
+           id="g859">
+          <use
+             xlink:href="#event"
+             id="use861"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev17&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; Human.make_choice_1_start&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; x_A2 = juice&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; "
+           transform="translate(856,155)"
+           id="g863">
+          <use
+             xlink:href="#event"
+             id="use865"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev18&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; Human.make_choice_1_end&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; x_A2 = juice&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; "
+           transform="translate(1148,155)"
+           id="g867">
+          <use
+             xlink:href="#event"
+             id="use869"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           transform="translate(856,245)"
+           original-title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev19&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; Human.make_choice_2_start&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; x_A2 = coffee&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; "
+           id="g871">
+          <use
+             xlink:href="#event"
+             id="use873"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev20&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; Human.make_choice_2_end&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; x_A2 = coffee&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; "
+           transform="translate(1148,245)"
+           id="g875">
+          <use
+             xlink:href="#event"
+             id="use877"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev21&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; Human.make_choice_2_start&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; x_A2 = coffee&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; "
+           transform="translate(1218,245)"
+           id="g879">
+          <use
+             xlink:href="#event"
+             id="use881"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev22&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; Human.make_choice_2_end&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; x_A2 = coffee&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; "
+           transform="translate(1476,245)"
+           id="g883">
+          <use
+             xlink:href="#event"
+             id="use885"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev23&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; START_PARALLEL&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; true&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; "
+           transform="translate(1616,200)"
+           id="g887">
+          <use
+             xlink:href="#event"
+             id="use889"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev24&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; END_PARALLEL&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; true&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; "
+           transform="translate(2360,155)"
+           id="g891">
+          <use
+             xlink:href="#event"
+             id="use893"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev25&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; run_choice_3_start&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; true&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; x_A3 (uncontrollable)"
+           transform="translate(1686,110)"
+           id="g895">
+          <use
+             xlink:href="#choice-event-uncontrollable"
+             id="use897"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev26&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; run_choice_3_end&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; true&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; "
+           transform="translate(2220,65)"
+           id="g899">
+          <use
+             xlink:href="#event"
+             id="use901"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev27&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; Human.make_choice_1_start&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; x_A3 = bagel&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; "
+           transform="translate(1756,20)"
+           id="g903">
+          <use
+             xlink:href="#event"
+             id="use905"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev28&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; Human.make_choice_1_end&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; x_A3 = bagel&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; "
+           transform="translate(1968,20)"
+           id="g907">
+          <use
+             xlink:href="#event"
+             id="use909"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev29&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; Human.make_choice_2_start&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; x_A3 = cereal&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; "
+           transform="translate(1756,110)"
+           id="g911">
+          <use
+             xlink:href="#event"
+             id="use913"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev30&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; Human.make_choice_2_end&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; x_A3 = cereal&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; "
+           transform="translate(1968,110)"
+           id="g915">
+          <use
+             xlink:href="#event"
+             id="use917"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           transform="translate(1756,245)"
+           original-title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev31&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; run_choice_4_start&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; true&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; x_R2 (controllable)"
+           id="g919">
+          <use
+             xlink:href="#choice-event-controllable"
+             id="use921"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           transform="translate(2290,245)"
+           original-title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev32&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; run_choice_4_end&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; true&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; "
+           id="g923">
+          <use
+             xlink:href="#event"
+             id="use925"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev33&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; Robot.make_choice_1_start&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; x_R2 = milk&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; "
+           transform="translate(1968,200)"
+           id="g927">
+          <use
+             xlink:href="#event"
+             id="use929"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           transform="translate(2220,200)"
+           original-title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev34&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; Robot.make_choice_1_end&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; x_R2 = milk&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; "
+           id="g931">
+          <use
+             xlink:href="#event"
+             id="use933"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev35&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; Robot.make_choice_2_start&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; x_R2 = creamcheese&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; "
+           transform="translate(1968,290)"
+           id="g935">
+          <use
+             xlink:href="#event"
+             id="use937"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           transform="translate(2220,290)"
+           original-title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev36&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; Robot.make_choice_2_end&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; x_R2 = creamcheese&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; "
+           id="g939">
+          <use
+             xlink:href="#event"
+             id="use941"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev37&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; run_choice_5_start&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; true&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; x_A4 (uncontrollable)"
+           transform="translate(2430,155)"
+           id="g943">
+          <use
+             xlink:href="#choice-event-uncontrollable"
+             id="use945"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev38&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; run_choice_5_end&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; true&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; "
+           transform="translate(3255,200)"
+           id="g947">
+          <use
+             xlink:href="#event"
+             id="use949"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev39&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; Human.make_choice_1_start&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; x_A4 = cereal&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; "
+           transform="translate(2500,110)"
+           id="g951">
+          <use
+             xlink:href="#event"
+             id="use953"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev40&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; Human.make_choice_1_end&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; x_A4 = cereal&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; "
+           transform="translate(2749,110)"
+           id="g955">
+          <use
+             xlink:href="#event"
+             id="use957"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev41&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; Human.make_choice_2_start&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; x_A4 = bagel&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; "
+           transform="translate(2500,200)"
+           id="g959">
+          <use
+             xlink:href="#event"
+             id="use961"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev42&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; Human.make_choice_2_end&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; x_A4 = bagel&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; "
+           transform="translate(2749,200)"
+           id="g963">
+          <use
+             xlink:href="#event"
+             id="use965"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev43&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; Human.make_choice_2_start&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; x_A4 = bagel&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; "
+           transform="translate(2819,200)"
+           id="g967">
+          <use
+             xlink:href="#event"
+             id="use969"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+        <g
+           style="opacity:1"
+           class="node enter"
+           title="&lt;strong&gt;&lt;h4 class=&quot;tooltip-title&quot;&gt;Event&lt;/h4&gt;&lt;/strong&gt;&lt;strong&gt;ID:&lt;/strong&gt; ev44&lt;br/&gt;&lt;strong&gt;Name:&lt;/strong&gt; Human.make_choice_2_end&lt;br/&gt;&lt;strong&gt;Guard:&lt;/strong&gt; x_A4 = bagel&lt;br/&gt;&lt;strong&gt;Choices here:&lt;/strong&gt; "
+           transform="translate(3185,200)"
+           id="g971">
+          <use
+             xlink:href="#event"
+             id="use973"
+             x="0"
+             y="0"
+             width="100%"
+             height="100%" />
+        </g>
+      </g>
+    </g>
+  </g>
+  <g
+     id="g975"
+     transform="translate(-155.01409,-67.252095)" />
+</svg>

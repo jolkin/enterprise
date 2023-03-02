@@ -1,0 +1,322 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ProbModelXML formatVersion="0.2.0">
+  <ProbNet type="InfluenceDiagram">
+    <Comment showWhenOpeningNetwork="false"><![CDATA[<<Double click to add/modify comment>>]]></Comment>
+    <DecisionCriteria>
+      <Criterion name="---" unit="---" />
+    </DecisionCriteria>
+    <AdditionalProperties />
+    <Variables>
+      <Variable name="A" type="finiteStates" role="chance">
+        <Coordinates x="280" y="92" />
+        <States>
+          <State name="absent" />
+          <State name="present" />
+        </States>
+      </Variable>
+      <Variable name="B" type="finiteStates" role="chance">
+        <Coordinates x="287" y="215" />
+        <States>
+          <State name="absent" />
+          <State name="present" />
+        </States>
+      </Variable>
+      <Variable name="C" type="finiteStates" role="chance">
+        <Coordinates x="427" y="143" />
+        <States>
+          <State name="absent" />
+          <State name="present" />
+        </States>
+      </Variable>
+      <Variable name="E" type="finiteStates" role="chance">
+        <Coordinates x="542" y="228" />
+        <States>
+          <State name="absent" />
+          <State name="present" />
+        </States>
+      </Variable>
+      <Variable name="F" type="finiteStates" role="chance">
+        <Coordinates x="546" y="332" />
+        <States>
+          <State name="absent" />
+          <State name="present" />
+        </States>
+      </Variable>
+      <Variable name="G" type="finiteStates" role="chance">
+        <Coordinates x="656" y="189" />
+        <States>
+          <State name="absent" />
+          <State name="present" />
+        </States>
+      </Variable>
+      <Variable name="H" type="finiteStates" role="chance">
+        <Coordinates x="661" y="408" />
+        <States>
+          <State name="absent" />
+          <State name="present" />
+        </States>
+      </Variable>
+      <Variable name="I" type="finiteStates" role="chance">
+        <Coordinates x="776" y="259" />
+        <States>
+          <State name="absent" />
+          <State name="present" />
+        </States>
+      </Variable>
+      <Variable name="J" type="finiteStates" role="chance">
+        <Coordinates x="787" y="341" />
+        <States>
+          <State name="absent" />
+          <State name="present" />
+        </States>
+      </Variable>
+      <Variable name="K" type="finiteStates" role="chance">
+        <Coordinates x="793" y="451" />
+        <States>
+          <State name="absent" />
+          <State name="present" />
+        </States>
+      </Variable>
+      <Variable name="L" type="finiteStates" role="chance">
+        <Coordinates x="882" y="218" />
+        <States>
+          <State name="absent" />
+          <State name="present" />
+        </States>
+      </Variable>
+      <Variable name="D" type="finiteStates" role="chance">
+        <Coordinates x="420" y="257" />
+        <States>
+          <State name="absent" />
+          <State name="present" />
+        </States>
+      </Variable>
+      <Variable name="D1" type="finiteStates" role="decision">
+        <Coordinates x="296" y="352" />
+        <States>
+          <State name="no" />
+          <State name="yes" />
+        </States>
+      </Variable>
+      <Variable name="D2" type="finiteStates" role="decision">
+        <Coordinates x="666" y="293" />
+        <States>
+          <State name="no" />
+          <State name="yes" />
+        </States>
+      </Variable>
+      <Variable name="D3" type="finiteStates" role="decision">
+        <Coordinates x="710" y="492" />
+        <States>
+          <State name="no" />
+          <State name="yes" />
+        </States>
+      </Variable>
+      <Variable name="D4" type="finiteStates" role="decision">
+        <Coordinates x="791" y="160" />
+        <States>
+          <State name="no" />
+          <State name="yes" />
+        </States>
+      </Variable>
+    </Variables>
+    <Links>
+      <Link directed="true">
+        <Variable name="A" />
+        <Variable name="C" />
+      </Link>
+      <Link directed="true">
+        <Variable name="B" />
+        <Variable name="C" />
+      </Link>
+      <Link directed="true">
+        <Variable name="B" />
+        <Variable name="D1" />
+      </Link>
+      <Link directed="true">
+        <Variable name="B" />
+        <Variable name="D" />
+      </Link>
+      <Link directed="true">
+        <Variable name="C" />
+        <Variable name="E" />
+      </Link>
+      <Link directed="true">
+        <Variable name="E" />
+        <Variable name="G" />
+      </Link>
+      <Link directed="true">
+        <Variable name="E" />
+        <Variable name="D2" />
+      </Link>
+      <Link directed="true">
+        <Variable name="F" />
+        <Variable name="D2" />
+      </Link>
+      <Link directed="true">
+        <Variable name="F" />
+        <Variable name="H" />
+      </Link>
+      <Link directed="true">
+        <Variable name="G" />
+        <Variable name="D4" />
+      </Link>
+      <Link directed="true">
+        <Variable name="G" />
+        <Variable name="I" />
+      </Link>
+      <Link directed="true">
+        <Variable name="H" />
+        <Variable name="J" />
+      </Link>
+      <Link directed="true">
+        <Variable name="H" />
+        <Variable name="K" />
+      </Link>
+      <Link directed="true">
+        <Variable name="I" />
+        <Variable name="L" />
+      </Link>
+      <Link directed="true">
+        <Variable name="D" />
+        <Variable name="E" />
+      </Link>
+      <Link directed="true">
+        <Variable name="D" />
+        <Variable name="F" />
+      </Link>
+      <Link directed="true">
+        <Variable name="D1" />
+        <Variable name="D" />
+      </Link>
+      <Link directed="true">
+        <Variable name="D2" />
+        <Variable name="D3" />
+      </Link>
+      <Link directed="true">
+        <Variable name="D2" />
+        <Variable name="I" />
+      </Link>
+      <Link directed="true">
+        <Variable name="D3" />
+        <Variable name="D4" />
+      </Link>
+      <Link directed="true">
+        <Variable name="D3" />
+        <Variable name="K" />
+      </Link>
+      <Link directed="true">
+        <Variable name="D4" />
+        <Variable name="L" />
+      </Link>
+    </Links>
+    <Potentials>
+      <Potential type="Table" role="conditionalProbability">
+        <Variables>
+          <Variable name="A" />
+        </Variables>
+        <Values>0.5 0.5</Values>
+      </Potential>
+      <Potential type="Table" role="conditionalProbability">
+        <Variables>
+          <Variable name="B" />
+        </Variables>
+        <Values>0.5 0.5</Values>
+      </Potential>
+      <Potential type="Table" role="conditionalProbability">
+        <Variables>
+          <Variable name="C" />
+          <Variable name="A" />
+          <Variable name="B" />
+        </Variables>
+        <Values>0.5 0.5 0.5 0.5 0.5 0.5 0.5 0.5</Values>
+      </Potential>
+      <Potential type="Table" role="conditionalProbability">
+        <Variables>
+          <Variable name="E" />
+          <Variable name="D" />
+          <Variable name="C" />
+        </Variables>
+        <Values>0.5 0.5 0.5 0.5 0.5 0.5 0.5 0.5</Values>
+      </Potential>
+      <Potential type="Table" role="conditionalProbability">
+        <Variables>
+          <Variable name="F" />
+          <Variable name="D" />
+        </Variables>
+        <Values>0.5 0.5 0.5 0.5</Values>
+      </Potential>
+      <Potential type="Table" role="conditionalProbability">
+        <Variables>
+          <Variable name="G" />
+          <Variable name="E" />
+        </Variables>
+        <Values>0.5 0.5 0.5 0.5</Values>
+      </Potential>
+      <Potential type="Table" role="conditionalProbability">
+        <Variables>
+          <Variable name="H" />
+          <Variable name="F" />
+        </Variables>
+        <Values>0.5 0.5 0.5 0.5</Values>
+      </Potential>
+      <Potential type="Table" role="conditionalProbability">
+        <Variables>
+          <Variable name="I" />
+          <Variable name="G" />
+          <Variable name="D2" />
+        </Variables>
+        <Values>0.5 0.5 0.5 0.5 0.5 0.5 0.5 0.5</Values>
+      </Potential>
+      <Potential type="Table" role="conditionalProbability">
+        <Variables>
+          <Variable name="J" />
+          <Variable name="H" />
+        </Variables>
+        <Values>0.5 0.5 0.5 0.5</Values>
+      </Potential>
+      <Potential type="Table" role="conditionalProbability">
+        <Variables>
+          <Variable name="K" />
+          <Variable name="H" />
+          <Variable name="D3" />
+        </Variables>
+        <Values>0.5 0.5 0.5 0.5 0.5 0.5 0.5 0.5</Values>
+      </Potential>
+      <Potential type="Table" role="conditionalProbability">
+        <Variables>
+          <Variable name="L" />
+          <Variable name="I" />
+          <Variable name="D4" />
+        </Variables>
+        <Values>0.5 0.5 0.5 0.5 0.5 0.5 0.5 0.5</Values>
+      </Potential>
+      <Potential type="Table" role="conditionalProbability">
+        <Variables>
+          <Variable name="D" />
+          <Variable name="D1" />
+          <Variable name="B" />
+        </Variables>
+        <Values>0.5 0.5 0.5 0.5 0.5 0.5 0.5 0.5</Values>
+      </Potential>
+    </Potentials>
+  </ProbNet>
+  <InferenceOptions>
+    <MulticriteriaOptions>
+      <SelectedAnalysisType>UNICRITERION</SelectedAnalysisType>
+      <Unicriterion>
+        <Scales>
+          <Scale Criterion="---" Value="1.0" />
+        </Scales>
+      </Unicriterion>
+      <CostEffectiveness>
+        <Scales>
+          <Scale Criterion="---" Value="1.0" />
+        </Scales>
+        <CE_Criteria>
+          <CE_Criterion Criterion="---" Value="Cost" />
+        </CE_Criteria>
+      </CostEffectiveness>
+    </MulticriteriaOptions>
+  </InferenceOptions>
+</ProbModelXML>
