@@ -1,0 +1,9 @@
+version: '3.0'
+services:
+  enterprise:
+    build:
+      context: .
+      args:
+        UNAME
+    volumes:
+      - ./:/common-lisp/enterprise
