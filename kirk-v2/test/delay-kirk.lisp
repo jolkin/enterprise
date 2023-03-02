@@ -1,0 +1,61 @@
+(uiop:define-package #:kirk-v2-tests/delay-kirk
+    (:use #:cl
+          #:fiveam
+          #:kirk-v2
+          #:mtk-executive))
+
+(in-package #:kirk-v2-tests/delay-kirk)
+
+(defclass my-model-executive (mtk-executive:echo-executive)
+  ((events
+    :initform (safe-queue:make-queue))))
+
+(defclass my-model-dispatcher ()
+  ((executive
+    :initarg :executive)
+   (context
+    :initarg :context
+    :reader context-of)))
+
+(defmethod mtk-executive:simple-executive-make-dispatcher ((executive my-model-executive) context)
+  (make-instance 'my-model-dispatcher
+                 :executive executive
+                 :context context))
+
+(fiveam:def-suite :kirk-v2-tests/delay-kirk :in :kirk-v2)
+(fiveam:in-suite :kirk-v2-tests/delay-kirk)
+
+(fiveam:def-test delay-kirk ()
+  (let ((rmpl:*environment* (rmpl:make-environment)))
+    (rmpl:load-rmpl (asdf:system-relative-pathname :kirk-v2 "examples/morning-lecture/script.rmpl"))
+
+    ;; TODO how do we use a simulated clock in here instead?
+    ;; TODO use the kirk-callback to check which events were executed?
+
+    (let* ((child-executive (make-instance 'echo-executive))
+           (kirk (make-instance 'kirk-v2:kirk-executive
+                                :child-executive child-executive
+                                :clock (mtk-executive:make-clock :wall-clock)
+                                :dynamic-p t
+                                :verbose nil))
+           (kirk-goal (make-instance 'mtk-executive:rmpl-control-program-goal
+                                     :env rmpl:*environment*
+                                     :function-args ()
+                                     :function-designator (find-symbol (string :main)
+                                                                       (rmpl/package:find-package :morning-lecture))))
+           (kirk-model (make-instance 'mtk-executive::rmpl-model
+                                      :env rmpl:*environment*
+                                      :model (find-symbol (string :test-model)
+                                                          (rmpl/package:find-package :morning-lecture))))
+
+           (kirk-init (make-instance 'mtk-executive:rmpl-initial-state
+                                     :env rmpl:*environment*
+                                     :initial-state ()))
+           (kirk-context (mtk-executive:make-execution-context
+                          kirk kirk-model kirk-goal kirk-init
+                          (lambda (context event)
+                            (print event))))
+           (kirk-planner (mtk-executive:simple-executive-make-planner kirk kirk-context))
+           (kirk-plan (mtk-executive:simple-executive-planner-next-plans kirk-planner)))
+
+      (mtk-executive:execute-plan! kirk-context kirk-plan))))

@@ -1,0 +1,15 @@
+;;;; -*- mode: common-lisp; -*-
+;;;; Script to build Kirk's HTTP frontend to workers.
+
+(cl:load (merge-pathnames "build-common.lisp" *load-truename*))
+
+(in-package #:kirk-scripts)
+
+(pushnew :drakma-no-ssl *features*)
+(pushnew :hunchentoot-no-ssl *features*)
+
+(asdf:load-system :hunchentoot)
+(asdf:load-system :clack-handler-hunchentoot)
+(asdf:load-system :lack-middleware-accesslog)
+(asdf:load-system :kirk-v2-bins/worker-http-frontend)
+(asdf:operate 'asdf:program-op :kirk-v2-bins/worker-http-frontend)

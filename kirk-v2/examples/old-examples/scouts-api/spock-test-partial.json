@@ -1,0 +1,744 @@
+{
+  "model": {
+    "type": "rmplStrings",
+    "files": []
+  },
+  "worldState": {
+    "type": "jsonEncodedRmplObjects",
+    "worldState": {
+      "type": "object",
+      "packageName": "costa-rica",
+      "className": "world",
+      "slots": {
+        "nemesis": {
+          "type": "object",
+          "packageName": "costa-rica",
+          "className": "glider",
+          "slots": {
+            "id": 1,
+            "start-location": {
+              "type": "object",
+              "packageName": "costa-rica",
+              "className": "point",
+              "slots": {
+                "x": -87.265,
+                "y": 11.28
+              }
+            }
+          },
+          "dynamicsJson": {
+            "name": "glider",
+            "stateVariables": [
+              "x",
+              "y",
+              "z",
+              "diveAngle"
+            ],
+            "defaultDynamics": "yoMode",
+            "dynamicModes": [
+              {
+                "name": "thrusterMode",
+                "description": "AUV dynamics with a thruster",
+                "dynamicsType": "linear",
+                "controlVariables": [
+                  "vx",
+                  "vy"
+                ],
+                "stateUnits": [
+                  "m",
+                  "m",
+                  "m",
+                  "rad"
+                ],
+                "controlUnits": [
+                  "m/s",
+                  "m/s"
+                ],
+                "ltiSystem": {
+                  "A": [
+                    [
+                      0,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0
+                    ]
+                  ],
+                  "B": [
+                    [
+                      1,
+                      0
+                    ],
+                    [
+                      0,
+                      1
+                    ],
+                    [
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0
+                    ]
+                  ]
+                },
+                "stateBounds": {
+                  "stateUpperBounds": [
+                    null,
+                    null,
+                    -60,
+                    0.78
+                  ],
+                  "stateLowerBounds": [
+                    null,
+                    null,
+                    -60,
+                    0.78
+                  ]
+                },
+                "controlBounds": {
+                  "controlUpperBounds": [
+                    null,
+                    null
+                  ],
+                  "controlLowerBounds": [
+                    null,
+                    null
+                  ],
+                  "controlMagUpperBound": 0.5
+                },
+                "stochastic": null
+              },
+              {
+                "name": "yoMode",
+                "description": "AUV dynamics without thruster",
+                "dynamicsType": "linear",
+                "controlVariables": [
+                  "vx",
+                  "vy"
+                ],
+                "stateUnits": [
+                  "m",
+                  "m",
+                  "m",
+                  "rad"
+                ],
+                "controlUnits": [
+                  "m/s",
+                  "m/s"
+                ],
+                "ltiSystem": {
+                  "A": [
+                    [
+                      0,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0
+                    ]
+                  ],
+                  "B": [
+                    [
+                      1,
+                      0
+                    ],
+                    [
+                      0,
+                      1
+                    ],
+                    [
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0
+                    ]
+                  ]
+                },
+                "stateBounds": {
+                  "stateUpperBounds": [
+                    null,
+                    null,
+                    -10,
+                    0.78
+                  ],
+                  "stateLowerBounds": [
+                    null,
+                    null,
+                    -60,
+                    0.78
+                  ]
+                },
+                "controlBounds": {
+                  "controlUpperBounds": [
+                    null,
+                    null
+                  ],
+                  "controlLowerBounds": [
+                    null,
+                    null
+                  ],
+                  "controlMagUpperBound": 0.5,
+                  "controlMagLowerBound": 0.5
+                },
+                "stochastic": true,
+                "wCovariance": {
+                  "qMatrix": [
+                    [
+                      0.0001,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0.0001,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0
+                    ]
+                  ]
+                }
+              }
+            ],
+            "scriptCompiler": "glider-compiler"
+          }
+        },
+        "sentinel": {
+          "type": "object",
+          "packageName": "costa-rica",
+          "className": "glider",
+          "slots": {
+            "id": 2,
+            "start-location": {
+              "type": "object",
+              "packageName": "costa-rica",
+              "className": "point",
+              "slots": {
+                "x": -87.265,
+                "y": 11.28
+              }
+            }
+          },
+          "dynamicsJson": {
+            "name": "glider",
+            "stateVariables": [
+              "x",
+              "y",
+              "z",
+              "diveAngle"
+            ],
+            "defaultDynamics": "yoMode",
+            "dynamicModes": [
+              {
+                "name": "thrusterMode",
+                "description": "AUV dynamics with a thruster",
+                "dynamicsType": "linear",
+                "controlVariables": [
+                  "vx",
+                  "vy"
+                ],
+                "stateUnits": [
+                  "m",
+                  "m",
+                  "m",
+                  "rad"
+                ],
+                "controlUnits": [
+                  "m/s",
+                  "m/s"
+                ],
+                "ltiSystem": {
+                  "A": [
+                    [
+                      0,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0
+                    ]
+                  ],
+                  "B": [
+                    [
+                      1,
+                      0
+                    ],
+                    [
+                      0,
+                      1
+                    ],
+                    [
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0
+                    ]
+                  ]
+                },
+                "stateBounds": {
+                  "stateUpperBounds": [
+                    null,
+                    null,
+                    -60,
+                    0.78
+                  ],
+                  "stateLowerBounds": [
+                    null,
+                    null,
+                    -60,
+                    0.78
+                  ]
+                },
+                "controlBounds": {
+                  "controlUpperBounds": [
+                    null,
+                    null
+                  ],
+                  "controlLowerBounds": [
+                    null,
+                    null
+                  ],
+                  "controlMagUpperBound": 0.5
+                },
+                "stochastic": null
+              },
+              {
+                "name": "yoMode",
+                "description": "AUV dynamics without thruster",
+                "dynamicsType": "linear",
+                "controlVariables": [
+                  "vx",
+                  "vy"
+                ],
+                "stateUnits": [
+                  "m",
+                  "m",
+                  "m",
+                  "rad"
+                ],
+                "controlUnits": [
+                  "m/s",
+                  "m/s"
+                ],
+                "ltiSystem": {
+                  "A": [
+                    [
+                      0,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0
+                    ]
+                  ],
+                  "B": [
+                    [
+                      1,
+                      0
+                    ],
+                    [
+                      0,
+                      1
+                    ],
+                    [
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0
+                    ]
+                  ]
+                },
+                "stateBounds": {
+                  "stateUpperBounds": [
+                    null,
+                    null,
+                    -10,
+                    0.78
+                  ],
+                  "stateLowerBounds": [
+                    null,
+                    null,
+                    -60,
+                    0.78
+                  ]
+                },
+                "controlBounds": {
+                  "controlUpperBounds": [
+                    null,
+                    null
+                  ],
+                  "controlLowerBounds": [
+                    null,
+                    null
+                  ],
+                  "controlMagUpperBound": 0.5,
+                  "controlMagLowerBound": 0.5
+                },
+                "stochastic": true,
+                "wCovariance": {
+                  "qMatrix": [
+                    [
+                      0.0001,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0.0001,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0
+                    ],
+                    [
+                      0,
+                      0,
+                      0,
+                      0
+                    ]
+                  ]
+                }
+              }
+            ],
+            "scriptCompiler": "glider-compiler"
+          }
+        },
+        "falkor": {
+          "type": "object",
+          "packageName": "costa-rica",
+          "className": "falkor",
+          "slots": {
+            "id": 3,
+            "start-location": {
+              "type": "object",
+              "packageName": "costa-rica",
+              "className": "point",
+              "slots": {
+                "x": -87.265,
+                "y": 11.28
+              }
+            }
+          }
+        },
+        "tasks": [
+          {
+            "type": "object",
+            "packageName": "costa-rica",
+            "className": "point-sample-task",
+            "slots": {
+              "point": {
+                "type": "object",
+                "packageName": "costa-rica",
+                "className": "point",
+                "slots": {
+                  "x": -87.295,
+                  "y": 11.29
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "packageName": "costa-rica",
+            "className": "point-sample-task",
+            "slots": {
+              "point": {
+                "type": "object",
+                "packageName": "costa-rica",
+                "className": "point",
+                "slots": {
+                  "x": -87.265,
+                  "y": 11.281
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "packageName": "costa-rica",
+            "className": "point-sample-task",
+            "slots": {
+              "point": {
+                "type": "object",
+                "packageName": "costa-rica",
+                "className": "point",
+                "slots": {
+                  "x": -87.275,
+                  "y": 11.285
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "packageName": "costa-rica",
+            "className": "point-sample-task",
+            "slots": {
+              "point": {
+                "type": "object",
+                "packageName": "costa-rica",
+                "className": "point",
+                "slots": {
+                  "x": -87.1333333,
+                  "y": 11.2383333
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "packageName": "costa-rica",
+            "className": "point-sample-task",
+            "slots": {
+              "point": {
+                "type": "object",
+                "packageName": "costa-rica",
+                "className": "point",
+                "slots": {
+                  "x": -87.1291667,
+                  "y": 11.0933333
+                }
+              }
+            }
+          },
+          {
+            "type": "object",
+            "packageName": "costa-rica",
+            "className": "point-sample-task",
+            "slots": {
+              "point": {
+                "type": "object",
+                "packageName": "costa-rica",
+                "className": "point",
+                "slots": {
+                  "x": -87.1283333,
+                  "y": 11.17
+                }
+              }
+            }
+          }
+        ],
+        "environment": {
+          "type": "object",
+          "packageName": "costa-rica",
+          "className": "path-planning-environment",
+          "geojson": {
+            "type": "FeatureCollection",
+            "properties": {
+              "id": 1801
+            },
+            "features": [
+              {
+                "type": "Feature",
+                "geometry": {
+                  "type": "Polygon",
+                  "coordinates": [
+                    [
+                      [
+                        -85.01323699951172,
+                        9.998943613193205
+                      ],
+                      [
+                        -85.01323699951172,
+                        9.989814568767969
+                      ],
+                      [
+                        -84.9785614013672,
+                        9.9786564998779
+                      ],
+                      [
+                        -84.95590209960938,
+                        9.979670885582038
+                      ],
+                      [
+                        -84.95864868164061,
+                        9.989476451089587
+                      ],
+                      [
+                        -84.98920440673828,
+                        9.998267396471732
+                      ],
+                      [
+                        -85.01323699951172,
+                        9.998943613193205
+                      ]
+                    ]
+                  ]
+                },
+                "properties": null
+              },
+              {
+                "type": "Feature",
+                "geometry": {
+                  "type": "Polygon",
+                  "coordinates": [
+                    [
+                      [
+                        -84.88679632544519,
+                        9.914060846661926
+                      ],
+                      [
+                        -84.88025307655336,
+                        9.91510251495697
+                      ],
+                      [
+                        -84.87556457519533,
+                        9.909839975496851
+                      ],
+                      [
+                        -84.8767051845789,
+                        9.922809568493705
+                      ],
+                      [
+                        -84.88679632544519,
+                        9.914060846661926
+                      ]
+                    ]
+                  ]
+                },
+                "properties": null
+              },
+              {
+                "type": "Feature",
+                "geometry": {
+                  "type": "GeometryCollection",
+                  "geometries": []
+                },
+                "properties": null
+              },
+              {
+                "type": "Feature",
+                "geometry": {
+                  "type": "Polygon",
+                  "coordinates": [
+                    [
+                      [
+                        -84.81594983410265,
+                        9.92446709517003
+                      ],
+                      [
+                        -84.77833824331029,
+                        9.874836978523774
+                      ],
+                      [
+                        -84.80643976525921,
+                        9.828587152121699
+                      ],
+                      [
+                        -84.84754623888512,
+                        9.888181576381314
+                      ],
+                      [
+                        -84.81594983410265,
+                        9.92446709517003
+                      ]
+                    ]
+                  ]
+                },
+                "properties": null
+              }
+            ]
+          }
+        }
+      }
+    }
+  },
+  "goal": {
+    "type": "runRmplFunction",
+    "functionPackage": "costa-rica",
+    "functionName": "main",
+    "functionArgs": []
+  },
+  "termination": {
+    "optimal": true
+  }
+}

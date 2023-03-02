@@ -1,0 +1,11 @@
+# This Dockerfile assumes that a kirk-worker-http-frontend executable has
+# already been built at build/bin/kirk-worker-http-frontend. It only installs
+# the appropriate runtime environment and copies in the pre-built executable.
+
+FROM debian:buster
+
+COPY scripts/docker-entrypoints/kirk-worker-http-frontend-entrypoint.sh /usr/local/bin/
+
+COPY build/bin/kirk-worker-http-frontend /usr/local/bin/kirk-worker-http-frontend
+
+ENTRYPOINT ["/usr/local/bin/kirk-worker-http-frontend-entrypoint.sh"]

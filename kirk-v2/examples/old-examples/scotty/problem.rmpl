@@ -1,0 +1,36 @@
+;;; -*- mode: common-lisp; -*-
+
+(defpackage :hawaii/plan/scotty
+  (:use :rmpl/path-planning
+        :rmpl/vrp
+        :hawaii)
+  (:export #:main))
+
+(in-package :hawaii/plan/scotty)
+
+(defgeneric main (world))
+
+(defmethod main ((world rmpl-world))
+  (assert (<= (@end) 14400))
+  (let* ((dropoff-location (slot-value world 'dropoff-location))
+         (pickup-location (slot-value world 'pickup-location))
+         (glider-250 (slot-value world 'glider-250))
+         (rc-shoebox (slot-value world 'rc-shoebox))
+         (science-1 (slot-value world 'science-1))
+         (science-3 (slot-value world 'science-3)))
+    (assert (over all (within 100 rc-shoebox glider-250)))
+    (parallel
+     (with-vrp (:vehicle rc-shoebox
+                         :locations (list
+                                     science-1)
+                         :allow-dropping nil
+                         :start-location dropoff-location
+                         :end-location pickup-location
+                         :visit-block-name visit))
+     (with-vrp (:vehicle glider-250
+                         :locations (list
+                                     science-3)
+                         :allow-dropping nil
+                         :start-location dropoff-location
+                         :end-location pickup-location
+                         :visit-block-name visit)))))

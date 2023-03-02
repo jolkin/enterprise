@@ -1,0 +1,19 @@
+# This Dockerfile assumes that a kirk-worker executable has already been built
+# at build/bin/kirk-worker. It only installs the appropriate runtime environment
+# and copies in the pre-built executable.
+
+# This Dockerfile assumes that a kirk-worker-http-frontend executable has
+# already been built at build/bin/kirk-worker-http-frontend. It only installs
+# the appropriate runtime environment and copies in the pre-built executable.
+
+FROM debian:buster
+
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends lp-solve \
+    && rm -rf /var/lib/apt/lists
+
+COPY scripts/docker-entrypoints/kirk-worker-entrypoint.sh /usr/local/bin/
+
+COPY build/bin/kirk-worker /usr/local/bin/kirk-worker
+
+ENTRYPOINT ["/usr/local/bin/kirk-worker-entrypoint.sh"]
