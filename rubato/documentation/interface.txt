@@ -1,0 +1,201 @@
+============================================================
+LIMITATIONS AND FUTURE WORK
+
++ The current interface (and implementations) accept only a single
+  *global* chance constraint over the entire pSTN. Its allowable risk of
+  failure is distributed over all probabilistic durations. However,
+  chance constraints should, in principle, be *locally* defined over the
+  plan's temporal requirements. That would allow multiple chance
+  constraints to place relative importances on different parts of the
+  plan.
+
+  Handling local chance constraints requires us to map requirements into
+  the activities whose durations could affect their satisfaction. E.g.,
+  an activity towards the end of a plan should not affect a local
+  deadline near the start. The principles and algorithm(s) behind this
+  mapping are still being developed.
+
++ Ideally, when Rubato cannot solve an input cc-pSTN, it would return a
+  conflict in terms of the original inputs. The interface has been
+  defined for returning such a conflict, but this aspect has not been
+  implemented yet, as indicated below.
+
+============================================================
+INTERFACE
+
+Rubato exports the following symbols through the "rubato" package. Their
+associated functionalities are described below.
+
+--------------------------------------------------
+FUNCTION run-static-rubato
+
+Run the Static Rubato algorithm on a given cc-pSTN. If a valid risk
+allocation is found, return it and the associated strongly controllable
+STNU. Otherwise, return a set of conflicting inputs, and a set of
+infeasible constraints in terms of those inputs.
+
+INPUTS
+
++ pstn
+
+  A `temporal-network` object that represents a pSTN.
+
++ chance-constraint
+
+  A `chance-constraint` object whose `requirements` slot is eql to
+  `pstn`.
+
++ &key implementation
+
+  A keyword symbol that determines which implementation of the Static
+  Rubato algorithm to use. The available options are `:hierarchical`,
+  `:monolithic`, and `:monolithic-old`. The default is `:hierarchical`.
+
+OUTPUTS
+
++ foundp
+
+  A Boolean value indicating whether a valid risk allocation was found.
+  If `t`, then only `risk-allocation` and `stnu` are non-nil. If `nil`,
+  then only `conflict-set`, `infeasible-constraints`, and `variables-ht`
+  are non-nil.
+
++ risk-allocation-ht
+
+  If `foundp`, a hash table that maps probabilistic temporal constraints
+  in the pSTN to interval bounds. Each interval bound is a two-element
+  list of numbers `(lb ub)`.
+
++ stnu
+
+  If `foundp`, a `temporal-network` object representing the STNU that
+  results from applying `risk-allocation-ht` to `pstn`.
+
++ conflict-set                          NOT IMPLEMENTED
+
+  If not `foundp`, a list of conflicting inputs. The first item in the
+  list is `chance-constraint`. Each subsequent item is a list whose
+  first element is a temporal constraint from the pSTN. If the
+  constraint is a `bounded-duration`, then there is a second element
+  indicating the relevant bound as a keyword, either `:lb` or `:ub`.
+  Otherwise, the constraint is a `probabilistic-duration`, and there is
+  no second element.
+
++ infeasible-constraints
+
+  If not `foundp`, a list of mathematical/logical constraints over risk
+  allocation variables (and potentially others), for which Static Rubato
+  could not find a solution.
+
++ infeasibility-variables-ht            NOT IMPLEMENTED
+
+  If not `foundp`, a hash table that maps the variables and/or
+  constraints in `infeasible-constraints` to the relevant original
+  inputs. This is provided to help Rubato's caller to interpret the
+  `infeasible-constraints`. Each value in the hash table is a cons cell
+  `(element . annotations)`, where `element` is an item in `conflict-
+  set`. If a specific aspect of `element` is being referenced, that
+  information is stored in `annotations`, for which there is no standard
+  format; otherwise, `annotations` is `nil`.
+
+  Semantically, `conflict-set` is derived from `infeasible-constraints`,
+  so every element in `conflict-set` should be referenced. However,
+  Rubato may internally create new variables and/or constraints that get
+  reported in `infeasible-constraints`, and those variables/constraints
+  won't have mappings to the original problem inputs.
+
+--------------------------------------------------
+FUNCTION run-dynamic-rubato
+
+Same as `run-static-rubato`, except by running the Dynamic Rubato
+algorithm.
+
+INPUTS
+
+Same as above, except there is no `:monolithic-old` option for
+`implementation`.
+
+OUTPUTS
+
+Same as above, except if `status` is `:feasible`, the returned STNU is
+dynamically controllable.
+
+--------------------------------------------------
+CLASS static-rubato-checker
+
+Represents the Static Rubato algorithm to be run on an associated pSTN,
+against a given chance constraint. For use when interacting with the
+"temporal-networks" package. When an object of this class is set as the
+default consistency checker for a pSTN, one may call `tn:temporal-
+network-consistent-with-chance-constraint?` on that checker object and a
+chance constraint, which runs Static Rubato.
+
+SLOTS
+
++ pstn :type temporal-network
+       :initarg :temporal-network
+
+  The pSTN `temporal-network` object whose existence of a static policy
+  (i.e., "consistency"), against a chance constraint, shall be queried.
+
+--------------------------------------------------
+CLASS dynamic-rubato-checker
+
+Same as `static-rubato-checker`, except it represents the Dynamic Rubato
+algorithm.
+
+SLOTS
+
+Same as above, except `pstn` is to be queried for a dynamic policy.
+
+============================================================
+BACKGROUND ON CONSISTENCY CHECKERS
+
+This section provides context for the role of the checker classes listed
+above.
+
+The notion of consistency checking comes from OpSAT, which, like SMT
+solvers, is designed to cast an abstracted SAT problem over subproblems.
+These subproblems consist of specific types of constraints, which are
+handled by respective subsolvers. Thus, the subsolvers test the
+subproblems' consistencies, which in turn, tell the master OpSAT whether
+particular SAT assignments yield feasible solutions.
+
+The old "opsat" package (i.e., the implementation prior to "opsat-v3")
+specifies subproblems via the "constraint-system" (cs) interface. This
+requires the subproblems themselves (i.e., the constraint networks) to
+be implemented as subclasses of `essential-constraint-system`. For
+example, the original "itc" package defines an `stn` class as such.
+
+At some point, the "temporal-networks" (tn) package was written,
+seemingly to separate out the temporal network data structures from the
+algorithms. It was also originally designed without any connection to
+"cs". Subsequently, the ITC algorithm for checking STN consistency was
+reimplemented as "itc-v2" using "tn" data structures; "temporal-
+controllability" followed suit with STNU controllability checking
+algorithms.
+
+To make these new implementations available to "opsat", a "temporal-
+networks/constraint-system" (tn/cs) package was created to make "tn"
+data structures look like constraint systems. The methods in "tn/cs"
+rely on the following mechanisms within "tn":
+
+a) "tn" may associate a `default-consistency-checker` object with each
+   network.
+b) "tn" provides generic methods that check a network's "consistency" on
+   the basis of what checker object is associated with it. Methods that
+   specialize on the checker classes decide which algorithm(s) are
+   appropriate to run on the network.
+
+Therefore, "itc-v2" and "temporal-controllability" provide their
+respective checker classes and implement the associated methods.
+Likewise, "rubato" does the same, providing the checker classes listed
+above. These classes may be specified in an OpSAT problem, so that when
+"opsat" frames a cc-pSTN subproblem to "tn/cs", "tn" will run the
+desired Rubato algorithm. (See "opsat"'s test files for examples of such
+specification.)
+
+As of this writing, the old "opsat" seems to be deprecated, with active
+development only on "opsat-v3", which doesn't use "cs" or "tn/cs".
+However, "rubato" still provides checker classes and associated methods
+for fuller compatibility with "tn".

@@ -1,0 +1,28 @@
+============================================================
+OVERVIEW
+
+This is the original implementation (or close to it), which was done in
+a monolithic style. We preserve it for reference purposes, and possibly
+benchmarking. It is largely self-contained, and hence does not rely much
+on "rubato/utilities" or "rubato/solvers". However, we may slowly
+assimilate some of this implementation's helper functions into those
+packages.
+
+At the time of its creation, its public interface was well-documented,
+but not its internal design. Since the code is considered deprecated, we
+haven't put effort into documenting its internals, and instead just
+updated its top-level documentation to reflect its current role.
+
+--------------------------------------------------
+FUNCTION check-chance-constrained-temporal-consistency
+
+Originally, this function was exported directly. Now it is wrapped in
+`%run-static-rubato`. It has been updated to obey pretty much the same
+interface as `run-static-rubato`. The main differences are in its
+inputs: First, there is no `implementation` keyword argument.
+
+Second, it accepts a *list* of chance constraints, instead of just a
+single one. The original intent was to eventually process multiple local
+chance constraints. That has been descoped for now. When we do get
+around to it, we will probably update `run-static-rubato`'s interface to
+accept a list of chance constraints as well.

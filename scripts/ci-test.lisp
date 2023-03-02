@@ -1,5 +1,6 @@
 (require "asdf")
 
+;; libraries
 (asdf:test-system :abstract-data-types)
 (asdf:test-system :chance-constraint)
 (asdf:test-system :constraint-system)
@@ -22,3 +23,6 @@
 ;; (asdf:test-system :lpsolve-cffi)
 ;; (asdf:test-system :num-opt)
 
+;; executives
+(asdf:test-system :kirk-v2)
+(asdf:test-system :pike)

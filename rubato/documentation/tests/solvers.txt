@@ -1,0 +1,175 @@
+============================================================
+OVERVIEW
+
+The sub-suites under `rubato/solvers` target the different solver
+functions called at each level of Rubato's algorithmic reasoning.
+
+SUITE                                   SOLVER FUNCTION
+rubato/solvers/stnu-controllability     call-stnu-checker
+rubato/solvers/nonlinear-programming    call-nonlinear-solver
+rubato/solvers/variable-enumeration     call-variable-enumerator
+
+These functions supply abstracted computation to Rubato in terms of
+Rubato's internal representation of variables, constraints, cycles, etc.
+(In the first two cases, the functions mainly translate between Rubato's
+format and those of the third-party libraries doing the actual
+computation.) Therefore, our primary testing goal is to verify we get
+correct results back in Rubato's format.
+
+============================================================
+SUITE rubato/solvers/stnu-controllability
+
+We have two sets of tests for verifying strong and dynamic
+controllability. Each test is based on a given STNU that undergoes a
+series of modifications, which we call scenarios. For each scenario, we
+specify whether the STNU is controllable, and if not, what the expected
+negative cycle conflict is. The tests then verify those specs against
+what `call-stnu-checker` returns.
+
+The tests are based on "temporal-controllability"'s tests, and hence
+named after them (prefixed with `strong` or `dynamic`). Each test steps
+through a sequence of scenarios, which are named by appending a sequence
+number to the test name. Each scenario builds on its predecessor, so the
+STNU is constructed only in the first scenario of each test, and then
+subsequently modified.
+
+This is the underlying mechanism:
++ The test calls `make-scenario`, which sets `*test-stnu*` and
+  `*expected-conflict*`. Then it sends the former variable through the
+  STNU checker, and compares the output to the latter.
++ Scenarios are specified through the macro `def-scenario`, which
+  records each scenario's predecessor and body. The function `make-
+  scenario` then looks those up for a given scenario, and retrieves the
+  current `*scenario-state*`. It first checks that the current state
+  matches the predecessor, calling itself recursively if necessary. Then
+  it runs the scenario's body and updates the state.
+
+When an STNU is uncontrollable, it could have multiple negative cycles.
+Ideally, each scenario would declare all negative cycles present in its
+STNU (n.b., semi-reducible if dynamic). If there are multiple such
+cycles, then the returned cycle must match one of them. For even
+moderately-sized STNUs, however, listing them could get unwieldy. Thus,
+we currently declare only one cycle as the `*expected-conflict*`. This
+cycle matches the output from "temporal-controllability"'s `:n3`
+implementation, which seems to be deterministic (at least on SBCL).
+
+NOTE: The SRNCs reported by "temporal-controllability" for DC sometimes
+contain repeated edges that cancel each other out (e.g., a +lb then a
+-lb from the same contingent duration). This is due to a quirk of how it
+normalizes the STNU's distance graph. Intuitively, we would not expect
+these repeated edges. But for the sake keeping the testing logic
+straightforward, we encode them into the `*expected-conflict*`s. If
+"temporal controllability" ever gets updated to return more concise
+cycles, then our expected conflicts need to be updated as well.
+
+--------------------------------------------------
+TEST strong/simple
+
+Based on SC test `single-activity`. The initial STNU has a [20, 30]
+contingent duration activity, followed by a [30, 40] wait. There is an
+overall [0, 60] time limit. This is just barely controllable. When we
+modify the wait to [35, 50], it violates the time limit. When we modify
+it to [25, 30], it can't control against the activity's duration.
+
+--------------------------------------------------
+TEST strong/cross-thread
+
+Based on SC test `cross-thread-constraint`. Two identical threads are
+constrained to begin and end together. Each thread is a sequence of two
+uncontrollable [0, 50] activities interleaved with two [0, +inf) waits.
+A [-25, 25] constraint links the beginning of thread 1's second activity
+and the end of thread 2's second activity. This is controllable due to
+the infinite waits, but when both thread's first activities' waits are
+limited to [0, 50], the 25 separation constraint is too tight.
+
+--------------------------------------------------
+TEST dynamic/simple-deadline
+
+Based on DC tests `test-basic-1` and`test-basic-2`. This is the classic
+sequence of uncontrollable activity plus wait, constrained by a
+deadline. Here we have a [20, 30] activity, a [30, 35] wait, and a
+[0, 50] deadline.  This violates the deadline by 10 minutes. However, if
+we push the wait to [15, 20], we're safe. (Note that this is not SC).
+
+--------------------------------------------------
+TEST dynamic/two-activities
+
+Based on DC tests `test-basic-5` and`test-basic-6`. Here we have two
+uncontrollable activities with the same start, and we impose
+coordination on their end times. Initially, the activities have
+durations [1, 10] and [1, 8]. It is not possible to satisfy a [1, 2]
+coordination from the second activity's ending to the first's. Changing
+all lower bounds (including the coordination's) to 0 does not help.
+Instead, by limiting the activities' durations to [8, 9] and [7, 8], we
+can satisfy a [0, 2] coordination.
+
+--------------------------------------------------
+TEST dynamic/non-simple-srnc
+
+Based on DC test `test-basic-11`. The STNU comes from Morris's O(n^4)
+paper (Section 3.3), illustrating an SRNC with repeated edges and
+complex subpath extensions. So this test exercises our ability to read
+back repeated edges from "temporal-networks" and represent them properly
+in Rubato's format. The STNU consists of a [0, 2] activity and a [0, 3]
+activity, constrained at their ends by a [-1, 3] coordination from the
+latter to the former. This alone would be dynamically feasible, but we
+then introduce a [2, 4] separation constraint from a "reference" event
+to the end of the first activity. This additional requirement breaks any
+dynamic policy, and the conflict is a 10-edge SRNC (two edges
+duplicated).
+
+--------------------------------------------------
+TEST dynamic/two-rovers
+
+Based on the running example in 16.412's lecture on STNU DC (Spring
+2020). Two rovers each have a series of two locations to reach.
+Traversals have controllable durations, and at their second locations,
+they spend uncontrollable time searching for life. When those activities
+are over, they rendezvous at a fifth location. The STNU as originally
+given is DC, but modifying rover 2's first two traversals into [1, 1]
+rigid links creates an SRNC.
+
+============================================================
+SUITE rubato/solvers/nonlinear-programming
+
+Verify that "num-opt"'s interface works, and that `call-nonlinear-
+solver` successfully translates between Rubato's and "num-opt"'s formats
+for variables and constraints.
+
+This suite mirrors a couple of test scenarios from the `rubato/public/
+static` suite. The scenarios are encoded directly as mathematical
+programs (in the style of Picard), so they don't exactly reflect the
+growing set of constraints that Rubato would query the solver with.
+However, they are sufficient to verify the expected behavior of a
+generic nonlinear solver.
+
+Dynamic controllability encodings are beyond "num-opt"'s current
+abilities, and therefore not tested.
+
+--------------------------------------------------
+TEST num-opt/single-activity
+
+--------------------------------------------------
+TEST num-opt/two-activities
+
+--------------------------------------------------
+TEST translation/single-activity
+
+--------------------------------------------------
+TEST translation/two-activities
+
+============================================================
+SUITE rubato/solvers/variable-enumeration
+
+Present various assignment states that a set of discrete variables can
+be in, and verify that `call-variable-enumerator` returns the correct
+next assignment state in each case.
+
+--------------------------------------------------
+TEST no-variables
+
+--------------------------------------------------
+TEST one-variable
+
+--------------------------------------------------
+TEST three-variables

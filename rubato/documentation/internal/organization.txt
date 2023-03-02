@@ -1,0 +1,112 @@
+============================================================
+PACKAGES
+
++ rubato
+
+  This is the top-level package, through which the public interface is
+  available.
+
++ rubato/public
+
+  The public interface is actually implemented in this package, and its
+  exported symbols get re-exported by "rubato". This package establishes
+  an internal interface via generic functions that each implementation
+  must implement as specialized methods.
+
++ rubato/hierarchical
++ rubato/monolithic
++ rubato/monolithic-old
+
+  These are the respective packages for each implementation. They have
+  no exports, as they supply their functionality through the specialized
+  methods mentioned above.
+
+  The Rubato algorithms are hybrid in that they break the problem into
+  different "levels" or "spaces", and employ different solvers to handle
+  each level. In the monolithic implementations, the coordination
+  between levels is handled by one main function (with helper functions
+  as appropriate). This keeps all the logic in one place, but makes it
+  harder for Static and Dynamic Rubato to share code. In contrast, the
+  hierarchical implementation establishes a different function for
+  reasoning at each level. This requires a bit more coordination for
+  passing data between levels. However, it is more conceptually
+  rigorous, and allows Dynamic Rubato to be implemented as a single
+  function on top of Static Rubato (plus additional supporting code).
+
+  The `:monolithic-old` version only implements Static Rubato, and is
+  from Fall 2015, which itself is a refactoring from the Fall 2014
+  version that was prepared for AAAI 2015. This implementation is
+  preserved for reference, and is currently the default. When
+  `:hierarchical` is ready, the default implementation will switch to
+  that. Then we will implement `:monolithic`, but leave the default
+  unchanged.
+
++ rubato/utilities
++ rubato/solvers
+
+  These supply common data structures and functions, such as standard
+  formats for variables, and interfaces to external solvers. They
+  effectively form an internal library that can be shared across
+  implementations.
+
+  Currently, `:monolithic-old` is mostly self-contained. In the future,
+  for consistency with the other implementations, it may slowly migrate
+  to using the library.
+
+============================================================
+PRINCIPLES
+
+SYSTEM AND PACKAGES
+
++ Use the traditional way of specifying systems and packages, not ASDF's
+  package-inferred systems.
++ In system definitions, explicitly specify file-compilation order
+  (i.e., use `:serial t`).
++ Create one package per folder, plus a top-level package. Name packages
+  (and test suites) according to their paths.
++ In package definitions, import and export symbols explicitly (i.e.,
+  avoid `:use`).
++ List package dependencies alphabetically. For each package, list its
+  symbols by usage/functionality (not alphabetically, use your best
+  judgment). This makes it easier to look up symbols in package
+  definitions and understand their role.
+
+DOCUMENTATION
+
++ Document functions and data structures in the "documentation" folder,
+  rather than in docstrings. The latter, especially if long, can break
+  the visual flow of a function or class/slot definition.
++ Don't repeat yourself. If a function is similar to another, make note
+  of that, and explain the differences. Also don't copy abbreviated
+  documentation into docstrings.
++ Surround paths and package/system names in double quotes, and code
+  symbols with backticks. Write them in all-lowercase, as you would in
+  actual code.
++ Within functions/methods, use two-semicolon comments to signpost
+  functional chunks.
+
+NAMING
+
++ Define functions and methods as verb phrases. Document what they do as
+  an imperative statement.
+  + Exception: Simple functions like accessors may be defined as nouns.
++ Define classes, variables, and accessors as nouns. Document what they
+  stand for as a declarative statement.
+
+FORMATTING
+
++ Break code lines at 79 characters, and comment lines at 72 characters.
++ Insert one blank line between top-level forms and before signpost
+  comments (except the first one in a function). Otherwise, don't add
+  blank lines. (Therefore, use signpost comments regularly to avoid
+  long functions.)
+
+DEVELOPING
+
++ Define forms before they are used (consistent with file-ordering in
+  system definitions). Typically, this means data structures appear at
+  the top of files, followed by helper functions, and finally the main
+  function.
++ When creating a stub function, return a "Not implemented!" error.
++ Fix all warnings and style warnings. (E.g., write  `ignore`
+  declarations for unused variables.)
