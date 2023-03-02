@@ -5,7 +5,9 @@ RUN apt update && apt upgrade -y && \
     apt install -y \
     ca-certificates \
     curl \
+    gcc \
     gnupg \
+    graphviz \
     sbcl \
     wget && \
     rm -rf /var/lib/apt/lists/* && \
@@ -44,8 +46,10 @@ RUN wget https://common-lisp.net/project/asdf/archives/asdf.tar.gz && \
     (when (probe-file quicklisp-init) \n\
     (load quicklisp-init))) \n' > ~/.sbclrc
 
+WORKDIR /common-lisp/enterprise
+
 # 3rd-party lisp dependencies
-COPY scripts/dependencies.lisp enterprise/scripts/dependencies.lisp
-RUN sbcl --load enterprise/scripts/dependencies.lisp
+COPY scripts/dependencies.lisp scripts/dependencies.lisp
+RUN sbcl --load scripts/dependencies.lisp
 
 CMD bash
