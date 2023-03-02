@@ -125,8 +125,8 @@ See ~revert-repos.org~ for a script to automatically pull the latest changes of 
 in all the systems here. Use with caution! Any local changes that have been made will be blown away!
 
 ** TODOs
-- remove ~itc~? we have ~itc-v2~
-- remove ~mtk-utils~ - required by ~itc~
-- remove ~probability-distribution~ - there are 3rd party libraries we don't have to maintain
-- remove versions and internal dependency versions - they don't make sense in a monorepo
-- add ~gitlab.com/daewok/asdf-release-ops~ if it's still being used
+- [ ] remove ~itc~? we have ~itc-v2~
+- [ ] remove ~mtk-utils~ - required by ~itc~
+- [ ] remove ~probability-distribution~ - there are 3rd party libraries we don't have to maintain
+- [ ] remove versions and internal dependency versions - they don't make sense in a monorepo
+- [ ] remove ~mtk-mcclim-dot~, which may now be available in cl-dot (see [[https://github.com/McCLIM/McCLIM/pull/1197][this MR]])
