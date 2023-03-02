@@ -35,7 +35,7 @@ It might also be worth trying [[https://stackoverflow.com/a/3816292/11494693][th
                        ;; executives
                        (list "git.mers.csail.mit.edu:mars-toolkit/kirk-v2" "delay-kirk")
                        (list "git.mers.csail.mit.edu:mars-toolkit/pike" nil)
-                       (list "git.mers.csail.mit.edu:cbd/cc-opt" nil)
+                       ;; (list "git.mers.csail.mit.edu:cbd/cc-opt" nil) ;; not dependendent on enterprise
                        ;; third party / external
                        (list "gitlab.com:mit-mers/enterprise/claw-cplex" nil)
                        (list "github.com:daewok/asdf-release-ops" nil)))
