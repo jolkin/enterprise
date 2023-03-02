@@ -1,0 +1,19 @@
+{
+    "model": {
+        "type": "rmplStrings",
+        "files": [";;; -*- Mode: common-lisp -*-\n\n(rmpl:defpackage #:breakfast\n  (:use #:cl)\n  (:export #:run))\n\n(in-package #:breakfast)\n\n(define-rmpl-generic cook-breakfast ())\n\n(define-rmpl-method cook-breakfast ()\n  (declare (primitive t))\n  (declare (duration (simple :lower-bound 2000))))\n\n(define-rmpl-generic run ())\n\n(define-rmpl-method run ()\n  (assert (simple-temporal\n           :from-event (@ :start 'run)\n           :to-event (@ :end 'run)\n           :upper-bound 3600))\n  (cook-breakfast))\n"]
+    },
+    "worldState": {
+        "type": "jsonEncodedRmplObjects",
+        "worldState": {}
+    },
+    "goal": {
+        "type": "runRmplFunction",
+        "functionPackage": "breakfast",
+        "functionName": "run",
+        "functionArgs": []
+    },
+    "termination": {
+        "plans": 1
+    }
+}

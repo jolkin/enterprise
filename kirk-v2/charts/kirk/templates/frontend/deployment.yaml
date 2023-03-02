@@ -1,0 +1,65 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "kirk.frontend.fullname" . }}
+  labels:
+    app.kubernetes.io/name: {{ include "kirk.name" . }}
+    helm.sh/chart: {{ include "kirk.chart" . }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+spec:
+  replicas: {{ .Values.frontend.replicaCount }}
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: {{ include "kirk.name" . }}
+      app.kubernetes.io/instance: {{ .Release.Name }}
+      component: frontend
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: {{ include "kirk.name" . }}
+        app.kubernetes.io/instance: {{ .Release.Name }}
+        component: frontend
+    spec:
+      imagePullSecrets:
+        {{- with .Values.imagePullSecrets }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+        {{- with .Values.global.imagePullSecrets }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      containers:
+        - name: {{ .Chart.Name }}
+          image: "{{ .Values.frontend.image.repository }}:{{ .Values.frontend.image.tag }}"
+          imagePullPolicy: {{ .Values.frontend.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          env:
+            - name: KIRK_REDIS_HOST
+              value: {{ include "kirk.redis.host" . }}-master
+            - name: KIRK_REDIS_PORT
+              value: {{ include "kirk.redis.port" . | quote }}
+          livenessProbe:
+            httpGet:
+              path: /api/v0.2/metadata
+              port: http
+          readinessProbe:
+            httpGet:
+              path: /api/v0.2/metadata
+              port: http
+          resources:
+            {{- toYaml .Values.frontend.resources | nindent 12 }}
+      {{- with .Values.frontend.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    {{- with .Values.frontend.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+    {{- end }}
+    {{- with .Values.frontend.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+    {{- end }}

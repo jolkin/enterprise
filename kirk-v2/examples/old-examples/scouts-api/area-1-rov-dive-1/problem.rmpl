@@ -1,0 +1,158 @@
+;;; -*- mode: common-lisp; -*-
+
+(rmpl:defpackage #:costa-rica/area-1-rov-dive-1
+  (:use #:cl
+        #:rmpl/lib/auv
+        #:rmpl/lib/path-planning
+        #:rmpl/lib/vrp)
+  (:import-from #:kirk-v2/planner/rmpl-lib/path-planning
+                #:move-from-to))
+
+(in-package #:costa-rica/area-1-rov-dive-1)
+
+(defclass falkor (surface-vehicle)
+  ())
+
+(defclass glider (auv)
+  ()
+  (:default-initargs
+   :dynamics-json-string (uiop:read-file-string "/home/etimmons/mtk/workspaces/primary/kirk-v2/tests/scouts-api/glider-dynamics.json")))
+
+;; This will be provided by the path planning library.
+(define-control-program move ((v glider) to)
+  (declare (primitive v)))
+
+(define-control-program surface (glider)
+  (declare (primitive glider)))
+
+(define-control-program deploy (falkor glider)
+  (declare (primitive falkor)))
+
+(define-control-program retrieve (falkor glider)
+  (declare (primitive falkor)))
+
+(define-control-program dropoff-glider (glider first-task)
+  (let ((falkor (slot-value *world* 'falkor)))
+    (move falkor (task-entry-point first-task))
+    (deploy falkor glider)))
+
+(define-control-program end-glider-mission (glider end-task)
+  (let ((falkor (slot-value *world* 'falkor)))
+    (seq (:slack :throughout)
+      (surface glider)
+      (retrieve falkor glider))))
+
+(defclass world-with-environment (standard-model-object)
+  ((environment
+    :initform (make-instance
+               'path-planning-environment
+               :geojson-blob
+               (kirk-v2-http/json:parse-json-string (uiop:read-file-string "/home/etimmons/mtk/workspaces/primary/kirk-v2/tests/scouts-api/area-3-sentinel-map.json")))
+    :final t)))
+
+
+;;; These are likely going to be the only thing of substance (along with the
+;;; package forms) that will need to be updated per call to the planner.
+
+(defclass world (world-with-environment)
+  ;; These slots are marked as final because no primitive action can change the
+  ;; object to which they are bound. This sort of information can help the
+  ;; planner *immensely*.
+  ((sentinel
+    :type glider
+    :final t
+    :initform (make-instance 'glider
+                             :start-location (make-instance 'point
+                                                            :x -84.81967383
+                                                            :y 9.15032611)
+                             :id 1))
+
+   (tasks
+    :type list
+    :final t
+    :initform (mapcar (lambda (l)
+                        (destructuring-bind (x y reward) l
+
+                          (make-instance 'point-sample-task
+                                         :x x
+                                         :y y
+                                         :reward (- (/ reward))
+                                         :z 0)))
+                      '((-84.41869116 9.05263678 -0.121283606)
+                        (-84.42052405 9.05355121 -0.121283606)
+                        (-84.42531042 9.06722974 -1.2322402)
+                        (-84.39709167 9.05856372 -5.1707573)
+                        (-84.43139099 9.07554236 -0.121283606)
+                        (-84.34600159 9.03936694 -0.121283606)
+                        (-84.34783923 9.05089728 -5.1707573)
+                        (-84.33995691 9.04468433 -0.121283606)
+                        (-84.33814526 9.04290985 -0.121283606)
+                        (-84.33287732 9.03745679 -0.121283606)
+                        (-84.33031567 9.03069250 -0.121283606)
+                        (-84.32758630 9.03260907 -0.121283606)
+                        (-84.31857019 9.02806430 -0.121283606)
+                        (-84.31026965 9.02206000 -0.121283606)
+                        (-84.30456409 9.01754480 -0.121283606)
+                        (-84.29591675 8.98257458 -0.121283606)
+                        (-84.28708447 8.97077536 -0.121283606)
+                        (-84.26935107 8.96022729 -0.121283606)
+                        (-84.25818823 8.96547171 -0.121283606)
+                        (-84.31021033 8.93124893 -5.1707573)
+                        (-84.31428735 8.93990268 -0.121283606)
+                        (-84.38157019 9.04663879 -23.436064)
+                        (-84.38504919 9.03041949 -5.1707573)
+                        (-84.38699561 9.06592987 -0.11816801)
+                        (-84.30379248 8.92292294 -5.1707573)
+                        (-84.41703516 9.02109979 -23.436064)
+                        (-84.27359106 8.98523868 -0.0063394248)
+                        (-84.31021033 8.93124893 -5.1707573)
+                        (-84.30367273 8.91947543 -23.436064)
+                        (-84.299164 8.976666 -0.021434695)
+                        (-84.3025 8.973333 -0.021434695)
+                        (-84.29366 8.96083 -0.021434695)
+                        (-84.31316 8.946 -0.021434695)
+                        (-84.31467 8.9383335 -0.021434695)
+                        (-84.39247 9.04692 -0.06304063)
+                        (-84.34199 9.04114 -0.00039043027)
+                        (-84.33575 9.03436 -0.06304063)
+                        (-84.32214 9.02514 -0.00039043027)
+                        (-84.31294 9.02102 -0.06304063))))))
+
+(define-control-program main ()
+  (let (;; Extract our vehicles from the world state. *WORLD* is a dynamic
+        ;; variable that Kirk binds to the current state of the world (as
+        ;; extracted from the planning request) when planning starts.
+        (sentinel (slot-value *world* 'sentinel)))
+    (with-blocks (vrp-block main-block)
+      ;; Assemble the VRP problem. This function returns an object with all the
+      ;; typical VRP constraints and variables
+      (assert! (simple-temporal :from-event (start-of main-block)
+                                :to-event (end-of main-block)
+                                :lower-bound 0
+                                :upper-bound (+ 3000 (* 4 60 60))))
+      (rmpl-block main-block
+        (let ((vrp (make-vrp-problem
+                    (list sentinel)
+                    (slot-value *world* 'tasks)
+                    ;; Allow tasks to be dropped.
+                    :allow-dropping t
+                    ;; Use spock to evaluate the goodness of the dropping and
+                    ;; ordering of the tasks.
+                    ;;:reward-function 'spock
+                    )))
+          (seq ()
+            (seq (:slack nil
+                  :block vrp-block)
+              (perform-vrp vrp))))))))
+
+(defun to-decimal-minutes (num)
+  (let ((sign (signum num)))
+    (multiple-value-bind (int-degrees frac-degrees)
+        (truncate num)
+      (* sign (+ (* 100 int-degrees) (* 60 frac-degrees))))))
+
+(defun convert-pair (pair)
+  (mapcar #'to-decimal-minutes pair))
+
+(defun convert-path (path)
+  (mapcar #'convert-pair path))

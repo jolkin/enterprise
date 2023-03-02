@@ -1,0 +1,190 @@
+;;; -*- mode: common-lisp; -*-
+
+(rmpl:defpackage #:costa-rica/spock-1
+  (:use #:cl
+        #:rmpl/lib/auv
+        #:rmpl/lib/path-planning
+        #:rmpl/lib/vrp))
+
+(in-package #:costa-rica/spock-1)
+
+(defclass falkor (surface-vehicle)
+  ())
+
+(defclass glider (auv)
+  ())
+
+;; This will be provided by the path planning library.
+(define-control-program move ((v glider) to)
+  (declare (primitive v)))
+
+(define-control-program surface (glider)
+  (declare (primitive glider)))
+
+(define-control-program deploy (falkor glider)
+  (declare (primitive falkor)))
+
+(define-control-program retrieve (falkor glider)
+  (declare (primitive falkor)))
+
+(define-control-program dropoff-glider (glider first-task)
+  (let ((falkor (slot-value *world* 'falkor)))
+    (move falkor (task-entry-point first-task))
+    (deploy falkor glider)))
+
+(define-control-program end-glider-mission (glider end-task)
+  (let ((falkor (slot-value *world* 'falkor)))
+    (seq (:slack :throughout)
+      (surface glider)
+      (retrieve falkor glider))))
+
+(defclass world-with-environment (standard-model-object)
+  ((environment
+    :final t)))
+
+
+;;; These are likely going to be the only thing of substance (along with the
+;;; package forms) that will need to be updated per call to the planner.
+
+(defclass world (world-with-environment)
+  ;; These slots are marked as final because no primitive action can change the
+  ;; object to which they are bound. This sort of information can help the
+  ;; planner *immensely*.
+  ((nemesis
+    :type glider
+    :final t
+    :initform (make-instance 'glider
+                             :start-location (make-instance 'point
+                                                            :x -84.81967383
+	                                                        :y 9.15032611)
+                             :id 1))
+   (tasks
+    :type list
+    :final t
+    :initform (list
+               (make-instance 'point-sample-task
+                              :x -84.81967383
+                              :y 9.15032611
+                              :z -840.88)
+               (make-instance 'point-sample-task
+                              :x -84.80374512
+	                          :y 9.17378925
+	                          :z -757.02)
+               (make-instance 'point-sample-task
+                              :x -84.80255127
+                              :y 9.17350946
+	                          :z -744.57)
+               (make-instance 'point-sample-task
+                              :x -84.79988782
+                              :y 9.17355396
+	                          :z -729.69)
+               (make-instance 'point-sample-task
+                              :x -84.79892285
+                              :y 9.17326410
+	                          :z -737.27)
+               (make-instance 'point-sample-task
+                              :x -84.79961792
+                              :y 9.15874164
+	                          :z -765.70)
+               (make-instance 'point-sample-task
+                              :x -84.79932275
+                              :y 9.15764996
+	                          :z -784.84)
+               (make-instance 'point-sample-task
+                              :x -84.80683081
+                              :y 9.15665845
+	                          :z -785.55)
+               (make-instance 'point-sample-task
+                              :x -84.80566772
+                              :y 9.15504987
+	                          :z -809.13)
+               (make-instance 'point-sample-task
+                              :x -84.82277124
+                              :y 9.14343091
+	                          :z -910.42)
+               (make-instance 'point-sample-task
+                              :x -84.82218530
+                              :y 9.14932764
+	                          :z -855.55)
+               (make-instance 'point-sample-task
+                              :x -84.82774292
+                              :y 9.19731757
+	                          :z -918.52)
+               (make-instance 'point-sample-task
+                              :x -84.82726794
+                              :y 9.19427124
+	                          :z -902.27)
+               (make-instance 'point-sample-task
+                              :x -84.82699109
+                              :y 9.19176434
+	                          :z -903.15)
+               (make-instance 'point-sample-task
+                              :x -84.81910217
+                              :y 9.16011584
+	                          :z -791.61)
+               (make-instance 'point-sample-task
+                              :x -84.81791089
+                              :y 9.16012848
+	                          :z -812.72)))))
+
+(define-control-program main ()
+  (let (;; Extract our vehicles from the world state. *WORLD* is a dynamic
+        ;; variable that Kirk binds to the current state of the world (as
+        ;; extracted from the planning request) when planning starts.
+        (nemesis (slot-value *world* 'nemesis)))
+    (with-blocks (vrp-block)
+      ;; Assemble the VRP problem. This function returns an object with all the
+      ;; typical VRP constraints and variables
+      (assert! (simple-temporal :from-event (start-of vrp-block)
+                                :to-event (end-of vrp-block)
+                                :lower-bound 0
+                                :upper-bound (* 6 60 60)))
+      (let ((vrp (make-vrp-problem
+                  ;; The vehicles involved in the tasks.
+                  (list nemesis)
+                  ;; The tasks to perform.
+                  (slot-value *world* 'tasks)
+                  ;; Allow tasks to be dropped.
+                  :allow-dropping t
+                  ;; Use spock to evaluate the goodness of the dropping and
+                  ;; ordering of the tasks.
+                  ;; :reward-function 'spock
+                  ;; Ensures the dropoff-glider control program is run for each
+                  ;; vehicle before it starts visiting sites. The control
+                  ;; program is called with the arguments (vehicle start-task).
+                  :per-vehicle-preamble 'dropoff-glider
+                  ;; Ensures the end-glider-mission control program is run for
+                  ;; each vehicle after it is finished visiting its sites. It is
+                  ;; called with the arguments (vehicle end-task).
+                  :per-vehicle-postamble 'end-glider-mission)))
+        (par (:slack t
+              :block vrp-block)
+          ;; Actually execute the VRP. This is done in two stages (problem
+          ;; generation then execution) to make it much easier to extend the
+          ;; problem with additional constraints without crazy macros needing to
+          ;; get involved.
+          (perform-vrp vrp)
+          ;; Additional constraints on top of the standard VRP problem go
+          ;; here.
+
+          ;; States that task 1 must happen before task 2.
+          ;; (assert! (simple-temporal :from-event (end-of (vrp-visit-block vrp task-1))
+          ;;                           :to-event (start-of (vrp-visit-block vrp task-2))
+          ;;                           :lower-bound 0))
+
+          ;; states that task 4 must be finished within 3 hours.
+          ;; (assert! (simple-temporal :from-event (start-of vrp-block)
+          ;;                           :to-event (end-of (vrp-visit-block vrp task-4))
+          ;;                           :upper-bound (* 3 60 60)))
+
+          ;; These are here instead of in END-GLIDER-MISSION in case we want to
+          ;; start moving the ship to pick up the gliders before they've
+          ;; surfaced. Kirk should ensure that the gliders have actually
+          ;; surfaced before retrieve is called. After things are all working,
+          ;; we *may* be able to remove these and use the path planners as a
+          ;; generative planner to satisfy the open condition.
+          ;; (seq (:slack t)
+          ;;   (move falkor (vrp-vehicle-last-task vrp nemesis)))
+          ;; (seq (:slack t)
+          ;;   (move falkor (vrp-vehicle-last-task vrp sentinel)))
+          )))))

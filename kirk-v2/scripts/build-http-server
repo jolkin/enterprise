@@ -1,0 +1,16 @@
+#!/bin/sh
+":" ; exec sbcl --script "$0" "$@"           # -*- mode: common-lisp; -*-
+;;;; Script to build Kirk's HTTP server
+
+(cl:load (merge-pathnames "build-common.lisp" *load-truename*))
+
+(in-package #:kirk-scripts)
+
+(pushnew :drakma-no-ssl *features*)
+(pushnew :hunchentoot-no-ssl *features*)
+
+(asdf:load-system :hunchentoot)
+(asdf:load-system :clack-handler-hunchentoot)
+(asdf:load-system :opsat-v3/subsolvers/ipopt/all)
+(asdf:load-system :kirk-v2-http)
+(asdf:operate 'asdf:program-op :kirk-v2-http)

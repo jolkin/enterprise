@@ -1,0 +1,252 @@
+{
+  "name": "glider",
+  "stateVariables": [
+    "x",
+    "y",
+    "z",
+    "diveAngle"
+  ],
+  "defaultDynamics": "yoMode",
+  "dynamicModes": [
+    {
+      "name": "thrusterMode",
+      "description": "AUV dynamics with a thruster",
+      "dynamicsType": "linear",
+      "controlVariables": [
+        "vx",
+        "vy"
+      ],
+      "stateUnits": [
+        "m",
+        "m",
+        "m",
+        "rad"
+      ],
+      "controlUnits": [
+        "m/s",
+        "m/s"
+      ],
+      "ltiSystem": {
+        "A": [
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "B": [
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      "stateBounds": {
+        "stateUpperBounds": [
+          10000,
+          10000,
+          0,
+          0.7854
+        ],
+        "stateLowerBounds": [
+          -10000,
+          -10000,
+          -980,
+          0.1745
+        ]
+      },
+      "controlBounds": {
+        "controlUpperBounds": [
+          0.5,
+          0.5
+        ],
+        "controlLowerBounds": [
+          -0.5,
+          -0.5
+        ],
+        "controlMagUpperBound": 0.5
+      },
+      "stochastic": true,
+      "wCovariance": {
+        "qMatrix": [
+          [
+            0.0001,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0.0001,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    },
+    {
+      "name": "yoMode",
+      "description": "AUV dynamics without thruster",
+      "dynamicsType": "linear",
+      "controlVariables": [
+        "vx",
+        "vy"
+      ],
+      "stateUnits": [
+        "m",
+        "m",
+        "m",
+        "rad"
+      ],
+      "controlUnits": [
+        "m/s",
+        "m/s"
+      ],
+      "ltiSystem": {
+        "A": [
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ]
+        ],
+        "B": [
+          [
+            1,
+            0
+          ],
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            0
+          ],
+          [
+            0,
+            0
+          ]
+        ]
+      },
+      "stateBounds": {
+        "stateUpperBounds": [
+          10000,
+          10000,
+          -10,
+          0.78
+        ],
+        "stateLowerBounds": [
+          -10000,
+          -10000,
+          -60,
+          0.78
+        ]
+      },
+      "controlBounds": {
+        "controlUpperBounds": [
+          0.5,
+          0.5
+        ],
+        "controlLowerBounds": [
+          -0.5,
+          -0.5
+        ],
+        "controlMagUpperBound": 0.5,
+        "controlMagLowerBound": 0.5
+      },
+      "stochastic": true,
+      "wCovariance": {
+        "qMatrix": [
+          [
+            0.0001,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0.0001,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ],
+          [
+            0,
+            0,
+            0,
+            0
+          ]
+        ]
+      }
+    }
+  ],
+  "scriptCompiler": "glider-compiler"
+}

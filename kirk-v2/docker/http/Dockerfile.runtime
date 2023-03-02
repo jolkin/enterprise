@@ -1,0 +1,16 @@
+# This Dockerfile assumes that a kirk-simple-http executable has already been build
+# at build/bin/kirk-simple-http. It only installs the appropriate runtime
+# environment and copies in the pre-built executable.
+
+FROM debian:stretch
+
+# hadolint ignore=DL3008
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends coinor-libipopt-dev \
+    && rm -rf /var/lib/apt/lists/*
+
+# Copy in the executable.
+COPY build/bin/kirk-simple-http /usr/local/bin/kirk-simple-http
+
+# Last, set the entrypoint.
+ENTRYPOINT ["/usr/local/bin/kirk-simple-http"]
