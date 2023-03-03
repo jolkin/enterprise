@@ -75,34 +75,42 @@
             (setf (gethash to uncontrollable-events) t)))
       (when valid-tc-p
         (if (null distribution)
-            (let* ((tn-constraint-class (if contingent-p
-                                            'tn:simple-contingent-temporal-constraint
-                                            'tn:simple-temporal-constraint))
-                   (lower-bound (if (equal lb odo:+-infinity+)
-                                    +-inf+
-                                    (- lb lb-relaxed-value)))
-                   (upper-bound (if (equal ub odo:+infinity+)
-                                    +inf+
-                                    (+ ub ub-relaxed-value)))
-                   (initargs (list :name (odo:name constraint)
-                                   :network network
-                                   :from-event (intern (format nil "~A" (odo:name from)))
-                                   :to-event (intern (format nil "~A" (odo:name to)))
-                                   :lower-bound lower-bound
-                                   :upper-bound upper-bound)))
+            (progn
               (when contingent-p
                 ;; Simple contingent constraint must have its lower bound smaller or equal to its upper bound
                 (assert (or (equal lb odo:+-infinity+)
                             (equal ub odo:+infinity+)
                             (>= (+ ub ub-relaxed-value)
-                                (- lb lb-relaxed-value))))
-                (setf initargs (nconc initargs (list :min-observation-delay (if (equal gamma- odo:+-infinity+)
-                                                                                +-inf+
-                                                                                gamma-)
-                                                     :max-observation-delay (if (equal gamma+ odo:+infinity+)
-                                                                                +inf+
-                                                                                gamma+)))))
-              (apply #'make-instance tn-constraint-class initargs))
+                                (- lb lb-relaxed-value)))))
+              (if contingent-p
+                  (make-instance 'tn:simple-contingent-temporal-constraint
+                                 :from-event (intern (format nil "~A" (odo:name from)))
+                                 :to-event (intern (format nil "~A" (odo:name to)))
+                                 :network network
+                                 :lower-bound (if (equal lb odo:+-infinity+)
+                                                  +-inf+
+                                                  (- lb lb-relaxed-value))
+                                 :upper-bound (if (equal ub odo:+infinity+)
+                                                  +inf+
+                                                  (+ ub ub-relaxed-value))
+                                 :min-observation-delay (if (equal gamma- odo:+-infinity+)
+                                                            +-inf+
+                                                            gamma-)
+                                 :max-observation-delay (if (equal gamma+ odo:+infinity+)
+                                                            +inf+
+                                                            gamma+)
+                                 :name (odo:name constraint))
+                  (make-instance 'tn:simple-temporal-constraint
+                                 :from-event (intern (format nil "~A" (odo:name from)))
+                                 :to-event (intern (format nil "~A" (odo:name to)))
+                                 :network network
+                                 :lower-bound (if (equal lb odo:+-infinity+)
+                                                  +-inf+
+                                                  (- lb lb-relaxed-value))
+                                 :upper-bound (if (equal ub odo:+infinity+)
+                                                  +inf+
+                                                  (+ ub ub-relaxed-value))
+                                 :name (odo:name constraint))))
             (if risk-allocation
                 (make-instance 'tn:simple-contingent-temporal-constraint
                                :from-event (intern (format nil "~A" (odo:name from)))
