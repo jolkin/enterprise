@@ -198,7 +198,7 @@
                 (threat-p (odo:annotation c :threat)
                           ))
             (when (or causal-link-p threat-p)
-              (let* ((expr (odo:constraint-expression c))
+              (let* ((expr (odo:expression c))
                      (operator (odo:operator expr))
                      ;; Semi-hacky... Assumes that all threats and causal links are
                      ;; guarded, which they currently are.

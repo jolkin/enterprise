@@ -69,8 +69,10 @@
 (:system "jonathan")
 (:system "slynk")
 (:system "fare-utils")
+(:system "clack-handler-hunchentoot")
+(:system "lack-middleware-accesslog")
 
 (:system "common-lisp-jupyter")
 
 (:asd "kirk-v2.asd")
-(:asd "kirk-v2-test.asd")
+(:asd "kirk-v2-tests.asd")
