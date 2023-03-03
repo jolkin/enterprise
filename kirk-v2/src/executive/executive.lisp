@@ -9,7 +9,12 @@
 (exec:define-executive-class kirk-executive (exec:simple-executive)
   ((child-executive
     :type executive
-    :initarg :child-executive))
+    :initarg :child-executive)
+   (dynamic-p
+    :initarg :dynamic-p
+    :accessor dynamic-p
+    :initform nil
+    :documentation "If t, use a dynamic (delay) dispatcher. Else use an SC dispatcher"))
   (:default-initargs
    :name "kirk")
   (:goal-types rmpl-control-program-goal))
@@ -20,23 +25,14 @@
    (%child-executive
     :initarg :child-executive)
    (%context
-    :initarg :context))
+    :initarg :context)
+   (%verbose
+    :initarg :verbose
+    :reader verbose-p))
   (:documentation
    "The dispatcher implemented by KIRK-V2/DISPATCHER is tied to a specific
 plan. The dispatcher needed by MTK-EXECUTIVE is not. This class bridges the
 gap."))
-
-(defmethod exec:simple-executive-make-planner ((executive kirk-executive) context &key)
-  (planner::make-planner (exec:goal-of context)))
-
-(defmethod exec:simple-executive-planner-next-plans ((planner planner::planner) &key)
-  (planner::next-plans planner))
-
-(defmethod exec:simple-executive-make-dispatcher ((executive kirk-executive) context)
-  (make-instance 'dispatcher
-                 :clock (exec:clock-of executive)
-                 :child-executive (slot-value executive 'child-executive)
-                 :context context))
 
 (defmethod exec:execute-plan! ((dispatcher dispatcher) plan &key)
   (let* ((driver (make-instance 'dispatcher::mtk-executive-event-driver
@@ -48,3 +44,40 @@ gap."))
                                          :driver driver
                                          :plan (first plan))))
     (dispatcher::run-dispatcher real-dispatcher)))
+
+(defclass dynamic-dispatcher (dispatcher)
+  ()
+  (:documentation
+   "Bridge the mtk-executive dispatcher with a dynamic (delay) dispatcher"))
+
+(defmethod exec:execute-plan! ((dispatcher dynamic-dispatcher) plan &key)
+  (let* ((clock (slot-value dispatcher '%clock))
+         (mailbox (safe-queue:make-mailbox))
+         ;; (driver (make-instance 'dispatcher::dispatch-driver
+         (driver (make-instance 'dispatcher::mtk-executive-event-driver
+                                ;; :child-executive (slot-value dispatcher '%child-executive)
+                                ;; :context (slot-value dispatcher '%context)
+                                ;; :plan (first plan)
+                                :clock clock
+                                :mailbox mailbox))
+         (real-dispatcher (make-instance 'dispatcher::dynamic-dispatcher
+                                         :driver driver
+                                         :clock clock
+                                         :mailbox mailbox
+                                         :plan (first plan)
+                                         :verbose (verbose-p dispatcher))))
+    ;; TODO maybe we reset Z to the current clock time? it would have started ticking way back when it was created
+    (dispatcher::run-dispatcher real-dispatcher)))
+
+(defmethod exec:simple-executive-make-planner ((executive kirk-executive) context &key)
+  (planner::make-planner (exec:goal-of context)))
+
+(defmethod exec:simple-executive-planner-next-plans ((planner planner::planner) &key)
+  (planner::next-plans planner))
+
+(defmethod exec:simple-executive-make-dispatcher ((executive kirk-executive) context)
+  (make-instance (if (dynamic-p executive) 'dynamic-dispatcher 'dispatcher)
+                 :clock (exec:clock-of executive)
+                 :child-executive (slot-value executive 'child-executive)
+                 :context context
+                 :verbose (slot-value executive 'mtk-executive::verbose)))

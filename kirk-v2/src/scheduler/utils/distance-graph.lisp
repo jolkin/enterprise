@@ -73,7 +73,7 @@
     ;; There shouldn't be any conditional constraints or episodes by the time
     ;; we go to dispatch.
     (dolist (c (odo:constraint-list state-plan))
-      (let ((expr (odo:constraint-expression c)))
+      (let ((expr (odo:expression c)))
         ;; when the predicate of the constraint is simple-temporal...
         (when (and (odo:application-expression-p expr)
                    (eql (odo:operator expr) 'odo:simple-temporal))
@@ -96,7 +96,7 @@
         (add-edge! edges from to)
         (add-edge! edges to from)
         (if tc
-            (let* ((expr (odo:constraint-expression tc))
+            (let* ((expr (odo:expression tc))
                    (lower-bound (ensure-double (odo:application-argument-value expr 'odo:lower-bound)))
                    (upper-bound (ensure-double (odo:application-argument-value expr 'odo:upper-bound))))
               (alex:minf (distance graph from to) upper-bound)

@@ -12,12 +12,12 @@ RUN rebuild-sbcl
 # Install CLPM
 ##############################################################################
 
-ENV CLPM_VERSION=0.2.0-alpha.1
+ENV CLPM_VERSION=0.4.1
 RUN apt-get update \
     && apt-get install -y curl \
     && mkdir -p "/usr/local/src/clpm-amd64-linux-gnu-v$CLPM_VERSION" \
-    && curl -L "https://common-lisp.net/project/clpm/downloads/clpm-amd64-linux-gnu-v$CLPM_VERSION.tar.gz" > /usr/local/src/clpm.tar.gz \
-    && (cd /usr/local/src/ && tar -xvf clpm.tar.gz && cd "clpm-amd64-linux-gnu-v$CLPM_VERSION" && ./install.sh)
+    && curl -L "https://files.clpm.dev/clpm/clpm-$CLPM_VERSION-linux-amd64.tar.gz" > /usr/local/src/clpm.tar.gz \
+    && (cd /usr/local/src/ && tar -xvf clpm.tar.gz && cd "clpm-$CLPM_VERSION-linux-amd64" && ./install.sh)
 
 ENV CLPM_HOME=/usr/local/lib/clpm
 
@@ -26,12 +26,12 @@ ENV CLPM_HOME=/usr/local/lib/clpm
 ##############################################################################
 ENV CLPM_CACHE_DIR=/clpm-cache
 ENV CLPM_DATA_DIR=/clpm-data
-COPY conf/clpm.conf /root/.config/common-lisp/clpm/clpm.conf
-COPY conf/sources.conf /root/.config/common-lisp/clpm/sources.conf
+COPY conf/clpm.conf /root/.config/clpm/clpm.conf
+COPY conf/sources.conf /root/.config/clpm/sources.conf
 
-RUN --mount=type=cache,id=clpm-$CLPM_VERSION-cache,target=/clpm-cache \
-    --mount=type=cache,id=clpm-$CLPM_VERSION-data,target=/clpm-data \
-    clpm -VV sync
+# RUN --mount=type=cache,id=clpm-$CLPM_VERSION-cache,target=/clpm-cache \
+#     --mount=type=cache,id=clpm-$CLPM_VERSION-data,target=/clpm-data \
+#     clpm -VV sync
 
 ##############################################################################
 # Install Dependencies
@@ -47,11 +47,13 @@ COPY clpmfile.lock ./clpmfile.lock
 # This is unfortunate... Need to teach CLPM to ignore the clpmfile if
 # clpmfile.lock exists.
 COPY *.asd ./
+COPY src/version.lisp src/version.lisp
 
 RUN --mount=type=ssh \
     --mount=type=cache,id=clpm-$CLPM_VERSION-cache,target=/clpm-cache \
     --mount=type=cache,id=clpm-$CLPM_VERSION-data,target=/clpm-data \
-    clpm bundle -VV install
+    --mount=type=secret,id=clpm-conf,target=/root/.config/clpm/clpm.conf \
+    clpm bundle -VV install -y
 
 ##############################################################################
 # Build Kirk
@@ -59,7 +61,7 @@ RUN --mount=type=ssh \
 
 COPY src ./src
 COPY scripts ./scripts
-COPY tests ./tests
+COPY test ./test
 COPY .git ./.git
 
 RUN --mount=type=cache,id=clpm-$CLPM_VERSION-cache,target=/clpm-cache \

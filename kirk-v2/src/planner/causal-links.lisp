@@ -6,7 +6,7 @@
   value)
 
 (defun extract-state-constraint-requirement (sc &optional parent-guard)
-  (let ((expression (odo:constraint-expression sc)))
+  (let ((expression (odo:expression sc)))
     (ecase (odo:operator expression)
       (odo:odo-equal
        (let ((name (odo:name (odo:operator

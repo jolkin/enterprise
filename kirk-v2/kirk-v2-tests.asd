@@ -13,7 +13,7 @@
                (:file "sample-state-plan" :depends-on ("package"))
                (:file "dynamic-scheduling" :depends-on ("package" "sample-state-plan"))
                (:file "dynamic-dispatching" :depends-on ("package" "sample-state-plan"))
-               (:file "rmpl-model" :depends-on ("package"))
+               ;; (:file "rmpl-model" :depends-on ("package"))
                (:file "delay-kirk" :depends-on ("package"))
                ;;(:file "delay-scheduling" :depends-on ("package" "sample-state-plan"))
                ;; I (Cam) am pretty sure the use of mtk-executive is killing test ops

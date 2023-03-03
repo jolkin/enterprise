@@ -120,7 +120,7 @@
                        (destructuring-bind (next-loc . next-guard)
                            loc-and-guard
                          (let ((guards (if next-guard
-                                           (list* (odo:constraint-expression next-guard) guards)
+                                           (list* (odo:expression next-guard) guards)
                                            guards)))
                            (odo:add-constraint! state-plan (make-guarded-constraint
                                                             (odo:simple-temporal previous-event

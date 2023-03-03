@@ -22,9 +22,11 @@
                  :executive executive
                  :context context))
 
-(defmethod mtk-executive:execute-plan! ((dispatcher my-model-dispatcher) plan &key)
-  (print (rmpl:model-file-path (rmpl:get-model
-                                                   (mtk-executive::rmpl-model-of (mtk-executive:model-of (context-of dispatcher)))))))
+;; (defmethod mtk-executive:execute-plan! ((dispatcher my-model-dispatcher) plan &key)
+;;   (print (rmpl:model-file-path
+;;           (rmpl:get-model
+;;            (mtk-executive::rmpl-model-of
+;;             (mtk-executive:model-of (context-of dispatcher)))))))
 
 (fiveam:def-suite :kirk-v2-tests/empty-model :in :kirk-v2)
 
@@ -37,15 +39,14 @@
     (is-true (find-symbol (string :test-model) (rmpl/package:find-package :morning-lecture))
              "could not find model")
 
-    (let* (
-           (child-executive (make-instance 'echo-executive))
+    (let* ((child-executive (make-instance 'echo-executive))
            ;;(p (rmpl/package:find-package :morning-lecture))
            (kirk (make-instance 'kirk-v2:kirk-executive :child-executive child-executive))
            (kirk-goal (make-instance 'mtk-executive:rmpl-control-program-goal
                                      :env rmpl:*environment*
                                      :function-args ()
                                      :function-designator (find-symbol (string :main)
-                                                                       (rmpl/package:find-package :morning-lecture))))
+                                                            (rmpl/package:find-package :morning-lecture))))
            (kirk-model (make-instance 'mtk-executive::rmpl-model
                                       :env rmpl:*environment*
                                       :model (find-symbol (string :test-model)
@@ -55,8 +56,9 @@
                                      :env rmpl:*environment*
                                      :initial-state ()))
            (kirk-context (mtk-executive:make-execution-context
-                          kirk kirk-model kirk-goal kirk-init (lambda (context event)
-                                                                (print event))))
+                          kirk kirk-model kirk-goal kirk-init
+                          (lambda (context event)
+                            (print event))))
            (kirk-planner (mtk-executive:simple-executive-make-planner kirk kirk-context))
            (kirk-plan (mtk-executive:simple-executive-planner-next-plans kirk-planner)))
            ;;(child-dispatcher (mtk-executive:simple-executive-make-dispatcher child-executive kirk-context))
