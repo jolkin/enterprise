@@ -57,20 +57,22 @@
 (defmethod initialize-instance :after ((driver mtk-executive-event-driver) &key plan)
   ;; Go through the plan, extract every episode corresponding to an
   ;; activity. Then create a context for each of them in the child.
-  (dolist (ep (odo:goal-episode-list plan))
-    (let ((activity-name (odo:activity-name ep))
-          (activity-args (odo:activity-args ep)))
-      (unless (null activity-name)
-        (let ((start-event (odo:start-event ep))
-              (end-event (odo:end-event ep))
-              (start-plan (make-event-state-plan :start activity-name activity-args))
-              (end-plan (make-event-state-plan :end activity-name activity-args)))
-          ;; HACK? This only works if each event is attached to at most one
-          ;; episode.
-          (setf (child-context-of driver start-event)
-                (make-child-context driver start-plan start-event))
-          (setf (child-context-of driver end-event)
-                (make-child-context driver end-plan end-event)))))))
+  (if (null plan)
+      (print "Driver received a nil plan! Cannot dispatch from mtk-executive-event-driver")
+      (dolist (ep (odo:goal-episode-list plan))
+        (let ((activity-name (odo:activity-name ep))
+              (activity-args (odo:activity-args ep)))
+          (unless (null activity-name)
+            (let ((start-event (odo:start-event ep))
+                  (end-event (odo:end-event ep))
+                  (start-plan (make-event-state-plan :start activity-name activity-args))
+                  (end-plan (make-event-state-plan :end activity-name activity-args)))
+              ;; HACK? This only works if each event is attached to at most one
+              ;; episode.
+              (setf (child-context-of driver start-event)
+                    (make-child-context driver start-plan start-event))
+              (setf (child-context-of driver end-event)
+                    (make-child-context driver end-plan end-event))))))))
 
 (defmethod dispatch! ((driver mtk-executive-event-driver) (item batch-dispatch-events)
                       time thunk)
