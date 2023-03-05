@@ -32,6 +32,10 @@
     ;; TODO how do we use a simulated clock in here instead?
     ;; TODO use the kirk-callback to check which events were executed?
 
+    ;; TODO why is the driver getting a nil plan?
+    ;; TODO what changed in odo / opsat lately?
+    ;; TODO maybe don't push the latest changes to opsat and odo now. revert to what was working and dockerize that
+
     (let* ((child-executive (make-instance 'echo-executive))
            (kirk (make-instance 'kirk-v2:kirk-executive
                                 :child-executive child-executive

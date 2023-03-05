@@ -39,6 +39,8 @@
 ;;; Function for turning Odo constraints into temporal-network constraints.
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
+;; TODO simplify this and use it instead of opsat to make t-n temporal constraints
+
 (defun process-constraint (constraint network
                            &key contingent-p uncontrollable-events)
   (let* ((expr (odo:expression constraint)))
@@ -133,58 +135,3 @@ STC constraint. Return from-event, to-event, lower-bound, and upper-bound."))
         (%process-expression (odo:operator stc-right) stc-right)
         nil)))
 
-;; (defclass %relaxation ()
-;;   ((constraint-relaxations
-;;     :reader odo:relaxation-list
-;;     :initarg :constraint-relaxations
-;;     :initform nil)
-
-;;    (constraint2relaxation
-;;     :reader constraint2relaxation
-;;     :initarg :constraint2relaxation
-;;     :initform nil)
-
-;;    (chance-constraint2relaxation
-;;     :reader chance-constraint2relaxation
-;;     :initarg :chance-constraint2relaxation
-;;     :initform nil)))
-
-;; (defun make-temporal-relaxation (constraint2relaxation)
-;;   (let ((constraint-relaxations nil))
-;;     (loop :for cr-info :in constraint2relaxation
-;;           :for cr := (make-instance '%continuous-temporal-relaxation
-;;                                     :constraint (car (car cr-info))
-;;                                     :bound (cdr (car cr-info))
-;;                                     :value (cdr cr-info))
-;;           :do (push cr constraint-relaxations))
-;;     (make-instance '%relaxation
-;;                    :constraint-relaxations constraint-relaxations
-;;                    :constraint2relaxation constraint2relaxation)))
-
-;; (defun make-temporal-and-chance-constraint-relaxation (constraint2relaxation chance-constraint2relaxation)
-;;   (let ((constraint-relaxations nil))
-;;     (loop :for cr-info :in constraint2relaxation
-;;           :for cr := (make-instance '%continuous-temporal-relaxation
-;;                                     :constraint (car (car cr-info))
-;;                                     :bound (cdr (car cr-info))
-;;                                     :value (cdr cr-info))
-;;           :do (push cr constraint-relaxations))
-;;     (loop :for cr-info :in chance-constraint2relaxation
-;;           :for cr := (make-instance '%chance-constraint-relaxation
-;;                                     :constraint (car cr-info)
-;;                                     :value (cdr cr-info))
-;;           :do (push cr constraint-relaxations))
-;;     (make-instance '%relaxation
-;;                    :constraint-relaxations constraint-relaxations
-;;                    :constraint2relaxation constraint2relaxation
-;;                    :chance-constraint2relaxation chance-constraint2relaxation)))
-
-;; (defun get-temporal-relaxation-value (relaxation constraint bound)
-;;   (alexandria:assoc-value (constraint2relaxation relaxation) (cons constraint bound)
-;;                           :test #'constraint-bound-type-comparator))
-
-;; (defun constraint-bound-type-comparator (a b)
-;;   (and ;; constraint the same
-;;    (equal (odo:name (car a)) (odo:name (car b)))
-;;    ;; bound type the same
-;;    (eql (cdr a) (cdr b))))
