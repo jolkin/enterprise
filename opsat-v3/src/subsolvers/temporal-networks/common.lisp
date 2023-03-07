@@ -64,7 +64,7 @@
       (setf ub-relaxed-value
             (or (get-temporal-relaxation-value relaxation constraint :UB)
                 0)))
-    (multiple-value-bind (valid-tc-p from to lb ub distribution)
+    (multiple-value-bind (valid-tc-p from to lb ub gamma- gamma+ distribution)
         (%process-expression (odo:operator expr) expr)
       (when (and valid-tc-p
                  contingent-p
@@ -75,26 +75,34 @@
             (setf (gethash to uncontrollable-events) t)))
       (when valid-tc-p
         (if (null distribution)
-            (let ((tn-constraint-class (if contingent-p
-                                           'tn:simple-contingent-temporal-constraint
-                                           'tn:simple-temporal-constraint)))
+            (let* ((tn-constraint-class (if contingent-p
+                                            'tn:simple-contingent-temporal-constraint
+                                            'tn:simple-temporal-constraint))
+                   (lower-bound (if (equal lb odo:+-infinity+)
+                                    +-inf+
+                                    (- lb lb-relaxed-value)))
+                   (upper-bound (if (equal ub odo:+infinity+)
+                                    +inf+
+                                    (+ ub ub-relaxed-value)))
+                   (initargs (list :name (odo:name constraint)
+                                   :network network
+                                   :from-event (intern (format nil "~A" (odo:name from)))
+                                   :to-event (intern (format nil "~A" (odo:name to)))
+                                   :lower-bound lower-bound
+                                   :upper-bound upper-bound)))
               (when contingent-p
                 ;; Simple contingent constraint must have its lower bound smaller or equal to its upper bound
                 (assert (or (equal lb odo:+-infinity+)
                             (equal ub odo:+infinity+)
                             (>= (+ ub ub-relaxed-value)
-                                (- lb lb-relaxed-value)))))
-              (make-instance tn-constraint-class
-                             :from-event (intern (format nil "~A" (odo:name from)))
-                             :to-event (intern (format nil "~A" (odo:name to)))
-                             :network network
-                             :lower-bound (if (equal lb odo:+-infinity+)
-                                              +-inf+
-                                              (- lb lb-relaxed-value))
-                             :upper-bound (if (equal ub odo:+infinity+)
-                                              +inf+
-                                              (+ ub ub-relaxed-value))
-                             :name (odo:name constraint)))
+                                (- lb lb-relaxed-value))))
+                (setf initargs (nconc initargs (list :min-observation-delay (if (equal gamma- odo:+-infinity+)
+                                                                                +-inf+
+                                                                                gamma-)
+                                                     :max-observation-delay (if (equal gamma+ odo:+infinity+)
+                                                                                +inf+
+                                                                                gamma+)))))
+              (apply #'make-instance tn-constraint-class initargs))
             (if risk-allocation
                 (make-instance 'tn:simple-contingent-temporal-constraint
                                :from-event (intern (format nil "~A" (odo:name from)))
@@ -123,7 +131,8 @@ temporal constraint. Return from-event, to-event, lower-bound, and upper-bound."
           (odo:argument-value expr 'lower-bound)
           (odo:argument-value expr 'upper-bound)
           (odo:argument-value expr 'min-observation-delay)
-          (odo:argument-value expr 'max-observation-delay)))
+          (odo:argument-value expr 'max-observation-delay)
+          nil))
 
 (defmethod %process-expression ((type (eql 'odo:soft-simple-temporal)) expr)
   (let ((lb-slack (odo:argument-value expr 'lower-bound-slack))
@@ -142,13 +151,14 @@ temporal constraint. Return from-event, to-event, lower-bound, and upper-bound."
             (- (odo:argument-value expr 'lower-bound)
                lb-slack)
             (+ (odo:argument-value expr 'upper-bound)
-               ub-slack))))
+               ub-slack)
+            nil nil nil)))
 
 (defmethod %process-expression ((type (eql 'odo:probabilistic-duration)) expr)
   (values t
           (odo:argument-value expr 'from)
           (odo:argument-value expr 'to)
-          nil nil
+          nil nil nil nil
           (odo:argument-value expr 'distribution)))
 
 (defmethod %process-expression ((type (eql 'odo:->)) expr)
