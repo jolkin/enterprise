@@ -293,6 +293,7 @@
 state plan representing the evolution of the automaton. Currently cannot handle
 recursive control programs."
   (let ((automaton (control-program-automaton control-program-designator args)))
+    ;; (error #'invoke-debugger)
     (values (simplify-state-plan (automaton-to-state-plan automaton)) automaton)))
 
 (defun simplify-state-plan (state-plan)
