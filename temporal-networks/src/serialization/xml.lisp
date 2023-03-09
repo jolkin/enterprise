@@ -4,7 +4,6 @@
 (uiop:define-package #:temporal-networks/serialization/xml
     (:nicknames #:tn/serialization/xml)
   (:use :cl
-        :temporal-networks
         :mtk-serialization.sxml)
   (:export
    ;; Public API (to be reexported)

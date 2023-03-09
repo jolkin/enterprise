@@ -1,7 +1,7 @@
 ;;;; Extensions to the temporal networks package that are enabled if Swank is
 ;;;; detected in the image.
 
-(in-package :temporal-networks/serialization/xml)
+(in-package :temporal-networks)
 
 (defparameter *swank-dot-file* (namestring (merge-pathnames (uiop:temporary-directory)
                                                             "tn.ps")))
