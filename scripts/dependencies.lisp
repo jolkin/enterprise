@@ -5,39 +5,51 @@
                           :atomics
                           :closer-mop
                           :bordeaux-threads
+                          :cffi
                           :cl-dot
                           :cl-fad
                           :cl-heap
+                          :cl-json
                           :cl-ppcre
                           :cl-semver
                           :cl-singleton-mixin
+                          :cl-store
                           :concrete-syntax-tree
                           :drakma
                           :eclector
                           :esrap
                           :fiveam
                           :float-features
+                          :genhash
                           :hunchentoot
                           :iterate
+                          :inferior-shell
                           :jsown
                           :lisp-namespace
                           :local-time
                           :log4cl
                           :macroexpand-dammit
                           :mcclim
+                          :metap
                           :mgl-pax
                           :mockingbird
+                          :named-readtables
                           :parachute
                           :parse-number
                           :pileup
                           :prometheus
                           :queues
                           :reader-interception
+                          :s-xml
                           :safe-queue
                           :salza2
                           :shasht
                           :split-sequence
+                          :str
                           :trivial-cltl2
+                          :trivial-features
                           :trivial-garbage
+                          :trivial-indent
                           :trivial-utf-8
+                          :type-i
                           :uuid))

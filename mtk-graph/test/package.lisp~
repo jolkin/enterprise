@@ -1,0 +1,7 @@
+(uiop:define-package #:mtk-graph/test
+  (:use #:cl
+        #:fiveam))
+
+(in-package #:mtk-graph/test)
+
+(def-suite :mtk-graph :description "MTK Graph test suite.")

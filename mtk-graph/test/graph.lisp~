@@ -1,0 +1,7 @@
+(in-package #:mtk-graph/test)
+
+(def-suite :mtk-graph/graph :in :mtk-graph)
+(in-suite :mtk-graph/graph)
+
+(test test/graph
+  (format t "Testing Graph!!!!"))
