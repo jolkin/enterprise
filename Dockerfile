@@ -1,15 +1,9 @@
-FROM debian:11.6-slim
+FROM clfoundation/sbcl:2.2.4
 MAINTAINER MERS <mers-grads@mit.edu>
 
 RUN apt update && apt upgrade -y && \
     apt install -y \
-    ca-certificates \
-    curl \
-    gcc \
-    gnupg \
-    graphviz \
-    sbcl \
-    wget && \
+    graphviz && \
     rm -rf /var/lib/apt/lists/* && \
     apt-get purge -y --auto-remove && \
     apt-get autoremove && \
@@ -26,25 +20,20 @@ RUN groupadd -g $GID -o $UNAME && \
 RUN chown --recursive $UID:$GID /common-lisp && chmod --recursive g+s /common-lisp
 USER $UNAME
 
+# install quicklisp
+ENV QUICKLISP_CLIENT_VERSION=latest
+ENV QUICKLISP_DIST_VERSION=latest
+ENV QUICKLISP_ADD_TO_INIT_FILE=true
+RUN sh -c "/usr/local/bin/install-quicklisp"
+
 WORKDIR /common-lisp
 
-# install latest ASDF and quicklisp
+# install the newest version of asdf, then setup asdf's path
 RUN wget https://common-lisp.net/project/asdf/archives/asdf.tar.gz && \
     tar -xf asdf.tar.gz -C /common-lisp && \
-    curl -O https://beta.quicklisp.org/quicklisp.lisp && \
-    mkdir -p /common-lisp/enterprise ~/.config/common-lisp/source-registry.conf.d && \
+    mkdir -p ~/.config/common-lisp/source-registry.conf.d && \
     echo ';; -*- mode: common-lisp; -*- \n\
-    (:tree "/common-lisp") \n' > ~/.config/common-lisp/source-registry.conf.d/30-root-common-lisp.conf && \
-    # curl -O https://beta.quicklisp.org/quicklisp.lisp.asc && \
-    # gpg --verify quicklisp.lisp.asc quicklisp.lisp && \
-    sbcl --load quicklisp.lisp \
-    --eval "(quicklisp-quickstart:install)" && \
-    echo ';;; The following lines added by ql:add-to-init-file: \n\
-    #-quicklisp \n\
-    (let ((quicklisp-init (merge-pathnames "quicklisp/setup.lisp" \n\
-    (user-homedir-pathname)))) \n\
-    (when (probe-file quicklisp-init) \n\
-    (load quicklisp-init))) \n' > ~/.sbclrc
+    (:tree "/common-lisp") \n' > ~/.config/common-lisp/source-registry.conf.d/30-root-common-lisp.conf
 
 WORKDIR /common-lisp/enterprise
 
