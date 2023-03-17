@@ -18,16 +18,23 @@
 
 (defvar *event-map*)
 
-(defun ensure-event (start-or-end location &optional uncontrollable-p)
+
+;; TODO specialize ensure-event on types of locations
+;; if primitive-function-location, grabe the automaton's primitive function name and make an event with it!
+(defun ensure-event (start-or-end location &key (uncontrollable-p nil) (name nil))
   (check-type start-or-end (member :start :end))
   (multiple-value-bind (existing exists-p) (gethash (list start-or-end location) *event-map*)
     (if exists-p
         (progn
           (assert (or (not uncontrollable-p)
                       (equal uncontrollable-p (odo:uncontrollable-p existing))))
+          (when (not (null name))
+            (odo:name-update existing name))
           existing)
         (setf (gethash (list start-or-end location) *event-map*)
-              (odo:make-event :uncontrollable-p uncontrollable-p)))))
+              (if (not (null name))
+                  (odo:make-event :uncontrollable-p uncontrollable-p :name name)
+                  (odo:make-event :uncontrollable-p uncontrollable-p))))))
 
 (defun insert-automaton-into-state-plan! (automaton state-plan guards)
   (let ((odo-type (odo:type automaton)))
@@ -193,8 +200,8 @@
                 (requires-fun (control-program-method/requires method))
                 (effect-fun (control-program-method/effect method))
                 (contingent-p (control-program-method/duration-contingent-p method))
-                (start-event (ensure-event :start automaton))
-                (end-event (ensure-event :end automaton contingent-p))
+                (start-event (ensure-event :start automaton :name (format nil "+~A::START+" function-name)))
+                (end-event (ensure-event :end automaton :uncontrollable-p contingent-p :name (format nil "+~A::END+" function-name)))
                 (arg-values (mapcar (lambda (x)
                                       (if (odo:domain-p x)
                                           (odo:value-list x)
@@ -297,6 +304,7 @@ recursive control programs."
     (values (simplify-state-plan (automaton-to-state-plan automaton)) automaton)))
 
 (defun simplify-state-plan (state-plan)
+  ;; TODO we have names in the state-plan here
   (let (equivalent-pairs
         (canonical-events (make-hash-table :test 'eq))
         (eliminated-events (make-hash-table :test 'eq))
@@ -349,6 +357,7 @@ recursive control programs."
     (handler-bind ((style-warning #'muffle-warning))
       (let ((copied-events (make-hash-table :test 'eq)))
         (labels ((reduce-events (ev)
+                   ;; TODO we have event names here
                    (or (gethash ev copied-events)
                        (cond
                          ((gethash ev canonical-events)
@@ -356,6 +365,8 @@ recursive control programs."
                          ((gethash ev eliminated-events)
                           (reduce-events (gethash ev eliminated-events)))))))
           (setf out (odo:copy state-plan :var-map-fun #'reduce-events)))))
+    ;; TODO we don't have event names here
+    ;; (handler-bind ((error #'invoke-debugger)) (error out))
     (values canonical-events eliminated-events)
     (dolist (c (odo:constraint-list out))
       (let ((expr (odo:expression c)))
@@ -364,4 +375,7 @@ recursive control programs."
                 (to (odo:argument-value expr 'odo:to)))
             (when (eql from to)
               (odo:remove-constraint! out c))))))
+
+    ;; TODO no names in the state plan here
+    ;; (handler-bind ((error #'invoke-debugger)) (error out))
     out))
