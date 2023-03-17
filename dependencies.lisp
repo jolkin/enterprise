@@ -1,5 +1,6 @@
 (map nil #'ql:quickload '(:40ants-doc
                           ;; :40ants-doc-full
+                          :adopt
                           :alexandria
                           :anaphora
                           :atomics
@@ -14,6 +15,7 @@
                           :cl-semver
                           :cl-singleton-mixin
                           :cl-store
+                          :clingon
                           :concrete-syntax-tree
                           :drakma
                           :eclector
