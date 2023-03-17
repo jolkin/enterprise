@@ -2,6 +2,36 @@
 
 ## Unreleased
 
+## v0.5.6 - Unreleased
+
+### Changed
+
++ Fixed: Adding correct static mznlib files into asdf
+
+## v0.5.5 - Unreleased
+
+### Changed
+
++ Minizinc syntax for relaxable constraints
+
+## v0.5.4 - Unreleased
+
+### Added
+
++ Chance constraint relaxation
+
+## v0.5.3 - Unreleased
+
+### Added
+
++ Minizinc notations for temporal chance constraint & probabilistic durations
+
+## v0.5.2 - Unreleased
+
+### Added
+
++ Temporal chance constraint
+
 ## v0.5.1 - Unreleased
 
 Finished delay controllability modeling

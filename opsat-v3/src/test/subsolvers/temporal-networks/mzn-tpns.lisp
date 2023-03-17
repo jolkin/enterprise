@@ -30,12 +30,17 @@
 
 (defun solve-mzn-a-star (pathname)
   (let* ((csp (odo:deserialize pathname))
-         (temporal-network-solver (if (odo:annotation csp :fzn/stnu-strong-controllability)
-                                      :stnu-strong-controllability
-                                      (if (odo:annotation csp :fzn/stnu-dynamic-controllability)
-                                          :stnu-dynamic-controllability
-                                          (if (odo:annotation csp :fzn/stn-consistency)
-                                              :stn-consistency))))
+         (temporal-network-solver (cond
+                                    ((odo:annotation csp :fzn/stnu-strong-controllability)
+                                     :stnu-strong-controllability)
+                                    ((odo:annotation csp :fzn/stnu-dynamic-controllability)
+                                     :stnu-dynamic-controllability)
+                                    ((odo:annotation csp :fzn/stn-consistency)
+                                     :stn-consistency)
+                                    ((odo:annotation csp :fzn/pstn-cc-strong-controllability)
+                                     :pstn-cc-strong-controllability)
+                                    ((odo:annotation csp :fzn/pstn-cc-dynamic-controllability)
+                                     :pstn-cc-dynamic-controllability)))
          (constraint-system-description (if temporal-network-solver
                                             *temporal-network-solving-constraint-system-description*
                                             *default-constraint-system-description*))
@@ -44,18 +49,22 @@
                                   :constraint-system-description constraint-system-description
                                   :temporal-network-solver temporal-network-solver)))
     (let ((sol (next-solution solver)))
-      (when sol
-        (odo:write-flatzinc-solution sol :stream nil))
+      (when sol (with-output-to-string (s) (odo:write-flatzinc-solution sol :stream s)))
       sol)))
 
 (defun solve-mzn-bb (pathname)
   (let* ((csp (odo:deserialize pathname))
-         (temporal-network-solver (if (odo:annotation csp :fzn/stnu-strong-controllability)
-                                      :stnu-strong-controllability
-                                      (if (odo:annotation csp :fzn/stnu-dynamic-controllability)
-                                          :stnu-dynamic-controllability
-                                          (if (odo:annotation csp :fzn/stn-consistency)
-                                              :stn-consistency))))
+         (temporal-network-solver (cond
+                                    ((odo:annotation csp :fzn/stnu-strong-controllability)
+                                     :stnu-strong-controllability)
+                                    ((odo:annotation csp :fzn/stnu-dynamic-controllability)
+                                     :stnu-dynamic-controllability)
+                                    ((odo:annotation csp :fzn/stn-consistency)
+                                     :stn-consistency)
+                                    ((odo:annotation csp :fzn/pstn-cc-strong-controllability)
+                                     :pstn-cc-strong-controllability)
+                                    ((odo:annotation csp :fzn/pstn-cc-dynamic-controllability)
+                                     :pstn-cc-dynamic-controllability)))
          (constraint-system-description (if temporal-network-solver
                                             *temporal-network-solving-constraint-system-description*
                                             *default-constraint-system-description*))
@@ -66,7 +75,7 @@
     (let* ((sol (next-solution solver))
            (best-sol nil))
       (loop :until (null sol)
-            :do (odo:write-flatzinc-solution sol :stream nil)
+            :do (with-output-to-string (s) (odo:write-flatzinc-solution sol :stream s))
                 (setf best-sol sol)
                 (setf sol (next-solution solver)))
       best-sol)))
@@ -193,5 +202,60 @@
         (is (= 1 (odo:assigned-value (odo:state-space-get sol "store"))))
         (is (= 0 (odo:assigned-value (odo:state-space-get sol "lunch"))))))))
 
+(test minizinc-pstn-sc
+  "Chance constrained TPN with probabilistic durations, checking strong controllability."
+  (with-minizinc ()
+    (let ((pathname (asdf:system-relative-pathname :odo "examples/mzn/tpns/cc_pstn_sc.mzn")))
+      (let* ((sol (solve-mzn-a-star pathname)))
+        (is (not (null sol)))
+        (is (= 0 (odo:assigned-value (odo:state-space-get sol "choice")))))
+
+      (let* ((sol (solve-mzn-bb pathname)))
+        (is (not (null sol)))
+        (is (= 0 (odo:assigned-value (odo:state-space-get sol "choice"))))))))
+
+(test minizinc-pstn-dc
+  "Chance constrained TPN with probabilistic durations, checking dynamic controllability."
+  (with-minizinc ()
+    (let ((pathname (asdf:system-relative-pathname :odo "examples/mzn/tpns/cc_pstn_dc.mzn")))
+      (let* ((sol (solve-mzn-a-star pathname)))
+        (is (not (null sol)))
+        (is (= 1 (odo:assigned-value (odo:state-space-get sol "choice")))))
+
+      (let* ((sol (solve-mzn-bb pathname)))
+        (is (not (null sol)))
+        (is (= 1 (odo:assigned-value (odo:state-space-get sol "choice"))))))))
+
+(test minizinc-relaxable-pstn-sc
+  "Chance constrained TPN with probabilistic durations, checking strong controllability."
+  (with-minizinc ()
+    (let ((pathname (asdf:system-relative-pathname :odo "examples/mzn/tpns/relaxable_cc_pstn_sc.mzn")))
+      (let* ((sol (solve-mzn-a-star pathname))
+             (relaxation-val (when (odo:annotation sol :relaxation)
+                               (odo:relaxation-cost (odo:annotation sol :relaxation)))))
+        (is (not (null sol)))
+        (is (almost-equal relaxation-val 0.567)))
+
+      (let* ((sol (solve-mzn-bb pathname))
+             (relaxation-val (when (odo:annotation sol :relaxation)
+                               (odo:relaxation-cost (odo:annotation sol :relaxation)))))
+        (is (not (null sol)))
+        (is (almost-equal relaxation-val 0.567))))))
+
+(test minizinc-relaxable-pstn-dc
+  "Chance constrained TPN with probabilistic durations, checking dynamic controllability."
+  (with-minizinc ()
+    (let ((pathname (asdf:system-relative-pathname :odo "examples/mzn/tpns/relaxable_cc_pstn_dc.mzn")))
+      (let* ((sol (solve-mzn-a-star pathname))
+             (relaxation-val (when (odo:annotation sol :relaxation)
+                               (odo:relaxation-cost (odo:annotation sol :relaxation)))))
+        (is (not (null sol)))
+        (is (almost-equal relaxation-val 0.267)))
+
+      (let* ((sol (solve-mzn-bb pathname))
+             (relaxation-val (when (odo:annotation sol :relaxation)
+                               (odo:relaxation-cost (odo:annotation sol :relaxation)))))
+        (is (not (null sol)))
+        (is (almost-equal relaxation-val 0.267))))))
 (defun almost-equal (val1 val2)
   (< (abs (- val1 val2)) 0.01))

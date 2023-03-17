@@ -4,14 +4,24 @@
   "Implements a delay controllability checker. The first return value is whether
    the system is delay controllable. The second is the value of the conflict (if
    one exists)."
-      (multiple-value-bind (stn cdg lower-edges positive-map gamma event-node-map)
-          (get-normalized-mapping stnu)
-        (delay-controllability-internal (graph-as-reverse-adjacency-list (append cdg lower-edges))
-                                        gamma
-                                        positive-map
-                                        event-node-map)))
+  (multiple-value-bind (normalized-stn cdg lower-edges positive-map gamma event-node-map)
+      (get-normalized-mapping stnu)
 
-(defun delay-controllability-internal (graph gamma positive-map event-node-map)
+
+    ;; (print normalized-stn)
+    ;; (print gamma)
+    ;; (tn:do-events (event normalized-stn)
+    ;;   (format t "~A [~A, ~A]~%" (tn:name event) (tn::event-incoming-constraints event) (tn::event-outgoing-constraints event)))
+    ;; (tn:do-constraints (constraint normalized-stn)
+    ;;   (format t "~A to ~A in [~A, ~A]~%" (tn:from-event constraint) (tn:to-event constraint) (tn:lower-bound constraint) (tn:upper-bound constraint)))
+
+    (delay-controllability-internal (graph-as-reverse-adjacency-list (append cdg lower-edges))
+                                    gamma
+                                    positive-map
+                                    event-node-map
+                                    normalized-stn)))
+
+(defun delay-controllability-internal (graph gamma positive-map event-node-map normalized-stn)
   "Internal call that should be used by iterative methods for testing..."
   (let* ((global-predecessors (make-hash-table :test 'equal))
          (novel-edges (make-hash-table :test 'equal))
@@ -34,12 +44,14 @@
                          (conflict-from-edges edges positive-map event-node-map)
                          (graph-without-novel graph novel-edges)
                          gamma
-                         graph))))))
+                         graph
+                         normalized-stn))))))
     (values t
             nil
             (graph-without-novel graph novel-edges)
             gamma
-            graph)))
+            graph
+            normalized-stn)))
 
 
 (defun graph-without-novel (graph novel-edges)
@@ -49,7 +61,8 @@
     result))
 
 (defun delay-dijkstra (graph gamma global-predecessors novel-edges lower-combos start-node maintained-stack negative-nodes)
-  "Bhargava, N., Muise, C., Vaquero, T., & Williams, B. (2018). Delay Controllability : Multi-Agent Coordination under Communication Delay. http://hdl.handle.net/1721.1/113340. Alg. 2, p. 17"
+  "Bhargava, N., Muise, C., Vaquero, T., & Williams, B. (2018). Delay Controllability : Multi-Agent
+   Coordination under Communication Delay. http://hdl.handle.net/1721.1/113340. Alg. 2, p. 17"
   (cond
     ((member start-node (cdr maintained-stack)) (values nil nil start-node))
     (t (let ((min-distances (make-hash-table :test 'equal))

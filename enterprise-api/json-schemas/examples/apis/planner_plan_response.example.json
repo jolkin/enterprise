@@ -1,0 +1,11 @@
+{
+  "stateToken": "abcdef123456",
+  "plans": [
+    {
+      "format": "ccqsp",
+      "planSummary": "arbitrary string",
+      "plan": {}
+    }
+  ],
+  "infeasible": true
+}

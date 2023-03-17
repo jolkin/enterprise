@@ -7,6 +7,7 @@
                           #:copy-state-space)
   (:shadowing-import-from #:opsat-v3/subsolvers/temporal-networks/stn)
   (:shadowing-import-from #:opsat-v3/subsolvers/temporal-networks/stnu)
+  (:shadowing-import-from #:opsat-v3/subsolvers/temporal-networks/pstn)
   (:import-from #:odo)
   (:export #:make-final-consistency-checker))
 
@@ -56,35 +57,41 @@ function), this will default to returning T."
 ;;; CHECKS THAT SUBSOLVER CAN HANDLE PROBLEM CONSTRUCTION
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 
-(defun continuous-variables-only-in-stcs (csp)
+(defun continuous-variables-only-in-temporal-constraints (csp)
   (iter (for c in (odo:constraint-list csp))
-        (unless (discrete-or-stc-p c)
+        (unless (discrete-or-temporal-p c)
           (return nil))
         (finally (return t))))
 
-(defun discrete-or-stc-p (c)
-  "Either the constraint/variable is discrete, or contains an STC."
+(defun discrete-or-temporal-p (c)
+  "Either the constraint/variable is discrete, or contains an STC or a
+probabilistic duration."
   (cond
     ((odo:constraint-p c)
      (let ((expr (odo:expression c)))
-       (discrete-or-stc-p expr)))
+       (discrete-or-temporal-p expr)))
     ((odo:expression-p c)
      (or (every #'odo:discrete-domain-p (odo:scope c))
          (and (odo:application-expression-p c)
               (or (stc-operator-p c)
+                  (prob-dur-operator-p c)
                   (and (or (eql 'odo:-> (odo:operator c))
                            (eql 'odo:<-> (odo:operator c)))
-                       (discrete-or-stc-p (odo:argument-value c 'left))
-                       (discrete-or-stc-p (odo:argument-value c 'right)))))))
+                       (discrete-or-temporal-p (odo:argument-value c 'left))
+                       (discrete-or-temporal-p (odo:argument-value c 'right)))))))
     ((odo:variable-p c)
      (odo:discrete-domain-p c))
     (:otherwise
-     (error "Unencountered case in DISCRETE-OR-STC-P.~%"))))
+     (error "Unencountered case in DISCRETE-OR-TEMPORAL-P.~%"))))
 
 (defun stc-operator-p (expr)
   (and (odo:application-expression-p expr)
        (or (eql 'odo:simple-temporal (odo:operator expr))
            (eql 'odo:soft-simple-temporal (odo:operator expr)))))
+
+(defun prob-dur-operator-p (expr)
+  (and (odo:application-expression-p expr)
+       (eql 'odo:probabilistic-duration (odo:operator expr))))
 
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;; MAIN CONSTRUCTOR FOR CONSISTENCY CHECKERS
@@ -281,7 +288,7 @@ that have not been implemented yet, but would be useful in the future:
       ;; Temporal network solvers verify the consistency/controllability of
       ;; temporal constraints over real-valued event variables.
       (temporal-network-solver
-       (unless (continuous-variables-only-in-stcs csp)
+       (unless (continuous-variables-only-in-temporal-constraints csp)
          (error "A temporal network solver has been specified, but there ~
                  exist continuous variables in non-temporal constraints. ~
                  Currently, that means no other subsolver can be run to ~
@@ -304,7 +311,19 @@ that have not been implemented yet, but would be useful in the future:
                 (uiop:ensure-function
                  (uiop:find-symbol*
                   :dynamic-controllability-checker
-                  :opsat-v3/subsolvers/temporal-networks/stnu)))))))
+                  :opsat-v3/subsolvers/temporal-networks/stnu))))
+         (:pstn-cc-strong-controllability
+          (setf consistency-checker
+                (uiop:ensure-function
+                 (uiop:find-symbol*
+                  :cc-strong-controllability-checker
+                  :opsat-v3/subsolvers/temporal-networks/pstn))))
+         (:pstn-cc-dynamic-controllability
+          (setf consistency-checker
+                (uiop:ensure-function
+                 (uiop:find-symbol*
+                  :cc-dynamic-controllability-checker
+                  :opsat-v3/subsolvers/temporal-networks/pstn)))))))
 
     ;; Wrap the consistency checker in a second-level search tree if output
     ;; variables have been specified. See the above documentation for the

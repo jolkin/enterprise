@@ -668,7 +668,321 @@
       (is (~= (get-temporal-relaxation-value relaxation c2 :LB)
               1.0)))))
 
+(def-suite :opsat-v3/subsolvers/temporal-networks/relaxation-cc :in :opsat-v3)
+(in-suite :opsat-v3/subsolvers/temporal-networks/relaxation-cc)
+
+(test relax-chance-constraint
+  (let* ((csp (odo:make-csp :objective-goal :maximize))
+         (e1 (odo:make-variable 'real :name :e1))
+         (e2 (odo:make-variable 'real :name :e2 :uncontrollable-p t))
+         (e3 (odo:make-variable 'real :name :e3))
+         (c1 (odo:make-constraint
+              (odo:simple-temporal e1 e3
+                                   :lower-bound 0 :upper-bound 50)
+              :annotations (list :lb-relaxable-p t
+                                 :lb-cost-ratio 5
+                                 :ub-relaxable-p t
+                                 :ub-cost-ratio 5)
+              :name :e1->e3))
+         (c2 (odo:make-constraint
+              (odo:simple-temporal e2 e3
+                                   :lower-bound 40 :upper-bound 45)
+              :name :e2->e3))
+         (dur (odo:make-constraint
+               (odo:probabilistic-duration
+                e1 e2
+                :distribution (list 'normal :mean 5 :variance 25))
+               :contingent-p t
+               :name :e1->e2))
+         (cc (odo:make-temporal-chance-constraint
+              :failure-probability 0.05
+              :annotations (list :relaxable-p t
+                                 :cost-ratio 1))))
+    (odo:state-space-add! csp e1)
+    (odo:state-space-add! csp e2)
+    (odo:state-space-add! csp e3)
+    (odo:add-constraint! csp c1)
+    (odo:add-constraint! csp c2)
+    (odo:add-constraint! csp dur)
+    (odo:add-chance-constraint! csp cc)
+    (loop :for method :in (list :a-star :depth-first :branch-and-bound)
+          :do (let* ((solver (make-csp-solver
+                              csp
+                              :search-method method
+                              :constraint-system-description
+                              *temporal-network-solving-constraint-system-description*
+                              :temporal-network-solver :pstn-cc-dynamic-controllability))
+                     (sol (next-solution solver))
+                     (relaxation (odo:annotation sol :relaxation))
+                     (risk-allocation (odo:annotation sol :risk-allocation)))
+                (is (not (null sol)))
+                (is (<= (gethash (cons (odo:name dur) :LB) risk-allocation) 0.01))
+                (is (>= (gethash (cons (odo:name dur) :LB) risk-allocation) 0.0))
+                (is (~= (gethash (cons (odo:name dur) :UB) risk-allocation) 10.0))
+                (is (~= (get-risk 5 25
+                                  (gethash (cons (odo:name dur) :LB) risk-allocation)
+                                  (gethash (cons (odo:name dur) :UB) risk-allocation))
+                        (+ (get-chance-constraint-relaxation-value relaxation cc)
+                           0.05)))))
+
+    (loop :for method :in (list :a-star :depth-first :branch-and-bound)
+          :do (let* ((solver (make-csp-solver
+                              csp
+                              :search-method method
+                              :constraint-system-description
+                              *temporal-network-solving-constraint-system-description*
+                              :temporal-network-solver :pstn-cc-strong-controllability))
+                     (sol (next-solution solver)))
+                (is (null sol))))))
+
+(test relax-chance-constraint-2
+  (let* ((csp (odo:make-csp :objective-goal :maximize))
+         (e1 (odo:make-variable 'real :name :e1))
+         (e2 (odo:make-variable 'real :name :e2 :uncontrollable-p t))
+         (e3 (odo:make-variable 'real :name :e3))
+         (c1 (odo:make-constraint
+              (odo:simple-temporal e1 e3
+                                   :lower-bound 0 :upper-bound 50)
+              :annotations (list :lb-relaxable-p t
+                                 :lb-cost-ratio 1
+                                 :ub-relaxable-p t
+                                 :ub-cost-ratio 1)
+              :name :e1->e3))
+         (c2 (odo:make-constraint
+              (odo:simple-temporal e2 e3
+                                   :lower-bound 40 :upper-bound 45)
+              :name :e2->e3))
+         (dur (odo:make-constraint
+               (odo:probabilistic-duration
+                e1 e2
+                :distribution (list 'normal :mean 5 :variance 25))
+               :contingent-p t
+               :name :e1->e2))
+         (cc (odo:make-temporal-chance-constraint
+              :failure-probability 0.05
+              :annotations (list :relaxable-p t
+                                 :cost-ratio 100))))
+    (odo:state-space-add! csp e1)
+    (odo:state-space-add! csp e2)
+    (odo:state-space-add! csp e3)
+    (odo:add-constraint! csp c1)
+    (odo:add-constraint! csp c2)
+    (odo:add-constraint! csp dur)
+    (odo:add-chance-constraint! csp cc)
+    (loop :for method :in (list :a-star :depth-first :branch-and-bound)
+          :do (let* ((solver (make-csp-solver
+                              csp
+                              :search-method method
+                              :constraint-system-description
+                              *temporal-network-solving-constraint-system-description*
+                              :temporal-network-solver :pstn-cc-dynamic-controllability))
+                     (sol (next-solution solver))
+                     (relaxation (odo:annotation sol :relaxation))
+                     (risk-allocation (odo:annotation sol :risk-allocation)))
+                (is (not (null sol)))
+                (is (~= (get-risk 5 25
+                                  (gethash (cons (odo:name dur) :LB) risk-allocation)
+                                  (gethash (cons (odo:name dur) :UB) risk-allocation))
+                        (+ (get-chance-constraint-relaxation-value relaxation cc)
+                           0.05)))
+                (is (>= (get-temporal-relaxation-value relaxation c1 :UB) 5.0))))))
+
+(test relax-chance-constraint-simple-sc
+  (let* ((csp (odo:make-csp :objective-goal :maximize))
+         (e1 (odo:make-variable 'real :name :e1))
+         (e2 (odo:make-variable 'real :name :e2 :uncontrollable-p t))
+         (e3 (odo:make-variable 'real :name :e3))
+         (c2 (odo:make-constraint
+              (odo:simple-temporal e2 e3
+                                   :lower-bound 40 :upper-bound 45)
+              :name :e2->e3
+              :annotations (list :lb-relaxable-p t
+                                 :lb-cost-ratio 1
+                                 :ub-relaxable-p t
+                                 :ub-cost-ratio 2)))
+         (dur (odo:make-constraint
+               (odo:probabilistic-duration
+                e1 e2
+                :distribution (list 'normal :mean 25 :variance 25))
+               :contingent-p t
+               :name :e1->e2))
+         (cc (odo:make-temporal-chance-constraint
+              :failure-probability 0.05
+              :annotations (list :relaxable-p nil
+                                 :cost-ratio 1))))
+    (odo:state-space-add! csp e1)
+    (odo:state-space-add! csp e2)
+    (odo:state-space-add! csp e3)
+    (odo:add-constraint! csp c2)
+    (odo:add-constraint! csp dur)
+    (odo:add-chance-constraint! csp cc)
+    (loop :for method :in (list :a-star :depth-first :branch-and-bound)
+          :do (let* ((solver (make-csp-solver
+                              csp
+                              :search-method method
+                              :constraint-system-description
+                              *temporal-network-solving-constraint-system-description*
+                              :temporal-network-solver :pstn-cc-strong-controllability))
+                     (sol (next-solution solver))
+                     (relaxation (odo:annotation sol :relaxation))
+                     (risk-allocation (odo:annotation sol :risk-allocation)))
+                (is (not (null sol)))
+                ;; The 95% prob mass is allocated roughly from [15, 35], which makes a relaxation of ~15 needed
+                (is (and (> (get-temporal-relaxation-value relaxation c2 :LB) 14)
+                         (< (get-temporal-relaxation-value relaxation c2 :LB) 15)))))))
+
+(test relax-chance-constraint-simple-sc-2
+  (let* ((csp (odo:make-csp :objective-goal :maximize))
+         (e1 (odo:make-variable 'real :name :e1))
+         (e2 (odo:make-variable 'real :name :e2 :uncontrollable-p t))
+         (e3 (odo:make-variable 'real :name :e3))
+         (c2 (odo:make-constraint
+              (odo:simple-temporal e2 e3
+                                   :lower-bound 40 :upper-bound 45)
+              :name :e2->e3
+              :annotations (list :lb-relaxable-p t
+                                 :lb-cost-ratio 100
+                                 :ub-relaxable-p t
+                                 :ub-cost-ratio 200)))
+         (dur (odo:make-constraint
+               (odo:probabilistic-duration
+                e1 e2
+                :distribution (list 'normal :mean 25 :variance 25))
+               :contingent-p t
+               :name :e1->e2))
+         (cc (odo:make-temporal-chance-constraint
+              :failure-probability 0.05
+              :annotations (list :relaxable-p t
+                                 :cost-ratio 1))))
+    (odo:state-space-add! csp e1)
+    (odo:state-space-add! csp e2)
+    (odo:state-space-add! csp e3)
+    (odo:add-constraint! csp c2)
+    (odo:add-constraint! csp dur)
+    (odo:add-chance-constraint! csp cc)
+    (loop :for method :in (list :a-star :depth-first :branch-and-bound)
+          :do (let* ((solver (make-csp-solver
+                              csp
+                              :search-method method
+                              :constraint-system-description
+                              *temporal-network-solving-constraint-system-description*
+                              :temporal-network-solver :pstn-cc-strong-controllability))
+                     (sol (next-solution solver))
+                     (relaxation (odo:annotation sol :relaxation))
+                     (risk-allocation (odo:annotation sol :risk-allocation)))
+                (is (not (null sol)))
+                ;; relaxing chance constraint as the cost is small
+                (is (~= (get-risk 25 25
+                                  (gethash (cons (odo:name dur) :LB) risk-allocation)
+                                  (gethash (cons (odo:name dur) :UB) risk-allocation))
+                        (+ (get-chance-constraint-relaxation-value relaxation cc)
+                           0.05)))
+                (is (~= (- (gethash (cons (odo:name dur) :UB) risk-allocation)
+                           (gethash (cons (odo:name dur) :LB) risk-allocation))
+                        5.0))))))
+
+;; TODO: error reason can be found in ipopt-debug
+;; (test relax-chance-constraint-simple-dc
+;;   (let* ((csp (odo:make-csp :objective-goal :maximize))
+;;          (e1 (odo:make-variable 'real :name :e1))
+;;          (e2 (odo:make-variable 'real :name :e2 :uncontrollable-p t))
+;;          (e3 (odo:make-variable 'real :name :e3))
+;;          (c2 (odo:make-constraint
+;;               (odo:simple-temporal e3 e2
+;;                                    :lower-bound 1 :upper-bound 11)
+;;               :name :e3->e2
+;;               :annotations (list :lb-relaxable-p t
+;;                                  :lb-cost-ratio 1
+;;                                  :ub-relaxable-p t
+;;                                  :ub-cost-ratio 2)))
+;;          (dur (odo:make-constraint
+;;                (odo:probabilistic-duration
+;;                 e1 e2
+;;                 :distribution (list 'normal :mean 25 :variance 25))
+;;                :contingent-p t
+;;                :name :e1->e2))
+;;          (cc (odo:make-temporal-chance-constraint
+;;               :failure-probability 0.05
+;;               :annotations (list :relaxable-p nil
+;;                                  :cost-ratio 1))))
+;;     (odo:state-space-add! csp e1)
+;;     (odo:state-space-add! csp e2)
+;;     (odo:state-space-add! csp e3)
+;;     (odo:add-constraint! csp c2)
+;;     (odo:add-constraint! csp dur)
+;;     (odo:add-chance-constraint! csp cc)
+;;     (loop :for method :in (list :a-star :depth-first :branch-and-bound)
+;;           :do (let* ((solver (make-csp-solver
+;;                               csp
+;;                               :search-method method
+;;                               :constraint-system-description
+;;                               *temporal-network-solving-constraint-system-description*
+;;                               :temporal-network-solver :pstn-cc-dynamic-controllability))
+;;                      (sol (next-solution solver))
+;;                      (relaxation (odo:annotation sol :relaxation))
+;;                      (risk-allocation (odo:annotation sol :risk-allocation)))
+;;                 (format t "~A~%" (odo:relaxation-list relaxation))
+;;                 ;; a-star to return the solution where it relaxes c2 by 1.
+;;                 (is (not (null sol)))))))
+
+(test relax-chance-constraint-simple-dc-2
+  (let* ((csp (odo:make-csp :objective-goal :maximize))
+         (e1 (odo:make-variable 'real :name :e1))
+         (e2 (odo:make-variable 'real :name :e2 :uncontrollable-p t))
+         (e3 (odo:make-variable 'real :name :e3))
+         (c2 (odo:make-constraint
+              (odo:simple-temporal e3 e2
+                                   :lower-bound 1 :upper-bound 11)
+              :name :e3->e2
+              :annotations (list :lb-relaxable-p t
+                                 :lb-cost-ratio 100
+                                 :ub-relaxable-p t
+                                 :ub-cost-ratio 200)))
+         (dur (odo:make-constraint
+               (odo:probabilistic-duration
+                e1 e2
+                :distribution (list 'normal :mean 25 :variance 25))
+               :contingent-p t
+               :name :e1->e2))
+         (cc (odo:make-temporal-chance-constraint
+              :failure-probability 0.05
+              :annotations (list :relaxable-p t
+                                 :cost-ratio 1))))
+    (odo:state-space-add! csp e1)
+    (odo:state-space-add! csp e2)
+    (odo:state-space-add! csp e3)
+    (odo:add-constraint! csp c2)
+    (odo:add-constraint! csp dur)
+    (odo:add-chance-constraint! csp cc)
+    (loop :for method :in (list :a-star :depth-first :branch-and-bound)
+          :do (let* ((solver (make-csp-solver
+                              csp
+                              :search-method method
+                              :constraint-system-description
+                              *temporal-network-solving-constraint-system-description*
+                              :temporal-network-solver :pstn-cc-dynamic-controllability))
+                     (sol (next-solution solver))
+                     (relaxation (odo:annotation sol :relaxation))
+                     (risk-allocation (odo:annotation sol :risk-allocation)))
+                (is (not (null sol)))
+                (is (~= (get-risk 25 25
+                                  (gethash (cons (odo:name dur) :LB) risk-allocation)
+                                  (gethash (cons (odo:name dur) :UB) risk-allocation))
+                        (+ (get-chance-constraint-relaxation-value relaxation cc)
+                           0.05)))
+                (is (~= (- (gethash (cons (odo:name dur) :UB) risk-allocation)
+                           (gethash (cons (odo:name dur) :LB) risk-allocation))
+                        10.0))))))
+
 (defun ~= (a b)
   (unless (or (null a)
               (null b))
     (< (abs (- a b)) 1d-5)))
+
+(defun get-risk (mean variance lb ub)
+  (let* ((prob-dist (make-instance 'probability-distribution:normal-distribution
+                                   :mean mean
+                                   :variance variance))
+         (cdf-fun (probability-distribution:cdf prob-dist)))
+    (- 1 (- (funcall cdf-fun ub)
+            (funcall cdf-fun lb)))))

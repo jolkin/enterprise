@@ -21,7 +21,9 @@
           (handler-bind ((style-warning (lambda (c)
                                           (error c))))
             (funcall thunk)))
+  :defsystem-depends-on ("opsat-v3-asdf")
   :class :package-inferred-system
+  :build-operation "opsat-v3-asdf::make-op"
   :pathname "src"
   :depends-on (#:opsat-v3/all
                (:feature (:or :swank :opsat-v3/swank)

@@ -85,3 +85,21 @@
     (is (odo:deserialize (asdf:system-relative-pathname
                           :odo
                           "examples/mzn/tpns/relaxable_tpnu_2_dc.mzn")))))
+
+(defun test-minizinc-pstn ()
+  (with-minizinc ()
+    (is (odo:deserialize (asdf:system-relative-pathname
+                          :odo
+                          "examples/mzn/tpns/cc_pstn_sc.mzn")))
+    (is (odo:deserialize (asdf:system-relative-pathname
+                          :odo
+                          "examples/mzn/tpns/cc_pstn_dc.mzn")))))
+
+(defun test-minizinc-relaxable-pstn ()
+  (with-minizinc ()
+    (is (odo:deserialize (asdf:system-relative-pathname
+                          :odo
+                          "examples/mzn/tpns/relaxable_cc_pstn_sc.mzn")))
+    (is (odo:deserialize (asdf:system-relative-pathname
+                          :odo
+                          "examples/mzn/tpns/relaxable_cc_pstn_dc.mzn")))))

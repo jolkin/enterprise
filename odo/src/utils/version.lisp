@@ -2,7 +2,7 @@
 
 ;; NOTE: If this form changes position in this file you *must* update odo.asd as
 ;; well.
-(defparameter *version* "0.5.1")
+(defparameter *version* "0.5.6")
 
 (defun odo-version ()
   *version*)
@@ -67,17 +67,17 @@
              ,(if (null non-required-args)
                   `(defmethod ,new-name (,@required-args)
                      (declare (notinline ,old-name))
-                     (when ,circle-detect (error ,(format nil "~A not implemented" new-name)))
+                     (when ,circle-detect (error ,(format nil "~A not implemented - possibly mismatching required arguments" new-name)))
                      (let ((,circle-detect t))
                        (,old-name ,@required-args)))
                   (if (eql (first non-required-args) '&optional)
                       `(defmethod ,new-name (,@required-args &optional ,@(rest non-required-args))
                          (declare (notinline ,old-name))
-                         (when ,circle-detect (error ,(format nil "~A not implemented" new-name)))
+                         (when ,circle-detect (error ,(format nil "~A not implemented - possibly mismatching required and optional arguments" new-name)))
                          (let ((,circle-detect t))
                            (,old-name ,@required-args ,@(rest non-required-args))))
                       `(defmethod ,new-name (,@required-args &rest args)
                          (declare (notinline ,old-name))
-                         (when ,circle-detect (error ,(format nil "~A not implemented" new-name)))
+                         (when ,circle-detect (error ,(format nil "~A not implemented - possibly mismatching required and rest arguments" new-name)))
                          (let ((,circle-detect t))
                            (apply ',old-name ,@required-args args))))))))))

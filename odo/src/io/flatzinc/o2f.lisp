@@ -114,7 +114,9 @@ annotation on the CSP)."
                (if (and print-temporal-network
                         (or (odo:annotation csp :fzn/stnu-strong-controllability)
                             (odo:annotation csp :fzn/stnu-dynamic-controllability)
-                            (odo:annotation csp :fzn/stn-consistency))
+                            (odo:annotation csp :fzn/stn-consistency)
+                            (odo:annotation csp :fzn/pstn-cc-strong-controllability)
+                            (odo:annotation csp :fzn/pstn-cc-dynamic-controllability))
                         (equal (first (odo:domain-type-spec variable)) 'real))
                    (progn
                      (setf (alex:assoc-value output-vars-alist (odo:name variable) :test #'equal)
@@ -175,5 +177,12 @@ annotation on the CSP)."
 (defmethod %write-constraint-relaxation-result ((type odo:constraint-suspension) cr &key stream)
   (format stream "%%%constraint-relaxation: type=suspension~%")
   (format stream "%%%constraint-relaxation: constraint=~A~%" (odo:name (odo:constraint-relaxation-constraint cr)))
+  (format stream "%%%constraint-relaxation: cost=~A~%" (odo:relaxation-cost cr))
+  (format stream "%%%end-constraint-relaxation~%"))
+
+(defmethod %write-constraint-relaxation-result ((type odo:chance-constraint-relaxation) cr &key stream)
+  (format stream "%%%constraint-relaxation: type=chance-constraint~%")
+  (format stream "%%%constraint-relaxation: constraint=~A~%" (odo:name (odo:constraint-relaxation-constraint cr)))
+  (format stream "%%%constraint-relaxation: value=~A~%" (odo:constraint-relaxation-value cr))
   (format stream "%%%constraint-relaxation: cost=~A~%" (odo:relaxation-cost cr))
   (format stream "%%%end-constraint-relaxation~%"))

@@ -10,6 +10,9 @@
    (c-map
     :initarg :constraint-map
     :reader csp-c-map)
+   (cc-map
+    :initarg :chance-constraint-map
+    :reader csp-cc-map)
    (objective-goal
     :initarg :objective-goal
     :accessor odo:objective-goal)
@@ -28,7 +31,8 @@
                  :objective-function objective-function
                  :objective-goal objective-goal
                  :annotations annotations
-                 :constraint-map (make-hash-table :test #'equal)))
+                 :constraint-map (make-hash-table :test #'equal)
+                 :chance-constraint-map (make-hash-table :test #'equal)))
 
 (defmethod odo:type ((obj %csp))
   (make-instance 'odo:csp))
@@ -43,6 +47,15 @@
     (when (and (not exists-p)
                missing-error-p)
       (odo/model-api::raise-csp-error "Constraint ~S does not exist." name))
+    val))
+
+(defmethod odo:get-chance-constraint ((csp %csp) name
+                                      &optional (missing-error-p t) missing-value)
+  (multiple-value-bind (val exists-p)
+      (gethash name (csp-cc-map csp) missing-value)
+    (when (and (not exists-p)
+               missing-error-p)
+      (odo/model-api::raise-csp-error "Chance constraint ~S does not exist." name))
     val))
 
 (defmethod odo:add-constraint! ((csp %csp) c)
@@ -70,6 +83,20 @@
      :do (odo:add-constraint! csp c))
   csp)
 
+(defmethod odo:add-chance-constraint! ((csp %csp) &rest ccs)
+  (dolist (cc ccs)
+    (unless (odo:chance-constraint-p cc)
+      (odo/model-api::raise-csp-error "~S does not follow the Odo chance constraint interface." cc))
+    (unless (odo:temporal-chance-constraint-p cc)
+      (dolist (c (odo:constraint-list cc))
+        (assert (eql (gethash (odo:name c) (csp-c-map csp)) c))))
+    (multiple-value-bind (value exists-p) (gethash (odo:name cc) (csp-cc-map csp))
+      (unless (or (not exists-p)
+                  (eql value cc))
+        (odo/model-api::raise-csp-error "A chance constraint with name ~S already exists." (odo:name cc)))
+      (setf (gethash (odo:name cc) (csp-cc-map csp)) cc)))
+  csp)
+
 (defmethod odo:remove-constraint! ((csp %csp) c)
   (unless (odo:constraint-p c)
     (odo/model-api::raise-csp-error "~S does not follow the Odo constraint interface." c))
@@ -91,12 +118,26 @@
      :do (odo:remove-constraint! csp c))
   csp)
 
+(defmethod odo:remove-chance-constraint! ((csp %csp) &rest ccs)
+  (dolist (cc ccs)
+    (unless (odo:chance-constraint-p cc)
+      (odo/model-api::raise-csp-error "~S does not follow the Odo chance constraint interface." cc))
+    (multiple-value-bind (value exists-p) (gethash (odo:name cc) (csp-cc-map csp))
+      (declare (ignore value))
+      (unless exists-p
+        (odo/model-api::raise-csp-error "Cannot remove chance constraint with name ~S: does not exist in CSP." (odo:name cc)))
+      (remhash (odo:name cc) (csp-cc-map csp))))
+  csp)
+
 (defmethod odo:constraint-iterator ((csp %csp))
   (let ((vals (alex:hash-table-values (csp-c-map csp))))
     (odo:make-iterator :next-fun (lambda ()
                                    (pop vals))
                        :done-fun (lambda ()
                                    (null vals)))))
+
+(defmethod odo:chance-constraint-iterator ((csp %csp))
+  (odo:make-hash-table-value-iterator (csp-cc-map csp)))
 
 (defmethod odo:state-space-list ((csp %csp))
   (odo:state-space-list (odo:state-space csp)))

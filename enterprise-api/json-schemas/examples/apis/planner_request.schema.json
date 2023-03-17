@@ -1,0 +1,121 @@
+{
+  "title": "Planner Request",
+  "type": "object",
+  "$id": "planner.schema.json",
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "description": "The body of a planning request",
+
+  "definitions": {
+    "rmplStringsModel": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["rmplStrings"]
+        },
+        "files": {
+          "type": "array"
+        }
+      },
+      "required": ["type"]
+    },
+    "rmplObjectsState": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["jsonEncodedRmplObjects"]
+        },
+        "worldState": {
+          "type": "object"
+        }
+      }
+    },
+    "rmplFunctionCall": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["runRmplFunction"]
+        },
+        "functionPackage": {
+          "type": "string"
+        },
+        "functionName": {
+          "type": "string"
+        },
+        "functionArgs": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": ["type"]
+    },
+    "ccqspProblem": {
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["ccqsp"]
+        }
+      },
+      "required": ["type"]
+    }
+  },
+
+  "properties": {
+    "model": {
+      "anyOf": [
+        {"$ref": "#/definitions/rmplStringsModel"},
+        {}
+      ]
+    },
+    "worldState": {
+      "anyOf": [
+        {"$ref": "#/definitions/rmplObjectsState"},
+        {}
+      ]
+    },
+    "goal": {
+      "anyOf": [
+        {"$ref": "#/definitions/rmplFunctionCall"},
+        {"$ref": "#/definitions/ccqspProblem"}
+      ]
+    },
+
+    "termination": {
+      "type": "object",
+      "properties": {
+        "timeout": {
+          "type": "integer"
+        },
+        "plans": {
+          "type": "integer"
+        },
+        "optimal": {
+          "type": "boolean"
+        }
+      }
+    },
+    "callback": {
+      "type": "string"
+    },
+    "stateToken": {
+      "type": "string"
+    },
+    "skipPlans": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "executionState": {
+      "type": "object"
+    },
+    "annotations": {
+      "type": "object"
+    }
+  }
+}

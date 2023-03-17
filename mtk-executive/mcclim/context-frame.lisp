@@ -38,7 +38,7 @@
 (defun make-context-and-frame (executive goal)
   (let* ((context-frame (clim:make-application-frame 'context-frame))
          (context
-           (exec:make-execution-context executive goal nil
+           (exec:make-execution-context executive nil goal nil
                                         (make-handle-context-callback context-frame))))
     (setf (slot-value context-frame 'context) context)
     (values context context-frame)))
@@ -104,7 +104,7 @@
 (defun display-context-detail-frame (frame pane)
   (let ((object (slot-value frame 'detail-object)))
     (unless (null object)
-      (clim:present object (class-name (class-of (odo:odo-type object))) :stream pane)
+      (clim:present object (class-name (class-of (odo:type object))) :stream pane)
       ;; Workaround for display bug with graphs wrapped in presentations. See:
       ;; <https://irclog.tymoon.eu/libera/%23clim?around=1636649414#1636649414>.
       (clim:stream-replay pane))))

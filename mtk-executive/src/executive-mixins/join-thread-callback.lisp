@@ -33,12 +33,12 @@ thread as JOIN-CONTEXT.")))
       (bt:condition-notify cv))))
 
 (defmethod make-execution-context :around ((executive join-thread-callback-executive-mixin)
-                                           goal exogenous-plan callback
+                                           model goal exogenous-plan callback
                                            &rest args
                                            &key callback-on-join-thread-p)
   (if callback-on-join-thread-p
       (let ((context
-              (apply #'call-next-method executive goal exogenous-plan
+              (apply #'call-next-method executive model goal exogenous-plan
                      'join-thread-callback-mixin-callback
                      (alexandria:remove-from-plist args :callback-on-join-thread-p))))
         (setf (slot-value context 'true-callback) callback)

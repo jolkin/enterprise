@@ -1,8 +1,9 @@
 (uiop:define-package #:opsat-v3/log
-    (:use #:cl
-          #:alexandria
-          #:opsat-v3/doc
-          #:trivial-cltl2)
+  (:use #:cl
+        #:alexandria
+        #:opsat-v3/doc)
+  #+sbcl
+  (:import-from #:sb-cltl2)
   (:import-from #:log4cl))
 
 (in-package #:opsat-v3/log)
@@ -31,8 +32,13 @@ you rely on it)."
   (log-debug macro)
   (log-trace macro))
 
+#-sbcl
 (defun get-debug-level (env)
-  (first (assoc-value (declaration-information 'optimize env) 'debug)))
+  1)
+
+#+sbcl
+(defun get-debug-level (env)
+  (first (assoc-value (sb-cltl2:declaration-information 'optimize env) 'debug)))
 
 (defmacro forward-macro (docstring from to)
   `(defmacro ,from (&rest args &environment env)

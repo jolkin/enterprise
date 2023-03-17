@@ -1,0 +1,19 @@
+#+TITLE: Enterprise JSON Schema
+
+This project defines the JSON schemas for the Enterprise APIs.
+
+This repo does not contain the schemas directly because 1) JSON is incredibly
+painful to write directly and 2) there is heavy cross referencing and JSON
+schema validators have some unintuitive behavior when dealing with
+references. Therefore, we describe the schemas in code (js code, to be exact)
+which is then compiled to json files with all inter-file references
+inlined. This inlining puts the entire schema into one file which can then be
+more easily shared and used in a JSON validator without needing to have
+internet access.
+
+To compile the schemas, you need to have node.js, yarn, and make
+installed. Then simply run =make= in the project's root folder to generate the
+schema in the =build/= folder. To lint the schema files, run =make lint=.
+
+This project is largely inspired by the GeoJSON Schema definitions located at
+[[https://github.com/geojson/schema]].

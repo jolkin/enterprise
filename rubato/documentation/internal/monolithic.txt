@@ -1,0 +1,14 @@
+============================================================
+OVERVIEW
+
+The monolithic implementation of Rubato expresses the entire algorithm
+in one function. (It is still supported by various helper functions,
+such as for calling solvers or manipulating data structures.) Compared
+to the hierarchical implementation, there might be a reduction in
+overhead, in that data structures don't have to be shuttled across
+multiple levels of subroutines. However, the trade-off is less code
+reuse between Static and Dynamic Rubato.
+
+Currently, this isn't implemented. When we do, we may end up reusing
+code from the hierarchical implementation's top-level subroutine,
+because there is little reason for duplicating that.

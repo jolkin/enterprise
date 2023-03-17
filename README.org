@@ -2,8 +2,6 @@
 
 /The collection of systems used in (almost) every MERS executive and solver./
 
-*Reference Documentation*: TBD
-
 This is the self-contained set of internally developed libraries that form the backbone of Enterprise
 decision making. In effect, the Executives we develop are often thin wrappers around the business
 logic that live in these systems. In particular, OpSAT (~opsat-v3~) is an SMT-like constraint
@@ -13,6 +11,8 @@ The structure of this repo is such that each related set of systems lives within
 directories. Each directory contains a README with more information about that specific system.
 
 Included systems that you should use and are actively being developed:
+
+- =kirk-v2=: High-level task and motion planner
 
 - ~chance-constraint~
 - ~constraint-system~ (confirm?)
@@ -36,8 +36,8 @@ Included legacy systems that should be avoided / deprecated when possible:
 - ~mtk-utils-infinity~: replace with [[https://quickref.common-lisp.net/float-features.html][float-features]] eg. use
   ~float-features:double-float-positive-infinity~ and
   ~float-features:double-float-negative-infinity~ instead. They should be drop-in replacements
-- ~probability-distribution~: you should probably use use [[https://quickref.common-lisp.net/cl-randist.html][cl-randist]] instead (LGPL license is no
-  bueno though)
+- ~probability-distribution~: you should probably use use [[https://quickref.common-lisp.net/cl-randist.html][cl-randist]] instead (LGPL license /es no
+  bueno/ though)
 
 If you find an included system that wasn't listed above, check its README.
 
@@ -45,7 +45,7 @@ If you find an included system that wasn't listed above, check its README.
 
 Given the goal of this project is to provide all of your internal dependencies, you'll need to make
 sure that ASDF can find the systems herein. To do so, you just need to clone this repo and make sure
-its in the paths that ASDF recursively searches for systems (see below for instructions).
+it is located in the paths that ASDF recursively searches for systems (see below for instructions).
 
 *** External Dependencies
 
@@ -127,8 +127,8 @@ See ~revert-repos.org~ for a script to automatically pull the latest changes of 
 in all the systems here. Use with caution! Any local changes that have been made will be blown away!
 
 ** TODOs
-- remove ~itc~? we have ~itc-v2~
-- remove ~mtk-utils~ - required by ~itc~
-- remove ~probability-distribution~ - there are 3rd party libraries we don't have to maintain
-- remove versions and internal dependency versions - they don't make sense in a monorepo
-- add ~gitlab.com/daewok/asdf-release-ops~ if it's still being used
+- [ ] remove ~itc~? we have ~itc-v2~
+- [ ] remove ~mtk-utils~ - required by ~itc~
+- [ ] remove ~probability-distribution~ - there are 3rd party libraries we don't have to maintain
+- [ ] remove versions and internal dependency versions - they don't make sense in a monorepo
+- [ ] remove ~mtk-mcclim-dot~, which may now be available in cl-dot (see [[https://github.com/McCLIM/McCLIM/pull/1197][this MR]])

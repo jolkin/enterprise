@@ -2,6 +2,9 @@
     (:use #:cl
           #:fiveam
 
+          #:opsat-v3/test/ordering/jss
+          #:opsat-v3/test/ordering/network
+
           #:opsat-v3/test/general/nqueens
           #:opsat-v3/test/general/regression
 
@@ -20,10 +23,12 @@
 
           ;; #:opsat-v3/test/subsolvers/ipopt
           ;; #:opsat-v3/test/subsolvers/ipopt-optimization
+          ;; #:opsat-v3/test/subsolvers/ipopt-debug ;TODO: unresolved bug
           #:opsat-v3/test/subsolvers/temporal-networks/stn
           #:opsat-v3/test/subsolvers/temporal-networks/relaxation
           #:opsat-v3/test/subsolvers/temporal-networks/stnu
           #:opsat-v3/test/subsolvers/temporal-networks/mzn-tpns
+          #:opsat-v3/test/subsolvers/temporal-networks/pstn
           #:opsat-v3/test/subsolvers/multiple
 
           ;; #:opsat-v3/test/relaxation/discrete

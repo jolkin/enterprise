@@ -36,11 +36,8 @@ constraints, and state variables are allowed to be conditional."
   (odo:add-episode! generic-function)
   (odo:add-goal-episode! generic-function)
   (odo:add-value-episode! generic-function)
-  (odo:add-chance-constraint! generic-function)
   (odo:add-state-plan-chance-constraint! generic-function)
   "#### Iterators ####"
-  (odo:chance-constraint-iterator generic-function)
-
   (odo:state-plan-episode-iterator generic-function)
   (odo:goal-episode-iterator generic-function)
   (odo:state-plan-goal-episode-iterator generic-function)
@@ -51,8 +48,6 @@ constraints, and state variables are allowed to be conditional."
   (odo:state-plan-chance-constraint-iterator generic-function)
   (odo:state-plan-constraint-iterator generic-function)
   "#### Properties ####"
-  (odo:chance-constraint-list generic-function)
-
   (odo:state-plan-name generic-function)
   (odo:objective generic-function)
   (odo:state-plan-objective generic-function)
@@ -154,14 +149,6 @@ second is T if the list is freshly consed, and NIL otherwise.")
 
 (utils:define-renamed-generic (odo:state-plan-event-list odo:event-list) (state-plan))
 
-(defgeneric odo:chance-constraint-list (state-plan)
-  (:documentation
-   "Returns two values. The first is a list of the chance constraints in
-`STATE-PLAN`. The second is T if the list is freshly consed, and NIL
-otherwise.")
-  (:method (state-plan)
-    (values (odo:it-list (odo:chance-constraint-iterator state-plan)) t)))
-
 (utils:define-renamed-generic (odo:state-plan-chance-constraint-list odo:chance-constraint-list)
     (state-plan))
 
@@ -237,10 +224,6 @@ Adds the provided episodes to `STATE-PLAN`."))
   (defmethod odo:add-episode! :before ((state-plan t) &rest episodes)
     (declare (ignore episodes))))
 
-(defgeneric odo:add-chance-constraint! (state-plan &rest chance-constraints)
-  (:documentation
-   "Adds the provided chance constraints to `STATE-PLAN`."))
-
 (utils:define-renamed-generic (odo:add-state-plan-chance-constraint! odo:add-chance-constraint! :redirect t)
                               (state-plan &rest chance-constraints))
 
@@ -281,11 +264,6 @@ iterator returns a single event of the state plan."))
 
 (utils:define-renamed-generic (odo:state-plan-event-iterator odo:event-iterator :redirect t)
                               (state-plan))
-
-(defgeneric odo:chance-constraint-iterator (state-plan)
-  (:documentation
-   "Return an iterator following the `@ODO/UTILS/ITER` API. Each call to the
-iterator returns a single chance constraint of the state plan."))
 
 (utils:define-renamed-generic (odo:state-plan-chance-constraint-iterator odo:chance-constraint-iterator
                                                                          :redirect t)

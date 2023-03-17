@@ -1,0 +1,72 @@
+;;; -*- mode: common-lisp; -*-
+
+(rmpl:defpackage #:costa-rica
+  (:use #:cl
+        #:rmpl/lib/auv
+        #:rmpl/lib/path-planning
+        #:rmpl/lib/vrp))
+
+(in-package #:costa-rica)
+
+(defclass falkor (surface-vehicle)
+  ())
+
+(defclass glider (auv)
+  ())
+
+(define-control-program move ((v glider) to)
+  (declare (primitive v)))
+
+(define-control-program surface (glider)
+  (declare (primitive glider)))
+
+(define-control-program deploy (falkor glider)
+  (declare (primitive falkor)))
+
+(define-control-program retrieve (falkor glider)
+  (declare (primitive falkor)))
+
+(define-control-program dropoff-glider (glider first-task)
+  (let ((falkor (slot-value *world* 'falkor)))
+    (move falkor (task-entry-point first-task))
+    (deploy falkor glider)))
+
+(define-control-program end-glider-mission (glider end-task)
+  (let ((falkor (slot-value *world* 'falkor)))
+    (seq (:slack :throughout)
+      (surface glider)
+      (retrieve falkor glider))))
+
+(defclass world-with-environment (standard-model-object)
+  ((environment
+    :final t)))
+
+;;; These are likely going to be the only thing of substance (along with the
+;;; package forms) that will need to be updated per call to the planner.
+
+(defclass world (world-with-environment)
+  (
+   (5c0fd1acd29e9100158eb37e :type glider :final t)
+
+   (tasks :type list :final t)))
+
+(define-control-program main ()
+  (let (
+        (5c0fd1acd29e9100158eb37e (slot-value *world* '5c0fd1acd29e9100158eb37e))
+        )
+    (with-blocks (vrp-block)
+      (let ((vrp (make-vrp-problem
+                  (list
+                   5c0fd1acd29e9100158eb37e
+                   )
+                  (slot-value *world* 'tasks)
+                  :allow-dropping t
+                  :reward-function 'spock
+                  :per-vehicle-preamble 'dropoff-glider
+                  :per-vehicle-postamble 'end-glider-mission)))
+        (par (:slack t
+              :block vrp-block)
+          (perform-vrp vrp)
+          (assert! (or (eql (vrp-route vrp site-1) nemesis)
+                       (eql (vrp-route vrp site-1) nil)
+                       (eql (vrp-route vrp site-1) sentinel))))))))

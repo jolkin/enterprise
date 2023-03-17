@@ -122,68 +122,88 @@ base."))
      b) If the checker is also trying to find an optimal assignment to the
         remaining variables (because some of them are in the objective
         function's scope), then, the objective calculated by the checker
-        should be recorded as the value for the currrent candidate."
+        should be recorded as the value for the currrent candidate.
+     c) If the checker results in a change in the objective value of the
+        state space, due to, e.g. new relaxation added, the new objective
+        should be recorded as the value for the current candidate."
 
   (log-debug "Calling consistency checker.")
-  (multiple-value-bind (consistent-p new-state-space conflict)
-      (funcall (searcher/consistent-check-callback searcher) csp)
-    (if (not consistent-p)
-        (progn
-          (when conflict
-            ;; Add the conflict's resolution to the canonical original CSP as a
-            ;; constraint. Currently, we only support conflicts from the temporal
-            ;; network subsolver. Furthermore, we support hybrid conflicts,
-            ;; meaning they must be expressed in terms of the boolean variable
-            ;; assignments that led to the negative cycle, and the negative cycles
-            (let ((disjuncts nil))
-              (loop :for c :in conflict
-                 :do (assert (or (and (odo:variable-p c)
-                                      (odo:boolean-domain-p c)
-                                      (odo:assigned-p c))
-                                 (listp c)))
-                 (cond
-                   ((odo:variable-p c)
-                    (if (eql (odo:assigned-value c) t)
-                        (push (odo:not c) disjuncts)
-                        (push c disjuncts)))
-                   ((listp c)
-                    ;; A list of constraints, add a proxy boolean variable
-                    ;; for suspending the conflict
-                    (when (some #'(lambda (x)
-                                    (if (eql (second x) :LB)
-                                        (odo:annotation (first x) :lb-relaxable-p)
-                                        (odo:annotation (first x) :ub-relaxable-p)))
-                                c)
-                      (let ((proxy-bool (odo:make-boolean-variable
-                                         :name (gensym "CONFLICT")
-                                         :annotations (list :conflict c))))
-                        (odo:state-space-add!
-                         (make-csp-view-from-state
-                          csp :default-view-type :canonical)
-                         proxy-bool)
-                        (push proxy-bool disjuncts))))))
-              (odo:add-constraint!
-               (make-csp-view-from-state csp :default-view-type :canonical)
-               (odo:make-constraint (apply #'odo:or disjuncts)))))
-          (values nil nil))
-        (progn
-          (when (searcher/output-variables-provided searcher)
-            ;; Assign continuous output variables.
-            (dotimes (i (length (searcher/output-variable-flags searcher)))
-              (unless (zerop (aref (searcher/output-variable-flags searcher) i))
-                (let ((var (state-space/get-variable csp i)))
-                  (unless (or (odo:assigned-p var)
-                              (odo:discrete-domain-p var))
-                    (assert!
-                     var := (odo:assigned-value
-                             (state-space/get-variable new-state-space i))))))))
-          (if (searcher/consistency-check-with-optimization searcher)
-              ;; Read the objective value if the checker performed optimization.
-              (let* ((objective-function (state-space/compiled-objective-function
-                                          new-state-space))
-                     (objective-value (funcall objective-function new-state-space)))
-                (values t objective-value))
-              (values t nil))))))
+  ;; NOTE: Yuening: The function does not return `NEW-STATE-SPACE`. Hence,
+  ;; when consistency checker is a temporal network solver, the original
+  ;; `CSP` input has a potential side effect during consistency checking of
+  ;; modified annotations, including :relaxation and :risk-allocation, so
+  ;; that the information is accessible to the user. As a result,
+  ;; `NEW-STATE-SPACE` is the same instance as `CSP`. Does it make sense for
+  ;; this function to return a new state space in the future? The caller
+  ;; searcher would then check if obj value has changed, if so, requeue it.
+  (let* ((objective-function (state-space/compiled-objective-function csp))
+         (orig-objective-value (funcall objective-function csp)))
+    (multiple-value-bind (consistent-p new-state-space conflict)
+        (funcall (searcher/consistent-check-callback searcher) csp)
+      (if (not consistent-p)
+          (progn
+            (when conflict
+              ;; Add the conflict's resolution to the canonical original CSP as a
+              ;; constraint. Currently, we only support conflicts from the temporal
+              ;; network subsolver. Furthermore, we support hybrid conflicts,
+              ;; meaning they must be expressed in terms of the boolean variable
+              ;; assignments that led to the negative cycle, and the negative cycles
+              (let ((disjuncts nil))
+                (loop :for c :in conflict
+                      :do (assert (or (and (odo:variable-p c)
+                                           (odo:boolean-domain-p c)
+                                           (odo:assigned-p c))
+                                      (listp c)))
+                          (cond
+                            ((odo:variable-p c)
+                             (if (eql (odo:assigned-value c) t)
+                                 (push (odo:not c) disjuncts)
+                                 (push c disjuncts)))
+                            ((listp c)
+                             ;; A list of constraints, add a proxy boolean variable
+                             ;; for suspending the conflict
+                             (when (some #'(lambda (x)
+                                             (if (eql (second x) :LB)
+                                                 (odo:annotation (first x) :lb-relaxable-p)
+                                                 (odo:annotation (first x) :ub-relaxable-p)))
+                                         c)
+                               (let ((proxy-bool (odo:make-boolean-variable
+                                                  :name (gensym "CONFLICT")
+                                                  :annotations (list :conflict c))))
+                                 (odo:state-space-add!
+                                  (make-csp-view-from-state
+                                   csp :default-view-type :canonical)
+                                  proxy-bool)
+                                 (push proxy-bool disjuncts))))))
+                (odo:add-constraint!
+                 (make-csp-view-from-state csp :default-view-type :canonical)
+                 (odo:make-constraint (apply #'odo:or disjuncts)))))
+            (values nil nil))
+          (progn
+            (when (searcher/output-variables-provided searcher)
+              ;; Assign continuous output variables.
+              (dotimes (i (length (searcher/output-variable-flags searcher)))
+                (unless (zerop (aref (searcher/output-variable-flags searcher) i))
+                  (let ((var (state-space/get-variable csp i)))
+                    (unless (or (odo:assigned-p var)
+                                (odo:discrete-domain-p var))
+                      (when (odo:assigned-p (state-space/get-variable new-state-space i))
+                        ;; NOTE: Consistency checker may be calling temporal subsolver,
+                        ;; which means new-state-space may have unassigned output variables
+                        (assert!
+                         var := (odo:assigned-value
+                                 (state-space/get-variable new-state-space i))))))))
+              ;; If new-state-space has relaxation annotation, add to csp
+              (when (getf (state-space/annotations new-state-space) :relaxation)
+                  (setf (getf (state-space/annotations csp) :relaxation)
+                        (getf (state-space/annotations new-state-space) :relaxation))))
+            (let* ((objective-value (funcall objective-function new-state-space)))
+              (if (or (searcher/consistency-check-with-optimization searcher)
+                      (not (= objective-value orig-objective-value)))
+                  ;; Read the objective value if the checker performed optimization,
+                  ;; or objective value is changed.
+                  (values t objective-value)
+                  (values t nil))))))))
 
 (defun call-model-modification-cb (searcher node new-lb)
   (log-debug "New incumbent found with cost ~S: ~S"

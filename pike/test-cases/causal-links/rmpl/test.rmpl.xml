@@ -1,0 +1,151 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<RMPL file="test.rmpl">
+  <Class name="Bar">
+    <Mode name="bar1">
+      <Modifiers>
+        <Initial/>
+      </Modifiers>
+    </Mode>
+    <Mode name="bar2"/>
+    <Mode name="bar3"/>
+  </Class>
+  <Class name="Foo">
+    <Mode name="foo1">
+      <Modifiers>
+        <Initial/>
+      </Modifiers>
+    </Mode>
+    <Mode name="foo2"/>
+    <Mode name="foo3"/>
+    <Method name="fn1">
+      <ParameterList/>
+      <Primitive/>
+      <Behavior>
+        <PreCondition>
+          <ThisEquals>
+            <Identifier name="foo1"/>
+          </ThisEquals>
+        </PreCondition>
+        <PostCondition>
+          <ThisEquals>
+            <Identifier name="foo2"/>
+          </ThisEquals>
+        </PostCondition>
+      </Behavior>
+    </Method>
+    <Method name="fn2">
+      <ParameterList/>
+      <Primitive/>
+      <Behavior>
+        <PostCondition>
+          <ThisEquals>
+            <Identifier name="foo2"/>
+          </ThisEquals>
+        </PostCondition>
+      </Behavior>
+    </Method>
+    <Method name="fn3">
+      <ParameterList/>
+      <Primitive/>
+      <Behavior>
+        <PreCondition>
+          <ThisEquals>
+            <Identifier name="foo1"/>
+          </ThisEquals>
+        </PreCondition>
+        <PostCondition/>
+      </Behavior>
+    </Method>
+    <Method name="fn4">
+      <ParameterList>
+        <VarSpec type="Bar" name="b"/>
+      </ParameterList>
+      <Primitive/>
+      <Duration>
+        <Controllable lbound="1" ubound="2"/>
+      </Duration>
+    </Method>
+    <Method name="fn5">
+      <ParameterList>
+        <VarSpec type="Bar" name="b"/>
+      </ParameterList>
+      <Primitive/>
+      <Duration>
+        <Controllable lbound="1" ubound="2"/>
+      </Duration>
+      <Behavior>
+        <PreCondition>
+          <Expression2>
+            <EQUALITY/>
+          </Expression2>
+          <Identifier name="b"/>
+          <Identifier name="bar1"/>
+        </PreCondition>
+        <PostCondition>
+          <ThisEquals>
+            <Identifier name="foo2"/>
+          </ThisEquals>
+        </PostCondition>
+      </Behavior>
+    </Method>
+    <Method name="fn6">
+      <ParameterList>
+        <VarSpec type="Bar" name="b"/>
+      </ParameterList>
+      <Primitive/>
+      <Duration>
+        <Controllable lbound="1" ubound="2"/>
+      </Duration>
+      <Behavior>
+        <PreCondition>
+          <Conjunction>
+            <Expression2>
+              <EQUALITY/>
+            </Expression2>
+            <Identifier name="b"/>
+            <Identifier name="bar1"/>
+            <ThisEquals>
+              <Identifier name="foo1"/>
+            </ThisEquals>
+          </Conjunction>
+        </PreCondition>
+        <PostCondition>
+          <Conjunction>
+            <ThisEquals>
+              <Identifier name="foo2"/>
+            </ThisEquals>
+            <Expression2>
+              <EQUALITY/>
+            </Expression2>
+            <Identifier name="b"/>
+            <Identifier name="bar3"/>
+          </Conjunction>
+        </PostCondition>
+      </Behavior>
+    </Method>
+  </Class>
+  <Class name="Main">
+    <Field>
+      <VarSpec type="Foo" name="foo"/>
+    </Field>
+    <Field>
+      <VarSpec type="Bar" name="bar"/>
+    </Field>
+    <Method name="run">
+      <ParameterList/>
+      <Body>
+        <Sequence>
+          <Body>
+            <Call>
+              <Identifier name="foo.fn6"/>
+              <Arguments>
+                <Identifier name="bar"/>
+              </Arguments>
+            </Call>
+          </Body>
+        </Sequence>
+      </Body>
+    </Method>
+  </Class>
+</RMPL>

@@ -55,7 +55,7 @@ any package that implements a propagator."
        (setf binding-form `(,binding-name (state-space/get-variable
                                            ,state-space-name
                                            (,real-slot-function ,prop-name)))))
-      ((:int :boolean :real :constant-vector :predicate :function)
+      ((:int :boolean :real :constant-vector :predicate :function :list)
        (setf binding-form `(,binding-name (,real-slot-function ,prop-name))))
       (:variable-or-constant
        (setf binding-form `(,binding-name (let ((val (,real-slot-function ,prop-name)))

@@ -5,7 +5,7 @@
 % http://people.csail.mit.edu/yupeng/public_files/documents/ijcai13.pdf
 
 include "stc.mzn";
-include "relaxable_w_linear_cost.mzn";
+include "relaxation.mzn";
 include "controllability.mzn";
 
 % NOTE: Comment out lunch_Z and change reward of lunch_Y to 120 so solver can find the best relaxed solution quickly.
@@ -66,7 +66,7 @@ constraint (store = 1 /\ lunch_Y = 1) -> stc(B_E, Y_S, 25.0, 40.0);
 % C16
 % constraint (store = 1 /\ lunch_Z = 1) -> stc(B_E, Z_S, 30.0, 35.0);
 % C17
-constraint stc(start, end, 0.0, 180.0) :: relaxable_w_linear_cost(false, 0.0, true, 1.0) :: "C17";
+constraint stc(start, end, 0.0, 180.0) :: ub_relaxable(true) :: ub_linear_cost(1.0) :: "C17";
 
 % store_A(40), store_B(100), lunch_X(70), lunch_Y(120), lunch_Z(30)
 % Only select one lunch

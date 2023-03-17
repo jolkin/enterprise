@@ -1,0 +1,13 @@
+{
+  "name": "enterprise-json-schemas",
+  "version": "0.3.0",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://git.mers.csail.mit.edu/mars-toolkit/enterprise-json-schemas.git"
+  },
+  "devDependencies": {
+    "eslint": "^6.0.0",
+    "lodash": "^4.0.0"
+  }
+}

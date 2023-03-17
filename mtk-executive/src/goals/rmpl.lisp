@@ -4,13 +4,13 @@
   "Goals specified as RMPL control programs."
 
   (rmpl-control-program-goal class)
-  (goal-function-of (reader rmpl-control-program-goal))
-  (goal-function-args-of (reader rmpl-control-program-goal))
-
-  (rmpl-files-control-program-goal class))
+  (goal-function-of (reader rmpl-control-program-goal)))
 
 (define-goal-class rmpl-control-program-goal ()
-  ((function-designator
+  ((env
+    :initarg :env
+    :reader env-of)
+   (function-designator
     :initarg :function-designator
     :reader rmpl-control-program-goal-function-designator)
    (function
@@ -36,28 +36,6 @@ currently must exist in the Lisp image as a function)."))
      designator)))
 
 (defmethod slot-unbound (class (goal rmpl-control-program-goal) (slot-name (eql 'function)))
-  (setf (slot-value goal 'function) (ensure-rmpl-function
-                                     (rmpl-control-program-goal-function-designator goal))))
-
-(define-goal-class rmpl-files-control-program-goal (rmpl-control-program-goal)
-  ((files
-    :initarg :files)
-   (env
-    :initform (rmpl:make-environment))))
-
-(defmethod initialize-instance :after ((goal rmpl-files-control-program-goal) &key)
-  (with-slots (files env) goal
-    (let ((rmpl:*environment* env))
-      (dolist (f files)
-        (etypecase f
-          (pathname
-           (rmpl:load-rmpl f))
-          (string
-           (with-input-from-string (s f)
-             (rmpl:load-rmpl s))))))))
-
-(defmethod slot-unbound :around (class (goal rmpl-files-control-program-goal)
-                                 (slot-name (eql 'function)))
-  (with-slots (env) goal
-    (let ((rmpl:*environment* env))
-      (call-next-method))))
+  (let ((rmpl:*environment* (env-of goal)))
+    (setf (slot-value goal 'function) (ensure-rmpl-function
+                                       (rmpl-control-program-goal-function-designator goal)))))

@@ -1,0 +1,9 @@
+;;; -*- mode: common-lisp -*-
+(:api-version "0.3")
+
+(:source "quicklisp"
+ :type :ql-clpi
+ :url "https://quicklisp.common-lisp-project-index.org/")
+
+(:asd "asdf-release-ops-test.asd")
+(:asd "asdf-release-ops.asd")

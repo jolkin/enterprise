@@ -1,0 +1,39 @@
+============================================================
+OVERVIEW
+
+This package is a shell that delivers the public interface. No algorithm
+logic exists here. Instead, it only sanity-checks inputs and reroutes
+them to the requested implementation.
+
+============================================================
+RUN-RUBATO.LISP
+
+Provide the `run-*-rubato` functions by forwarding their arguments to
+the internal generic functions below. Each implementation must supply
+its own methods, specialized on the `implementation` parameter.
+
+--------------------------------------------------
+GENERIC FUNCTION %run-static-rubato
+
+Same as `run-static-rubato`, but accept `implementation` as a regular
+parameter instead of keyword. We supply a `:before` method that sanity-
+checks the inputs, so individual implementations don't have to.
+
+--------------------------------------------------
+GENERIC FUNCTION %run-dynamic-rubato
+
+Same as `%run-static-rubato`, but for `run-dynamic-rubato`.
+
+============================================================
+TN-CHECKER.LISP
+
+Provide the pSTN checker classes, plus the associated consistency-
+checking methods below:
+
+--------------------------------------------------
+METHOD temporal-network-consistent-with-chance-constraint?
+       (static-rubato-checker) (chance-constraint)
+
+Run Static Rubato on the pSTN associated with the checker, plus the
+chance constraint. If there is a conflict, return it as an (un-nested)
+list.

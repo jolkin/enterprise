@@ -26,13 +26,14 @@ the first plan it produces."
   (call-next-method)
   (execute-plan! (accepting-execution-context-context context) (plan-found-message-plan event)))
 
-(defmethod make-execution-context ((executive accepting-executive) goal exogenous-plan callback
+(defmethod make-execution-context ((executive accepting-executive) model goal exogenous-plan callback
                                    &rest keys
                                    &key &allow-other-keys)
   (let ((context (make-instance 'accepting-execution-context)))
     (setf (slot-value context 'context)
           (apply #'make-execution-context
                  (accepting-executive-executive executive)
+                 model
                  goal exogenous-plan (lambda (_ e)
                                        (declare (ignore _))
                                        (accepting-callback context e callback))

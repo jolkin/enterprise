@@ -109,6 +109,19 @@ Returns NIL if no matching constraint is found."))
         output
         (first output))))
 
+(defmethod find-temporal-constraint-by-name ((network temporal-network) (name string) &key regex?)
+  "Searches for constraints whose string representation of their name match the query."
+  (let ((match-fn (if regex?
+                      #'cl-ppcre:scan
+                      #'string=))
+        (output nil))
+    (do-constraints (constraint network)
+      (when (funcall match-fn name (format nil "~A" (name constraint)))
+        (push constraint output)))
+    (if (rest output)
+        output
+        (first output))))
+
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
 ;;; Removing constraints
 ;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;

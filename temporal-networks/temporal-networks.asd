@@ -37,6 +37,11 @@ networks."
                (:file "conditions" :depends-on ("networks"))
                (:file "copying" :depends-on ("networks" "constraints"))
                (:file "conflicts")
+               (:module "serialization"
+                        :serial t
+                        :components ((:file "mtk-serialization")
+                                     (:file "xml")
+                                     (:file "dot")))
                (:file "probability-shim"))
   :in-order-to ((test-op (load-op :temporal-networks-tests)))
   :perform (test-op :after (op c)
@@ -44,27 +49,11 @@ networks."
   :depends-on (#:parse-number
                #:log4cl
                #:trivial-garbage
+               #:cl-dot
                #:cl-ppcre
                #:alexandria
-               #:float-features))
-
-(asdf:defsystem #:temporal-networks/serialization
-  :name "Temporal Networks Serialization"
-  :version (:read-file-form "version.lisp-expr")
-  :description "Serialization for temporal networks."
-  :author "Eric Timmons"
-  :maintainer "MIT MERS Group"
-  :pathname "src"
-  :serial t
-  :components ((:module "serialization"
-                        :serial t
-                        :components ((:file "mtk-serialization")
-                                     (:file "xml")
-                                     (:file "dot")))
-               (:file "swank-extension" :if-feature :swank))
-  :depends-on (#:temporal-networks
-               #:s-xml
-               #:cl-dot))
+               #:float-features
+               #:s-xml))
 
 (asdf:defsystem #:temporal-networks/constraint-system
   :name "Temporal Networks Constraint System Wrapper"

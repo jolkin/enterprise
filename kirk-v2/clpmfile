@@ -1,0 +1,78 @@
+;;; -*- mode: common-lisp -*-
+(:api-version "0.4")
+
+(:source "mers"
+ :type :clpi
+ :url "https://clpi.mers.group/")
+
+(:source "quicklisp"
+ :type :ql-clpi
+ :url "https://quicklisp.common-lisp-project-index.org/")
+
+;; ;; Quicklisp's meta data sucks, so we need to manually include these even though
+;; ;; they should be in the metadata.
+;; (:system "myway")
+;; (:system "http-body")
+;; (:system "circular-streams")
+;; (:system "local-time")
+
+;; ;; We need to explicitly include hunchentoot because clack lazy loads it at run
+;; ;; time.
+;; (:system "hunchentoot")
+
+;; (:project "clack")
+;; (:project "lack")
+
+;; ;; Needed for CLI parsing
+;; (:gitlab "adopt-subcommands"
+;;  :path "daewok/adopt-subcommands"
+;;  :tag "v0.2.2")
+
+;; (:project "asdf-release-ops")
+
+(:project "opsat-v3"
+ :vcs (:branch "master"))
+
+(:project "odo"
+ :vcs (:branch "master"))
+
+;; ;; Needed for building windows installer
+;; (:system :s-xml)
+
+(:project "rmpl"
+ :vcs (:branch "master"))
+
+;; (:project "temporal-controllability"
+;;  :vcs (:branch "master"))
+
+(:gitlab "mtk-executive"
+ :host "git.mers.csail.mit.edu"
+ :path "mars-toolkit/mtk-executive"
+ :branch "2022-cogrob-pset")
+
+;; Not a direct dependency, but very useful for testing/development.
+(:system "mtk-executive+mcclim")
+
+;; See https://github.com/McCLIM/McCLIM/issues/1273
+(:project "mcclim" :version ((<= "2021-10-21")))
+
+;; Needed for 40ants-doc-full because QL's metadata doesn't include these as deps.
+(:system "dexador")
+(:system "str")
+(:system "commondoc-markdown")
+(:system "spinneret")
+(:system "tmpdir")
+(:system "trivial-extract")
+(:system "lass")
+(:system "xml-emitter")
+(:system "stem")
+(:system "jonathan")
+(:system "slynk")
+(:system "fare-utils")
+(:system "clack-handler-hunchentoot")
+(:system "lack-middleware-accesslog")
+
+(:system "common-lisp-jupyter")
+
+(:asd "kirk-v2.asd")
+(:asd "kirk-v2-tests.asd")

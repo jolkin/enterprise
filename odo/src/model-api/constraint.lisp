@@ -117,6 +117,7 @@ true if `GUARD-PREDICATE` is true."
   ;;   error if unrecognizable
   ;; if simple-temporal and contingent, check to-event uncontrollable
   ;; if probabilistic-duration, check contingent and to-event uncontrollable
+
   (cond
     ((typep (odo:type predicate) 'odo:uncontrollable-variable)
      contingent-p)

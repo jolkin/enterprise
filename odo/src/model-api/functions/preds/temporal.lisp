@@ -10,6 +10,7 @@
                                                &key
                                                (lower-bound odo:+-infinity+)
                                                (upper-bound odo:+infinity+)
+                                               ;; TODO should these be here? this isn't contingent...
                                                (min-observation-delay 0)
                                                (max-observation-delay 0))
 

@@ -71,10 +71,7 @@
 ("cl-base64" :version "2020-10-16" :source "quicklisp" :systems ("cl-base64"))
 ("cl-change-case" :version "2021-04-11" :source "quicklisp" :systems
  ("cl-change-case"))
-("cl-cont" :version "2011-02-19" :source "quicklisp" :systems ("cl-cont"))
 ("cl-cookie" :version "2019-10-07" :source "quicklisp" :systems ("cl-cookie"))
-("cl-coroutine" :version "2016-09-29" :source "quicklisp" :systems
- ("cl-coroutine"))
 ("cl-dejavu" :version "2021-01-24" :source "quicklisp" :systems ("cl-dejavu"))
 ("cl-dot" :version "2020-09-25" :source "quicklisp" :systems ("cl-dot"))
 ("cl-fad" :version "2022-02-20" :source "quicklisp" :systems ("cl-fad"))
@@ -173,7 +170,7 @@
 ("named-readtables" :version "2022-04-01" :source "quicklisp" :systems
  ("named-readtables"))
 ("nibbles" :version "2022-04-01" :source "quicklisp" :systems ("nibbles"))
-("odo" :version "0.5.0-beta.4" :source "mers" :systems ("odo" "odo+mcclim"))
+("odo" :version "0.5.0-beta.6" :source "mers" :systems ("odo" "odo+mcclim"))
 ("opticl" :version "2022-02-20" :source "quicklisp" :systems ("opticl"))
 ("opticl-core" :version "2017-10-19" :source "quicklisp" :systems
  ("opticl-core"))
@@ -269,7 +266,6 @@
 ("trivial-utf-8" :version "2022-02-20" :source "quicklisp" :systems
  ("trivial-utf-8"))
 ("type-i" :version "2019-12-27" :source "quicklisp" :systems ("type-i"))
-("type-r" :version "2019-12-27" :source "quicklisp" :systems ("type-r"))
 ("usocket" :version "2022-04-01" :source "quicklisp" :systems ("usocket"))
 ("uuid" :version "2020-07-15" :source "quicklisp" :systems ("uuid"))
 ("which" :version "2016-04-21" :source "quicklisp" :systems ("which"))
@@ -296,8 +292,7 @@
 ("acclimation" ((:system :name "eclector") (:system :name "acclimation"))
  ((:system :name "concrete-syntax-tree-base") (:system :name "acclimation")))
 
-("alexandria" ((:system :name "type-r") (:system :name "alexandria"))
- ((:system :name "type-i") (:system :name "alexandria"))
+("alexandria" ((:system :name "type-i") (:system :name "alexandria"))
  ((:system :name "trivial-extract") (:system :name "alexandria"))
  ((:system :name "trivia.level0") (:system :name "alexandria"))
  ((:system :name "trivia.balland2006") (:system :name "alexandria"))
@@ -349,9 +344,7 @@
  ((:system :name "clim-basic") (:system :name "alexandria"))
  ((:system :name "cl-semver") (:system :name "alexandria"))
  ((:system :name "cl-fad") (:system :name "alexandria"))
- ((:system :name "cl-coroutine") (:system :name "alexandria"))
  ((:system :name "cl-cookie") (:system :name "alexandria"))
- ((:system :name "cl-cont") (:system :name "alexandria"))
  ((:system :name "cl-annot") (:system :name "alexandria"))
  ((:system :name "cl+ssl") (:system :name "alexandria"))
  ((:system :name "cffi-grovel") (:system :name "alexandria"))
@@ -397,6 +390,7 @@
  ((:system :name "serapeum") (:system :name "bordeaux-threads"))
  ((:system :name "prometheus") (:system :name "bordeaux-threads"))
  ((:system :name "odo+mcclim") (:system :name "bordeaux-threads"))
+ ((:system :name "odo") (:system :name "bordeaux-threads"))
  ((:system :name "mtk-executive+hunchentoot")
   (:system :name "bordeaux-threads"))
  ((:system :name "mtk-executive") (:system :name "bordeaux-threads"))
@@ -442,11 +436,7 @@
 
 ("cl-change-case" ((:system :name "str") (:system :name "cl-change-case")))
 
-("cl-cont" ((:system :name "cl-coroutine") (:system :name "cl-cont")))
-
 ("cl-cookie" ((:system :name "dexador") (:system :name "cl-cookie")))
-
-("cl-coroutine" ((:system :name "odo") (:system :name "cl-coroutine")))
 
 ("cl-dejavu" ((:system :name "mcclim-render") (:system :name "cl-dejavu"))
  ((:system :name "mcclim-clx") (:system :name "cl-dejavu")))
@@ -530,8 +520,7 @@
  ((:system :name "eclector") (:system :name "closer-mop"))
  ((:system :name "common-doc") (:system :name "closer-mop"))
  ((:system :name "clim-lisp") (:system :name "closer-mop"))
- ((:system :name "cl-singleton-mixin") (:system :name "closer-mop"))
- ((:system :name "cl-cont") (:system :name "closer-mop")))
+ ((:system :name "cl-singleton-mixin") (:system :name "closer-mop")))
 
 ("clx" ((:system :name "mcclim-clx") (:system :name "clx")))
 
@@ -642,8 +631,7 @@
  ((:system :name "rmpl/namespaces/initial-states")
   (:system :name "lisp-namespace"))
  ((:system :name "rmpl/namespaces/control-programs")
-  (:system :name "lisp-namespace"))
- ((:system :name "odo") (:system :name "lisp-namespace")))
+  (:system :name "lisp-namespace")))
 
 ("local-time" ((:system :name "prometheus") (:system :name "local-time"))
  ((:system :name "mtk-executive") (:system :name "local-time"))
@@ -1066,15 +1054,13 @@
 
 ("tmpdir" (t (:system :name "tmpdir")))
 
-("trivia" ((:system :name "type-r") (:system :name "trivia"))
- ((:system :name "type-i") (:system :name "trivia.trivial"))
+("trivia" ((:system :name "type-i") (:system :name "trivia.trivial"))
  ((:system :name "trivia.trivial") (:system :name "trivia.level2"))
  ((:system :name "trivia.level2") (:system :name "trivia.level1"))
  ((:system :name "trivia.level1") (:system :name "trivia.level0"))
  ((:system :name "trivia.balland2006") (:system :name "trivia.trivial"))
  ((:system :name "trivia") (:system :name "trivia.balland2006"))
- ((:system :name "serapeum") (:system :name "trivia"))
- ((:system :name "odo") (:system :name "trivia")))
+ ((:system :name "serapeum") (:system :name "trivia")))
 
 ("trivial-arguments"
  ((:system :name "mockingbird") (:system :name "trivial-arguments")))
@@ -1143,8 +1129,6 @@
   (:system :name "trivial-utf-8")))
 
 ("type-i" ((:system :name "trivia.balland2006") (:system :name "type-i")))
-
-("type-r" ((:system :name "odo") (:system :name "type-r")))
 
 ("usocket" ((:system :name "hunchentoot") (:system :name "usocket"))
  ((:system :name "drakma") (:system :name "usocket"))

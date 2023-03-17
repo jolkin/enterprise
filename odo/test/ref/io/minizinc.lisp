@@ -29,3 +29,9 @@
 
 (test test/io/minizinc/relaxable-tpnu
   (test-minizinc-relaxable-tpnu))
+
+(test test/io/minizinc/pstn
+  (test-minizinc-pstn))
+
+(test test/io/minizinc/relaxable-pstn
+  (test-minizinc-relaxable-pstn))

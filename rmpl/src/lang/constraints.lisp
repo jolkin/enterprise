@@ -33,6 +33,16 @@ Odo expression. This allows for easier nesting of expressions."
   "A constraint representing a simple temporal constraint."
   (odo:simple-temporal from to :lower-bound lower-bound :upper-bound upper-bound))
 
+(defun simple (&key (lower-bound 0)
+                          (upper-bound odo:+infinity+)
+                          (from *default-temporal-constraint-from*)
+                          (to *default-temporal-constraint-to*))
+  "Another name for `simple-temporal'"
+  (simple-temporal :lower-bound lower-bound
+                   :upper-bound upper-bound
+                   :from from
+                   :to to))
+
 (defun relaxable (constraint &rest rest)
   (let ((odo-constraint (odo:make-constraint constraint)))
     (setf (odo:annotation odo-constraint :relaxable) t)

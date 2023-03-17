@@ -150,7 +150,7 @@
       (assert (and csp result))
       (setf csp (parse-csp-from-sexp csp))
       (multiple-value-bind (result-view wipeout-p)
-          (opsat-v3::make-state-space-and-propagate
+          (opsat-v3/csp-solver::make-state-space-and-propagate
            csp nil (make-instance 'simple-propagation :use-itc-propagator-p nil))
         (test-solution result (make-csp-view-from-state result-view) wipeout-p)))))
 

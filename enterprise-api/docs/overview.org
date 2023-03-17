@@ -1,0 +1,249 @@
+#+TITLE: Overview Executives and Their API
+
+* What is an Executive?
+
+  An executive is responsible for robustly controlling a agent to achieve some
+  time-evolved goal. The execution is "robust" in the sense that if given a
+  sufficiently flexible goal as input, the executive should control the agent
+  in such a way that it can still acheive the goal while responding to
+  unexpected disturbances at run time without asking the user to step in and
+  fix something.
+
+  Just as we design programming languages and algorithms to be layered, with
+  each layer corresponding to a different level of abstraction, so too has the
+  MERS group designed its executives. Some executives are well suited for
+  activity planning, some for robot path planning with highly abstracted,
+  linear dynamics, some for robot path planning with highly detailed dynamics
+  over short time horizons, some for robotic arm motion planning, and so on. As
+  such, we recognize that it is infeasible for most real-world deployments to
+  consist of a monolithic executive that reasons over All The Things. Instead,
+  most systems will consist of layered executives, each focused on solving a
+  subset of the whole problem at the level of abstraction for which it is
+  ideal. Therefore when we say an executive controls a "agent" it should be
+  taken to mean that an executive controls either an actual agent, one or more
+  other executives, or some combination.
+
+  Typically, an executive consists of four discrete components, operating
+  together:
+
+  + Planner :: Generates plans given a model, exogenous plan, and goal.
+  + Dispatcher :: Schedules events and communicates with the agent to initiate
+    actions at the correct times.
+  + State Estimator :: Accepts sensor inputs from lower layers and produces an
+    estimate of the state of the system at a level of abstraction appropriate
+    for the executive.
+  + Monitor :: Given state estimates for the system, determines if any
+    constraints in the plan are violated by on-going execution.
+  + Manager :: Reposnsible for interacting with higher-level callers. Frames
+    the planning problems, handles replanning in case of failure detection, and
+    signals unrecoverable failures.
+
+  Each of these components has its own API they use to communicate with each
+  other (such as the planning API previously deployed by MERS on several
+  occasions). However, the goal of this document is not to document these
+  /internal/ APIs. Instead, the goal of this document is to specify the API
+  exposed by the /executive as a whole,/ to codify both how users (or their
+  agents) should communicate with executives and how layered executives should
+  communicate with each other. This document describes the API at an abstract
+  level, without commiting to particular serialization or transport methods or
+  even process models. Other documents further refine and ground the APIs for
+  useful instantiations.
+
+* Executive Instances
+
+  An executive instance is bound to a specific model and set of
+  sub-executives. How this configuration happens is (currently) beyond the
+  scope of this document and is left for each executive to specify on its own.
+
+  A primary reason for this binding is that an executive must continuously be
+  estimating the state of the system so that it has a chance of achieving a
+  goal as soon as one comes in at some undetermined point in the future.
+
+  Additionally, an executive may optionally allow for goals to be specified at
+  instantiation time. This is particularly useful when controlling a system
+  that has no safe, stable point and it needs to always have *some* control in
+  order to stay stable.
+
+  Sub-executives with the same caller, executing at the same time must control
+  mutually exclusive portions of the state space.
+
+* Controlling a Real Agent
+
+  There are a wide variety of methods used to control a real agent (i.e., not a
+  sub-executive). In order to keep the story and API simple, we assume that
+  each real agent exposes the executive API and this is how an executive
+  communicates with it. In practice, this means that each agent needs to have a
+  specialized executive written (essentially a driver) that knows how to
+  dispatch commands directly to the real agent.
+
+  Practically speaking, this specialized executive would check that the input
+  plan is fully grounded then dispatch the commands specified by the plan.
+
+* Wide Variety of Executives
+
+  A key feature of executives is the ability to continuously plan and
+  execute. However, there is a wide range of how, exactly, this is
+  accomplished.
+
+  The simplest type of executive, and the one we have the most experience
+  deploying, is one where a full plan can be found before execution
+  begins. This type of executive is conceptually simple: a caller asks it to
+  find a plan, it returns the plan, the caller approves, and tells the
+  executive to execute it. If there is a runtime disturbance, execution stops,
+  a new complete plan is found, the caller optionally approves, and then
+  execution starts up again with the new plan. This type of executive can be
+  fairly accurately implemented by combining a planning API with an execution
+  API.
+
+  However, we would like this executive API to also cover executives that
+  handle runtime disturbances, at least in part, by /not generating a full plan
+  up front/. If runtime disturbances are likely (or the goal is evolved over a
+  sufficiently long time horizon), why waste the resources coming up with a
+  complete plan knowing that it is likely to change (if it is even possible to
+  come up with a complete plan in a reasonable amount of time)? In order to
+  cover executives of this nature, we have designed the API to more explicitly
+  mix planning and execution. While there is still a "planning phase" for a
+  given goal, once execution starts planning can continue to happen and the
+  plan that is being executed can be seamlessly extended or modified.
+
+* Notes on Computation State
+
+  An executive, as described in this document, must inherently maintain
+  internal state and respond to stimuli asynchronously. (Note: this refers to
+  the executive as a whole, individual components within it (such as the
+  planner) may be stateless). The inclusion of continuous state estimation is
+  sufficient to necessitate this.
+
+  Given this, we have designed the rest of the API to be very stateful and
+  asynchronous as well through the inclusion of "contexts" in the API and most
+  information out of the executive being communicated using callbacks. A
+  context is initiated with a goal, an exogenous plan, and any executive
+  specific options. The full state of a context contains, at a minimum, the
+  above (along with any modifcations, such as relaxations), every plan
+  produced, the internal state of the planner, and which events have been
+  executed and when. The executive itself is responsible for maintaining this
+  context state as opposed to the caller.
+
+  This decision has several ramifications. First, the pros:
+
+  + It makes many aspects of writing callers easier. For example, they do not
+    have to store all the plans the executive has produced.
+  + It can result in vastly reduced amounts of data being transfered between
+    the executive and its caller,
+  + And it can make certain operations easier in the executive itself (for
+    example, a context can be paused by suspending a worker thread whereas a
+    stateless API would require that the state be serialized and dumped).
+  + It makes writing an interface for an executive that accepts goals defined
+    over infinitely long time horizons tractable, as execution does not have to
+    stop for synchronous communication with the caller and, assuming nothing
+    goes horribly awry (and the caller trusts the executive), the caller no
+    longer needs to interact with the executive at all once execution begins.
+
+  However, it also comes with its cons:
+
+  + Callers using the executive must explicitly free resources whenever
+    possible, otherwise the resource consumption of the executive may grow
+    unchecked. For example, consider an activity executive calling a path
+    executive. The activity executive has to decide the order in which points
+    of interest are visited, and as such may start a context for every pair of
+    POI. As soon as the activity executive commits to a segment of the path
+    (e.g., A->B), all other contexts that can never be executed (e.g., A->C,
+    A->D, A->E) should be terminated.
+
+* Executive API
+
+  After being instantiated, outside agents can interact with the executive via
+  its API. The API description is broken into five logical parts:
+
+  + metadata
+  + context management
+  + planning
+  + execution
+  + state estimation
+
+  Each functionality consists of potentially multiple functions and data
+  structures and are described in the following sections. But first, we
+  summarize the API and give examples of how it can be used.
+
+** Summary
+
+   Planning and execution contexts (just "contexts" for short) are the primary
+   method via which callers interact with an executive. A context is created
+   with some goal to achieve, an exogenous plan representing the expected
+   evolution of the world outside the executive's control, any executive
+   specific options, a callback used to report events back to the caller, and,
+   optionally, any warmstart information (this is not currently supported by
+   any executives, but exists in the hope that future executives will implement
+   it).
+
+   After instantiation, the context's state is described fully by the following:
+
+   + goal-plan :: The goal to achieve. This can be modified by the user.
+   + exogenous-plan :: The expected, time-evolved state of the world. This can
+     be modified by the user.
+   + planning-p :: True if the executive is currently generating plans.
+   + executing-p :: True if the executive is currently performing execution.
+   + cost-bounds :: The current lower and upper bounds on the cost incurred by
+     executing *any* plan generated in this context. These bounds can only
+     tighten during planning. During execution they may loosen if unexpected
+     things happen.
+   + temporal-bounds :: The current lower and upper bounds on total execution
+     time for *any* plan generated in this context. These bounds can only
+     tighten during planning. During execution they may loosen if unexpected
+     things happen.
+   + plans :: A list of plans produced in this context. Some extra properties
+     of plans are listed below. Plans may be removed from this list if they
+     become invalid due to changes to the goal- or exogenous- plans, or they
+     are no longer compatible with the state of the world during execution.
+   + execution-start-time :: If execution against this goal has started, the
+     absolute time at which it started.
+   + executing-plan :: The plan that is currently executing, if any.
+   + execution-state :: A state plan representing what has actually been
+     executed. As events get executed or variables are committed to, they get
+     introduced into this state plan with their domains fixed.
+
+   A plan has the following properties (in addition to whatever state plan
+   describes it):
+
+   + partial-p :: True if the plan is partial.
+   + cost-bounds :: The current lower and upper bounds on the cost incurred by
+     executing this plan or any extension to it. These bounds can only tighten
+     during planning. During execution they may loosen if unexpected things
+     happen.
+   + temporal-bounds :: The current lower and upper bounds on the total
+     execution time by executing this plan or any extension to it. These bounds
+     can only tighten during planning. During execution they may loosen if
+     unexpected things happen.
+   + extends :: If this plan is an extension of another (partial) plan, this is
+     a pointer to that plan.
+   + executable-p :: True if the plan is executable. A plan is executable if it
+     is compatible with the current goal- and exogenous- plans as well as the
+     execution-state.
+
+   Once a context is created, the caller must tell the executive to begin
+   planning. The caller may suspend and unsuspend the planning at any
+   time. Once an executable plan (even if it is partial!) has been found, the
+   caller may tell the executive to begin executing it. Once execution has
+   started, both the executive and the caller may control the planning
+   process. If a partial plan is being executed, the executive may *prevent*
+   the caller from suspending the planning process (as more plans will be
+   needed before the end of the partial plan is reached).
+
+   Any changes made to the context state by the executive are reported to the
+   caller via some callback method that is given a single argument (an event
+   describing the change). Any changes to the context state by the caller
+   happen via function calls.
+
+   The diagram below shows an example planning and execution context for the
+   Kirk executive interacting with the pSulu executive. This is a simple case
+   and shows how this API can be used to implement what we have deployed on
+   previous missions.
+
+   [[./img/kirk-psulu-context.png]]
+
+   The diagram below shows an example context for the Kirk executive
+   interacting with the Magellan executive. This is a more complex case as
+   Magellan uses a receding horizon planner so it doesn't produce a complete
+   plan off the bat.
+
+   [[./img/kirk-magellan-context.png]]

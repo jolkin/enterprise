@@ -38,7 +38,7 @@ HUNCHENTOOT-CONTEXT's MESSAGE-DB."
         (executive (executive-of acceptor))
         (ht-context (make-instance 'hunchentoot-context)))
     (setf (context-of ht-context)
-          (exec:make-execution-context executive (parse-goal (jsown:val data "goal")) nil
+          (exec:make-execution-context executive nil (parse-goal (jsown:val data "goal")) nil
                                        (make-context-callback ht-context)))
     (bt:with-lock-held ((lock-of acceptor))
       (setf (gethash (id-of ht-context) (context-ht-of acceptor))
@@ -113,6 +113,12 @@ HUNCHENTOOT-CONTEXT's MESSAGE-DB."
            (setf plan (odo:internalize (jsown:val data "plan") :format :jsown))
            (setf plan (get-plan context id)))
        (exec:execute-plan! context plan)))
+    ;; an exogenous event occurred that the executive needs to know about (eg. for dynamic
+    ;; scheduling)
+    ((and (eql method :post)
+          (equal resource "/execution/event"))
+     (let* ((data (unjsonify)))
+       (exec:receive-event! data)))
     (t
      (jsonify (jsown:new-js
                 ("message" (format nil "unknown resource ~S for request" resource)))

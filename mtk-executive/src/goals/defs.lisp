@@ -1,7 +1,7 @@
 (in-package #:mtk-executive)
 
 (defsection @mtk-executive-goals-defs (:title "Goal Definitions")
-  "Goals specified as RMPL control programs."
+  "Goals"
 
   (goal class)
 

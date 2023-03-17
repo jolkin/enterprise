@@ -36,7 +36,11 @@ you and many of the annoying things to implement (like pausing planning)."
     :reader executive-name)
    (clock
     :initform (make-clock :wall-clock)
-    :reader clock-of))
+    :reader clock-of)
+   (verbose
+    :initarg :verbose
+    :initform nil
+    :documentation "Log extra debug information"))
   (:documentation
    "A \"simple\" executive consisting of a planner and a dispatcher. When
 instantiated, a clock and a dispatch driver must be provided."))
@@ -54,21 +58,28 @@ instantiated, a clock and a dispatch driver must be provided."))
                                :labels '("donep")
                                :buckets '(10 25 50 75 100 250 500 750 1000 1500 2000 3000))))
 
+(defgeneric receive-event! (executive data clock)
+  (:documentation
+   "Some external service is letting the executive know about an exogenous event")
+  (:method ((executive simple-executive) data clock)
+    (format t data)))
+
 (defgeneric simple-execution-context-class (executive)
   (:documentation
    "Return a class designator for the execution context class for EXECUTIVE.")
   (:method ((executive simple-executive))
     'simple-execution-context))
 
-(defmethod make-execution-context ((executive simple-executive) goal exogenous-plan callback
+(defmethod make-execution-context ((executive simple-executive) model goal exogenous-plan callback
                                    &key)
   (make-instance (simple-execution-context-class executive)
                  :executive executive
+                 :model model
                  :goal goal
                  :exogenous-plan exogenous-plan
                  :callback callback))
 
-(defmethod make-execution-context :after ((executive simple-executive) goal exogenous-plan callback
+(defmethod make-execution-context :after ((executive simple-executive) model goal exogenous-plan callback
                                           &key)
   "After creating a context, increment the count"
   (counter.inc executive :name "contexts_created_total"))
@@ -88,6 +99,10 @@ that no other messages are sent after a context finished message.")
     :accessor callback-of
     :documentation "The function to be called when the executive produces
 events related to this context.")
+   (model
+    :initarg :model
+    :reader model-of
+    :documentation "The model of the world used by the executive.")
    (goal
     :initarg :goal
     :reader goal-of
@@ -241,7 +256,6 @@ sure to set the context slot if you want Prometheus metrics."))
        (apply #'simple-executive-planner-next-plans planner args)))))
 
 (defmethod simple-executive-planner-next-plans :around ((planner simple-executive-prometheus-planner-mixin)
-                                                        &rest args
                                                         &key)
   "Wrap plan generation in a timer to generate metrics for Prometheus"
   (if (not (has-prometheus-integration-p planner))
@@ -281,7 +295,9 @@ sure to set the context slot if you want Prometheus metrics."))
 implementation of EXECUTE-PLAN!"))
 
 (defmethod execute-plan! ((context simple-execution-context) plan &rest args &key)
+  ;; (print "pre-slots on execute")
   (with-slots (dispatcher dispatcher-thread) context
+    ;; (print "executing plan")
     (setf dispatcher-thread
           (bt:make-thread (lambda ()
                             (let* ((exec (executive-of context))
@@ -289,6 +305,7 @@ implementation of EXECUTE-PLAN!"))
                               (send-message context (make-instance 'execution-started-message
                                                                    :plan plan
                                                                    :time (clock-timestamp clock)))
+                              ;; (print "applying execution")
                               (apply #'execute-plan! dispatcher plan args)
                               (send-message context (make-instance 'execution-finished-message
                                                                    :plan plan

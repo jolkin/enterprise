@@ -541,5 +541,5 @@ as an infeasible constraint"
            (sol (next-solution solver)))
       (is (null sol))
       (is (= (opsat-v3/search/defs:searcher/num-nodes-expanded
-                   (opsat-v3::csp-solver/search-tree solver))
+                   (opsat-v3/csp-solver::csp-solver/search-tree solver))
                   2)))))

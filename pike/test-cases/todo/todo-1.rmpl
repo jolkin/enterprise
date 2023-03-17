@@ -1,0 +1,19 @@
+class Foo {
+  primitive method a1() [1, 2];
+  primitive method a2() [4, 5];
+  primitive method foo() [0.1, inf];
+}
+
+class main {
+  Foo f;
+  
+  method run() {
+    parallel {
+      choose {
+        with choice: f.a1();
+        with choice: f.a2();
+      }
+      f.foo();
+    }
+  }
+}

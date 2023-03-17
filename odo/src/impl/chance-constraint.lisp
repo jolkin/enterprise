@@ -47,3 +47,35 @@
                  (pop constraints))
      :done-fun (lambda ()
                  (null constraints)))))
+
+
+(defclass odo-ref-impl/temporal-chance-constraint ()
+  ())
+
+(defclass %temporal-chance-constraint (%chance-constraint)
+  ())
+
+(defmethod odo-impl/make-instance ((type odo:temporal-chance-constraint)
+                                   (impl odo-ref-impl/temporal-chance-constraint)
+                                   &key name
+                                     failure-probability
+                                     annotations
+                                     &allow-other-keys)
+  (make-instance '%temporal-chance-constraint
+                 :name name
+                 :failure-probability failure-probability
+                 :annotations annotations))
+
+(defmethod odo:type ((cc %temporal-chance-constraint))
+  (make-instance 'odo:temporal-chance-constraint))
+
+(defmethod odo:temporal-chance-constraint-p ((cc %temporal-chance-constraint))
+  t)
+
+(defmethod odo:constraint-list ((cc %temporal-chance-constraint))
+  (warn "Temporal chance constraint ~S applies to all temporal requirement constraints and returns NIL for constraint-list." (odo:name cc))
+  nil)
+
+(defmethod odo:constraint-iterator ((cc %temporal-chance-constraint))
+  (warn "Temporal chance constraint ~S applies to all temporal requirement constraints and returns NIL for constraint-list." (odo:name cc))
+  (call-next-method))

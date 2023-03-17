@@ -33,8 +33,10 @@
 
    Input: An STNU.
 
-   Output: a boolean 'controllable', and a conflict of a disjunctive set of negative cycles,
-   nil if the network is dynamically controllable"
+   Output:
+    - a boolean 'controllable'
+    - a conflict of a disjunctive set of negative cycles, nil if the network is dynamically controllable
+    - the AllMax distance graph if the network is dynamically controllable, nil if not"
 
   ;; First, we generate a normalized distance graph of the STNU;
   ;; See (Morris 2006)
@@ -60,7 +62,12 @@
 (defun fastDC (cdg lower-edges positive-map stn)
 
   "This function implements the fastDC algorithm introduced in
-   (Morris 2006), with modifications for conflict extraction"
+   (Morris 2006), with modifications for conflict extraction
+
+   Input: all cdg edges, lower-case edges after normalization, positive edge map after
+   normalization, the STN representation
+
+   Output: controllablep boolean, extracted conflict, allmax cdg edges"
 
   ;; Assemble an initial STN for ITC, based on the
   ;; edges in cdg (lower case edges are ignored in allMax checking)
@@ -140,8 +147,8 @@
       (multiple-value-bind (consistent neg-cycle)
           (temporal-network-consistent? itc)
         (if consistent
-            (values t nil)
-            (values nil (extract-conflict neg-cycle reduced-edges stn-cdg-map positive-map)))))))
+            (values t nil cdg stn)
+            (values nil (extract-conflict neg-cycle reduced-edges stn-cdg-map positive-map) cdg nil))))))
 
 (defun reduce-path (lower-edge moat-path)
 
@@ -465,13 +472,12 @@
                              :from-event start :to-event end
                              :lower-bound +-inf+ :upper-bound (d-edge-weight new-edge))))
 
-        (push new-edge cdg)
+        (nconc cdg (list new-edge))
         (setf (gethash new-constraint stn-cdg-map) new-edge)
         (setf (gethash new-edge cdg-stn-map) new-constraint)
         (return-from add-reduced-edge t))))
 
   nil)
-
 
 (defun get-cdg-stn-mapping (cdg stn)
 
@@ -599,10 +605,12 @@
       ;;   (format t "~A-->~A:[~A,~A]  ~A~%" (event-name start) (event-name end)
       ;;           (duration-lower-bound duration) (duration-upper-bound duration) (temporal-duration-controllable? duration)))
 
-      (let ((start-node (make-instance 'temporal-event :network stn))
-            (end-node (make-instance 'temporal-event :network stn))
-            (lb (lower-bound constraint))
-            (ub (upper-bound constraint)))
+      (let* ((start-node-name (temporal-networks:name (from-event constraint)))
+             (end-node-name (temporal-networks:name (to-event constraint)))
+             (start-node (make-instance 'temporal-event :network stn :name start-node-name))
+             (end-node (make-instance 'temporal-event :network stn :name end-node-name))
+             (lb (lower-bound constraint))
+             (ub (upper-bound constraint)))
 
         (if (gethash (from-event constraint) event-node-map)
             (setf start-node (gethash (from-event constraint) event-node-map))
@@ -617,9 +625,10 @@
             ;; an uncontrollable constraint
             (progn
 
-              ;; we need to generate six edges
-              ;; four unconditional plus two conditional
-              (let* ((mid-node (make-instance 'temporal-event :network stn))
+              ;; we need to generate six edges: four unconditional plus two conditional. use a very
+              ;; specific naming format so we can find the new synthetic events later
+              (let* ((mid-node-name (format nil "++LOWER-~A-REWOL++" end-node-name))
+                     (mid-node (make-instance 'temporal-event :network stn :name mid-node-name))
                      (lb-forward-edge (create-edge-from-constraint :start start-node :end mid-node :weight lb))
                      (lb-backward-edge (create-edge-from-constraint :start mid-node :end start-node :weight (* -1 lb)))
                      (ub-forward-edge (create-edge-from-constraint :start mid-node :end end-node :weight (- ub lb)))
@@ -628,6 +637,10 @@
                                                                           :c? t :cnode end-node :is-upper? nil))
                      (upper-conditional-edge (create-edge-from-constraint :start end-node :end mid-node :weight (- lb ub)
                                                                           :c? t :cnode end-node :is-upper? t)))
+
+                ;; TODO should this be the normalized constraint?
+                ;; TODO is delay-controllability adding the contingent-constraint?
+                ;; (setf (slot-value end-node 'temporal-networks:contingent-constraint) constraint)
 
                 ;; Associate each distance edge with
                 ;; 1. the positive constraint that supports it (+)
@@ -813,9 +826,9 @@
   (if (not edge)
       (format t "nil")
       (progn
-        (format t "~A->~A(~A) " (name (d-edge-from-node edge)) (name (d-edge-to-node edge)) (d-edge-weight edge))
+        (format t "~A → ~A(~A) " (name (d-edge-from-node edge)) (name (d-edge-to-node edge)) (d-edge-weight edge))
         (when (d-edge-conditional? edge)
           (if (d-edge-is-upper-case? edge)
               (format t "U:")
               (format t "L:"))
-          (format t "~A" (name (d-edge-conditioned-node edge)))))))
+          (format t "~A " (name (d-edge-conditioned-node edge)))))))

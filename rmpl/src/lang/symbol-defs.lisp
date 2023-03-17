@@ -15,6 +15,7 @@
    #:define-control-program
    #:define-control-program-generic
    #:define-initial-state
+   #:define-model
    #:defpackage
    #:duration
    #:effect

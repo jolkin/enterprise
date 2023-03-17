@@ -1,0 +1,3023 @@
+<?xml version='1.0' encoding='utf-8'?>
+<tpns xmlns="http://mers.csail.mit.edu/tpn">
+    <tpn>
+        <id>Boeing2014</id>
+        <name>run()</name>
+        <features />
+        <start-event>ID-8143c14d-d324-4d3d-9af6-e4cf4fd76703</start-event>
+        <end-event>ID-d9045173-e67f-4a37-9327-94520151c0d7</end-event>
+        <events>
+            <event>
+                <id>ID-2b91497d-fc79-4ae3-bba1-f88f2d070469</id>
+                <name>Start Baxter Pickup Nothing</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+                                <variable>x_baxter_do_what_2</variable>
+                                <value>Pickup Nothing</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+            </event>
+            <event>
+                <id>ID-a7f068d5-ed03-4002-bc85-76e06c126892</id>
+                <name>End Baxter Pickup Rib</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+            </event>
+            <event>
+                <id>ID-7cbd8fad-4164-4b39-854b-caf4f763345a</id>
+                <name>Baxter Wait Done</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+            </event>
+            <event>
+                <id>ID-c8bf84df-1960-4d22-b9a6-3bc7a37e45ce</id>
+                <name>End Hand Over Nothing</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+                                <variable>x_baxter_hand_over_what_1</variable>
+                                <value>Nothing</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+
+            </event>
+            <event>
+                <id>ID-7fff21b3-fd2a-4729-83b1-56c4bb029271</id>
+                <name>Ready For Loading</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+            </event>
+            <event>
+                <id>ID-9f46a995-d48b-4937-8ba8-724c14247012</id>
+                <name>Start Check Rib Secure</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+            </event>
+            <event>
+                <id>ID-b8bb2dad-df8c-4ab9-8f12-bffa2a678961</id>
+                <name>Baxter Pickup Start</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+            </event>
+            <event>
+                <id>ID-d56f9cb1-cc3c-48a7-91e7-dada1e1b12c1</id>
+                <name>Start Human Pickup Nothing</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+                                <variable>x_human_do_what_2</variable>
+                                <value>Pickup Nothing</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+            </event>
+            <event>
+                <id>ID-eb74148b-6f5f-414e-9ae7-fd8787930780</id>
+                <name>Cleco Loaded</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+            </event>
+            <event>
+                <id>ID-e3df0a3d-cbff-46e0-896b-1bce75340f88</id>
+                <name>End Check Rib Secure</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+            </event>
+            <event>
+                <id>ID-471c0235-bff4-4743-b8d0-dfb0b53cd975</id>
+                <name>Start Handover Cleco</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+                                <variable>x_baxter_hand_over_what_2</variable>
+                                <value>Cleco</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+            </event>
+            <event>
+                <id>ID-484b5a88-b906-45d8-ac0f-d831633174af</id>
+                <name>Ready For Loading</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+            </event>
+            <event>
+                <id>ID-5e55ee65-77fd-41e3-8973-b20bb7880110</id>
+                <name>Initialization Done</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+            </event>
+            <event>
+                <id>ID-91253f4c-b6c8-4aa3-ac9a-b3024e5bad93</id>
+                <name>Start Brace Frame</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+            </event>
+            <event>
+                <id>ID-31cb8174-0ec7-4d16-9b70-4de2ec2e8279</id>
+                <name>Human Pickup Done</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+            </event>
+            <event>
+                <id>ID-c2e24bf6-e9c1-43af-9941-c974030c2420</id>
+                <name>Start Human Loading Cleco</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+            </event>
+            <event>
+                <id>ID-85202694-d585-4e0e-ac4a-83825e2e822a</id>
+                <name>Baxter Pickup Start</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+            </event>
+            <event>
+                <id>ID-cc57c278-7dc3-4dd0-b22c-7f626cfdef81</id>
+                <name>End Hand Over Gun</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+                                <variable>x_baxter_hand_over_what_1</variable>
+                                <value>Gun</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+            </event>
+            <event>
+                <id>ID-442e8155-f023-4653-9ffb-ab19e328b0cb</id>
+                <name>End Baxter Pickup Nothing</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+                                <variable>x_baxter_do_what_2</variable>
+                                <value>Pickup Nothing</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+            </event>
+            <event>
+                <id>ID-a7c18d30-91dd-42da-8b41-b0eeb3b4b5c2</id>
+                <name>Start Grab Frame Left</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+            </event>
+            <event>
+                <id>ID-a2465da6-6203-4bfd-a913-3c2452e64660</id>
+                <name>End Baxter Pickup Gun</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+                                <variable>x_baxter_do_what_1</variable>
+                                <value>Pickup Gun</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+            </event>
+            <event>
+                <id>ID-869384db-d4a2-4145-b670-bc109703efcc</id>
+                <name>End Handover Nothing</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+                                <variable>x_baxter_hand_over_what_2</variable>
+                                <value>Nothing</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+
+            </event>
+            <event>
+                <id>ID-b3ca9fe3-f957-4230-aafc-a86c39dad330</id>
+                <name>Start Human Pickup Cleco</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+                                <variable>x_human_do_what_1</variable>
+                                <value>Pickup Cleco</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+            </event>
+            <event>
+                <id>ID-5deb4f01-c997-42d7-902c-747c224a3e6f</id>
+                <name>End Baxter Pickup Cleco</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+                                <variable>x_baxter_do_what_1</variable>
+                                <value>Pickup Cleco</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+            </event>
+            <event>
+                <id>ID-01c487d7-f988-4f6d-a238-93ca8138294d</id>
+                <name>End Baxter Pickup Nothing</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+                                <variable>x_baxter_do_what_1</variable>
+                                <value>Pickup Nothing</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+            </event>
+            <event>
+                <id>ID-6c66344e-ad05-42cc-9225-abe154320cf0</id>
+                <name>End Handover Cleco</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+                                <variable>x_baxter_hand_over_what_2</variable>
+                                <value>Cleco</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+            </event>
+            <event>
+                <id>ID-512e85aa-0498-48cb-abf3-69cc7440f95e</id>
+                <name>Human Pickup Start</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+            </event>
+            <event>
+                <id>ID-8143c14d-d324-4d3d-9af6-e4cf4fd76703</id>
+                <name>Mission Start</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+            </event>
+            <event>
+                <id>ID-00b050b1-89a4-485c-b622-8dc171cdc993</id>
+                <name>End Human Fire</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+            </event>
+            <event>
+                <id>ID-0de63d84-8d2d-463a-a6bf-ac7886ddf1b7</id>
+                <name>Start Baxter Human Fix Rib InSlot</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+                                <variable>x_fix_rib_in_slot</variable>
+                                <value>Yes</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+            </event>
+            <event>
+                <id>ID-4e40376c-22be-4a38-8e80-016bf1f4244c</id>
+                <name>Baxter Pickup Done</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+            </event>
+            <event>
+                <id>ID-672d5f35-30b1-4c20-b5ac-9ca40d642edd</id>
+                <name>Start Human Pickup Cleco</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+                                <variable>x_human_do_what_2</variable>
+                                <value>Pickup Cleco</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+            </event>
+            <event>
+                <id>ID-8b4429a0-4e78-4913-beca-f2afff90c810</id>
+                <name>Cleco Fired</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+            </event>
+            <event>
+                <id>ID-0de773a7-6b5e-4661-843a-84e962019914</id>
+                <name>End Human Pickup Cleco</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+                                <variable>x_human_do_what_2</variable>
+                                <value>Pickup Cleco</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+            </event>
+            <event>
+                <id>ID-d03725a8-1ebd-406e-9e71-a401033497f2</id>
+                <name>Start Baxter Put Rib InSlot</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+                                <variable>x_rib_in_slot</variable>
+                                <value>Baxter</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+            </event>
+            <event>
+                <id>ID-6b5e60c1-4847-4282-b9d3-dd7d5d72f345</id>
+                <name>Pickup Done</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+            </event>
+            <event>
+                <id>ID-d0232bf7-8fbd-4b73-8140-a43eed795b77</id>
+                <name>Start Pickup Frame</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+            </event>
+            <event>
+                <id>ID-9b2facad-e2eb-41fe-b696-a916f7481df8</id>
+                <name>End Human Pickup Both</name>
+               <guard>
+                   <and>
+                       <guard>
+                           <decision-variable-equals>
+                               <variable>x_human_do_what_1</variable>
+                               <value>Pickup Both</value>
+                           </decision-variable-equals>
+                       </guard>
+                   </and>
+               </guard>
+            </event>
+            <event>
+                <id>ID-6246d116-52ae-4902-8954-91c11fe94a36</id>
+                <name>End Grab Frame Right</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+            </event>
+            <event>
+                <id>ID-bc48a461-f4cb-463b-b98d-498d79566b66</id>
+                <name>End Pickup Frame</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+            </event>
+            <event>
+                <id>ID-c133d9d6-5ea6-4824-9f40-1862f47cd3b7</id>
+                <name>Start Grab Frame Right</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+            </event>
+            <event>
+                <id>ID-3013df2c-c585-45bd-b8ff-e368b0ebad1b</id>
+                <name>Start Fixing Rib In Slot</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+            </event>
+            <event>
+                <id>ID-67af70ec-7faa-41f6-8560-acd0c959330c</id>
+                <name>End Human Pickup Cleco</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+                                <variable>x_human_do_what_1</variable>
+                                <value>Pickup Cleco</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+            </event>
+            <event>
+                <id>ID-5ad41db1-1b77-42b1-a0ae-9df01732e263</id>
+                <name>Start Baxter Human Fix Nothing</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+                                <variable>x_fix_rib_in_slot</variable>
+                                <value>No</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+            </event>
+            <event>
+                <id>ID-ca493e4a-0305-4953-b234-49af2f02b390</id>
+                <name>End Grab Frame Left</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+            </event>
+            <event>
+                <id>ID-606d1632-3573-456f-8da0-c54532f444a9</id>
+                <name>End Brace Frame</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+            </event>
+            <event>
+                <id>ID-80dc5f39-644f-4dfe-b234-96ae1641e9af</id>
+                <name>End Human Pickup Gun</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+                                <variable>x_human_do_what_1</variable>
+                                <value>Pickup Gun</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+            </event>
+            <event>
+                <id>ID-41931b30-f484-4ae3-bae1-f64e96ef0e4d</id>
+                <name>End Leave Rib In Slot</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+            </event>
+            <event>
+                <id>ID-261dc76e-3b50-4449-a639-44bb650c0a50</id>
+                <name>Baxter Wait For Cleco</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+                                <variable>x_human_do_what_2</variable>
+                                <value>Pickup Cleco</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+            </event>
+            <event>
+                <id>ID-082a9045-5d9c-41e2-ad32-e2c83eb46bd9</id>
+                <name>End Human Fire</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+            </event>
+            <event>
+                <id>ID-4f572839-d41a-4fbd-b6f5-67f5e3374450</id>
+                <name>Cleco Loaded</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+            </event>
+            <event>
+                <id>ID-2f906bce-2fb5-4f6f-b1d9-e4f301a0858a</id>
+                <name>Start Leave Rib In Slot</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+            </event>
+            <event>
+                <id>ID-595a6697-5145-465b-a6b2-64127cc36de6</id>
+                <name>Start Handover Nothing</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+                                <variable>x_baxter_hand_over_what_2</variable>
+                                <value>Nothing</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+
+            </event>
+            <event>
+                <id>ID-54fbfc61-7b29-4ff5-8cad-2b30080b688a</id>
+                <name>Start Human Fire</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+            </event>
+            <event>
+                <id>ID-77891845-f47d-4823-b1f1-6477c4fbff40</id>
+                <name>Baxter Pickup Done</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+            </event>
+            <event>
+                <id>ID-02628958-a070-4598-ac2d-e1afff45f77e</id>
+                <name>Start Baxter Pickup Cleco</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+                                <variable>x_baxter_do_what_2</variable>
+                                <value>Pickup Cleco</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+            </event>
+            <event>
+                <id>ID-1a840d58-c4cf-4a14-8ded-81f37d403bb0</id>
+                <name>Start Human Fire</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+            </event>
+            <event>
+                <id>ID-b92fe43c-9163-4adc-a24d-abf2d393b150</id>
+                <name>Baxter Wait For Nothing</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+                                <variable>x_human_do_what_2</variable>
+                                <value>Pickup Nothing</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+            </event>
+            <event>
+                <id>ID-64e20cb5-d49b-4f73-87f6-520cc2abe477</id>
+                <name>Start Hand Over Cleco</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+                                <variable>x_baxter_hand_over_what_1</variable>
+                                <value>Cleco</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+            </event>
+            <event>
+                <id>ID-2ba89cb9-5aa2-4694-ae35-f72289e96226</id>
+                <name>Start Baxter Pickup Cleco</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+                                <variable>x_baxter_do_what_1</variable>
+                                <value>Pickup Cleco</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+            </event>
+            <event>
+                <id>ID-d12e6a4f-8aeb-4392-bccd-3d7808365147</id>
+                <name>Human Pickup Done</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+            </event>
+            <event>
+                <id>ID-34d8ee80-d13d-438e-900a-a48b5006d56d</id>
+                <name>End Human Pickup Nothing</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+                                <variable>x_human_do_what_2</variable>
+                                <value>Pickup Nothing</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+            </event>
+            <event>
+                <id>ID-5338c2e8-4db7-40d3-93f1-8d593da1858b</id>
+                <name>End Baxter Human Fix Nothing</name>
+               <guard>
+                   <and>
+                       <guard>
+                           <decision-variable-equals>
+                               <variable>x_fix_rib_in_slot</variable>
+                               <value>No</value>
+                           </decision-variable-equals>
+                       </guard>
+                   </and>
+               </guard>
+            </event>
+            <event>
+                <id>ID-35fda09e-daa0-4952-b634-d84ae57fef27</id>
+                <name>Start Human Pickup Gun</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+                                <variable>x_human_do_what_1</variable>
+                                <value>Pickup Gun</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+            </event>
+            <event>
+                <id>ID-639f4cfc-8c13-4617-9f88-21c2a493ff85</id>
+                <name>Start Hand Over Nothing</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+                                <variable>x_baxter_hand_over_what_1</variable>
+                                <value>Nothing</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+
+            </event>
+            <event>
+                <id>ID-6abe160b-6840-44fc-96bd-3e9518e4f420</id>
+                <name>Start Baxter Pickup Gun</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+                                <variable>x_baxter_do_what_1</variable>
+                                <value>Pickup Gun</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+            </event>
+            <event>
+                <id>ID-5ebe48a5-76e4-45c6-8033-4379b6ebc5da</id>
+                <name>End Baxter Put Rib InSlot</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+                                <variable>x_rib_in_slot</variable>
+                                <value>Baxter</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+            </event>
+            <event>
+                <id>ID-2ed47d8b-7cf7-47c6-b2a5-0833fe113b0a</id>
+                <name>End Hand Over Cleco</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+                                <variable>x_baxter_hand_over_what_1</variable>
+                                <value>Cleco</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+            </event>
+            <event>
+                <id>ID-13235e73-4472-48be-9ebd-1cd92123678a</id>
+                <name>Start Baxter Pickup Nothing</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+                                <variable>x_baxter_do_what_1</variable>
+                                <value>Pickup Nothing</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+            </event>
+            <event>
+                <id>ID-e8fdce01-c72c-47a3-90b2-b789ee961432</id>
+                <name>Start Hand Over Gun</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+                                <variable>x_baxter_hand_over_what_1</variable>
+                                <value>Gun</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+            </event>
+            <event>
+                <id>ID-d9045173-e67f-4a37-9327-94520151c0d7</id>
+                <name>Mission End</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+            </event>
+            <event>
+                <id>ID-8ea550dc-fd2f-45be-8508-42dd5c0bcc07</id>
+                <name>Rib Really Ready</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+            </event>
+            <event>
+                <id>ID-2334c655-ac84-4db5-9f76-731b97afe4f4</id>
+                <name>Rib Ready</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+            </event>
+            <event>
+                <id>ID-64a0bb60-9e26-46de-ab8f-b77dbcd36220</id>
+                <name>Start Baxter Human Put Rib InSlot</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+                                <variable>x_rib_in_slot</variable>
+                                <value>Baxter With Human Help</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+            </event>
+            <event>
+                <id>ID-5335c892-3013-4ba3-9a52-14665abea802</id>
+                <name>End Baxter Pickup Rib 2</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+            </event>
+            <event>
+                <id>ID-32022041-516e-47f6-8c24-ddac240e80c9</id>
+                <name>End Baxter Human Fix Rib InSlot</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+                                <variable>x_fix_rib_in_slot</variable>
+                                <value>Yes</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+            </event>
+            <event>
+                <id>ID-443eb6ad-0837-4827-a518-5068769bce05</id>
+                <name>End Baxter Pickup Cleco</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+                                <variable>x_baxter_do_what_2</variable>
+                                <value>Pickup Cleco</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+            </event>
+            <event>
+                <id>ID-e17b529c-55ec-4a06-b882-564e87cb49b8</id>
+                <name>End Baxter Human Put Rib InSlot</name>
+               <guard>
+                   <and>
+                       <guard>
+                           <decision-variable-equals>
+                               <variable>x_rib_in_slot</variable>
+                               <value>Baxter With Human Help</value>
+                           </decision-variable-equals>
+                       </guard>
+                   </and>
+               </guard>
+            </event>
+            <event>
+                <id>ID-d8e31128-c633-4662-99d6-003647a6cc95</id>
+                <name>Pickup Done</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+            </event>
+            <event>
+                <id>ID-1d1f707a-1b55-4228-b68f-5e128aa56d56</id>
+                <name>Start Human Loading Cleco</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+            </event>
+            <event>
+                <id>ID-b0d874c5-1500-479f-8d66-76e372bf2eb7</id>
+                <name>Start Human Pickup Both</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+                                <variable>x_human_do_what_1</variable>
+                                <value>Pickup Both</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+            </event>
+        </events>
+        <temporal-constraints>
+            <temporal-constraint>
+                <id>ID-9d7e2284-0fba-448e-889b-a986918b29fa</id>
+                <name />
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+                <to-event>ID-1a840d58-c4cf-4a14-8ded-81f37d403bb0</to-event>
+                <from-event>ID-4f572839-d41a-4fbd-b6f5-67f5e3374450</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-595d62df-0990-4c76-8057-9511bce6c658</id>
+                <name />
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+                <to-event>ID-85202694-d585-4e0e-ac4a-83825e2e822a</to-event>
+                <from-event>ID-8ea550dc-fd2f-45be-8508-42dd5c0bcc07</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>3.6</lower-bound>
+                        <upper-bound>4.8</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-c5eb0b09-a4ea-4582-914e-9cc0f88c9934</id>
+                <name />
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+                <to-event>ID-d0232bf7-8fbd-4b73-8140-a43eed795b77</to-event>
+                <from-event>ID-6246d116-52ae-4902-8954-91c11fe94a36</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-abfbb966-811e-45b9-b1ee-bb3253f69305</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_baxter_hand_over_what_1</variable>
+<value>Cleco</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-d8e31128-c633-4662-99d6-003647a6cc95</to-event>
+                <from-event>ID-2ed47d8b-7cf7-47c6-b2a5-0833fe113b0a</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-95f9d97c-42f1-4e12-88b3-66b03f6354e0</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_fix_rib_in_slot</variable>
+<value>No</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-5ad41db1-1b77-42b1-a0ae-9df01732e263</to-event>
+                <from-event>ID-3013df2c-c585-45bd-b8ff-e368b0ebad1b</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-8c3cae06-4750-4402-ae2d-4d97e0ee455f</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_rib_in_slot</variable>
+<value>Baxter With Human Help</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-64a0bb60-9e26-46de-ab8f-b77dbcd36220</to-event>
+                <from-event>ID-5335c892-3013-4ba3-9a52-14665abea802</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-2814a26c-6829-49db-971d-3722187acf1b</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_human_do_what_2</variable>
+<value>Pickup Cleco</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-672d5f35-30b1-4c20-b5ac-9ca40d642edd</to-event>
+                <from-event>ID-8b4429a0-4e78-4913-beca-f2afff90c810</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-02349d60-85fa-4bed-8ae5-c1af47b78d0c</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_baxter_hand_over_what_2</variable>
+<value>Nothing</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-6b5e60c1-4847-4282-b9d3-dd7d5d72f345</to-event>
+                <from-event>ID-869384db-d4a2-4145-b670-bc109703efcc</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-5d9cc44e-77a5-4547-862f-80cb401fddee</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_baxter_do_what_2</variable>
+<value>Pickup Nothing</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-77891845-f47d-4823-b1f1-6477c4fbff40</to-event>
+                <from-event>ID-442e8155-f023-4653-9ffb-ab19e328b0cb</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-d4a680d3-1cc9-41bd-86ca-410a0d53df3f</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_baxter_hand_over_what_2</variable>
+<value>Nothing</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-595a6697-5145-465b-a6b2-64127cc36de6</to-event>
+                <from-event>ID-484b5a88-b906-45d8-ac0f-d831633174af</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-1e1677c4-9b46-4be7-a1d0-bdb2a53e0262</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_rib_in_slot</variable>
+<value>Baxter</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-d03725a8-1ebd-406e-9e71-a401033497f2</to-event>
+                <from-event>ID-5335c892-3013-4ba3-9a52-14665abea802</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-ce35764d-b11f-40fe-b545-3515e522a8dc</id>
+                <name />
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+                <to-event>ID-7fff21b3-fd2a-4729-83b1-56c4bb029271</to-event>
+                <from-event>ID-4e40376c-22be-4a38-8e80-016bf1f4244c</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-72abc84f-30aa-47f3-9901-b0619daa4bad</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_rib_in_slot</variable>
+<value>Baxter With Human Help</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-2334c655-ac84-4db5-9f76-731b97afe4f4</to-event>
+                <from-event>ID-e17b529c-55ec-4a06-b882-564e87cb49b8</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-df92e176-4228-41dd-8523-0d1d03251fd0</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_baxter_do_what_1</variable>
+<value>Pickup Cleco</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-4e40376c-22be-4a38-8e80-016bf1f4244c</to-event>
+                <from-event>ID-5deb4f01-c997-42d7-902c-747c224a3e6f</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-46417eb1-001d-4a2f-bebc-4230c00cc831</id>
+                <name />
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+                <to-event>ID-c2e24bf6-e9c1-43af-9941-c974030c2420</to-event>
+                <from-event>ID-d8e31128-c633-4662-99d6-003647a6cc95</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-fb502029-74ea-4e24-92f5-43d2a3a81ea7</id>
+                <name />
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+                <to-event>ID-91253f4c-b6c8-4aa3-ac9a-b3024e5bad93</to-event>
+                <from-event>ID-bc48a461-f4cb-463b-b98d-498d79566b66</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-24d35aa1-c5e0-4970-b391-b7e07ac073b7</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_baxter_hand_over_what_2</variable>
+<value>Cleco</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-471c0235-bff4-4743-b8d0-dfb0b53cd975</to-event>
+                <from-event>ID-484b5a88-b906-45d8-ac0f-d831633174af</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-97bc7976-c7c4-4e55-81d6-7115d389b140</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_human_do_what_2</variable>
+<value>Pickup Nothing</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-d56f9cb1-cc3c-48a7-91e7-dada1e1b12c1</to-event>
+                <from-event>ID-8b4429a0-4e78-4913-beca-f2afff90c810</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-6f8e7e89-0ae3-42cb-9ab1-0aff8aa648c4</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_baxter_hand_over_what_2</variable>
+<value>Cleco</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-6b5e60c1-4847-4282-b9d3-dd7d5d72f345</to-event>
+                <from-event>ID-6c66344e-ad05-42cc-9225-abe154320cf0</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-f14c8fba-fc16-42e2-ae83-57d229bc6a90</id>
+                <name />
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+                <to-event>ID-9f46a995-d48b-4937-8ba8-724c14247012</to-event>
+                <from-event>ID-082a9045-5d9c-41e2-ad32-e2c83eb46bd9</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-3ee46c0a-d6b5-4554-aaef-e72b4d0aead1</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_fix_rib_in_slot</variable>
+<value>No</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-8ea550dc-fd2f-45be-8508-42dd5c0bcc07</to-event>
+                <from-event>ID-5338c2e8-4db7-40d3-93f1-8d593da1858b</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-d73671b4-cfc4-4f8b-ac0f-05723a076b07</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_fix_rib_in_slot</variable>
+<value>Yes</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-8ea550dc-fd2f-45be-8508-42dd5c0bcc07</to-event>
+                <from-event>ID-32022041-516e-47f6-8c24-ddac240e80c9</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-7a551da3-9b46-4e39-a0ba-cf9eee9192f0</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_human_do_what_1</variable>
+<value>Pickup Gun</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-35fda09e-daa0-4952-b634-d84ae57fef27</to-event>
+                <from-event>ID-512e85aa-0498-48cb-abf3-69cc7440f95e</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>1.2</lower-bound>
+                        <upper-bound>2.4</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-baba95dc-25cb-4504-ad12-7d7e649f1b56</id>
+                <name />
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+                <to-event>ID-512e85aa-0498-48cb-abf3-69cc7440f95e</to-event>
+                <from-event>ID-8ea550dc-fd2f-45be-8508-42dd5c0bcc07</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.0</lower-bound>
+                        <upper-bound>1.2</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-fd32c823-d8b4-4482-9f91-b93a5e5750ca</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_baxter_do_what_2</variable>
+<value>Pickup Cleco</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-02628958-a070-4598-ac2d-e1afff45f77e</to-event>
+                <from-event>ID-b8bb2dad-df8c-4ab9-8f12-bffa2a678961</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-97b2dafe-479e-4332-9cb8-adac5ce1ca25</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_human_do_what_2</variable>
+<value>Pickup Nothing</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-d12e6a4f-8aeb-4392-bccd-3d7808365147</to-event>
+                <from-event>ID-34d8ee80-d13d-438e-900a-a48b5006d56d</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-19c3cede-7119-4bcd-9175-a8557e34177d</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_human_do_what_1</variable>
+<value>Pickup Cleco</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-31cb8174-0ec7-4d16-9b70-4de2ec2e8279</to-event>
+                <from-event>ID-67af70ec-7faa-41f6-8560-acd0c959330c</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-8a95e8cd-6cbd-4d55-8226-4826733fd631</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_human_do_what_2</variable>
+<value>Pickup Cleco</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-d12e6a4f-8aeb-4392-bccd-3d7808365147</to-event>
+                <from-event>ID-0de773a7-6b5e-4661-843a-84e962019914</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-a0a3dc6e-a3a2-40f5-97ac-8183ce8f134e</id>
+                <name />
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+                <to-event>ID-1d1f707a-1b55-4228-b68f-5e128aa56d56</to-event>
+                <from-event>ID-6b5e60c1-4847-4282-b9d3-dd7d5d72f345</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-35eb9cfc-babb-44ad-84e9-13a4abefa98c</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_human_do_what_2</variable>
+<value>Pickup Nothing</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-b92fe43c-9163-4adc-a24d-abf2d393b150</to-event>
+                <from-event>ID-8b4429a0-4e78-4913-beca-f2afff90c810</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-25a1b221-eb77-4c2f-8b2a-a760dfbd02e5</id>
+                <name />
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+                <to-event>ID-484b5a88-b906-45d8-ac0f-d831633174af</to-event>
+                <from-event>ID-77891845-f47d-4823-b1f1-6477c4fbff40</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-b97b105a-dbc8-41ce-9925-5f17b3bd4ebc</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_human_do_what_2</variable>
+<value>Pickup Cleco</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-261dc76e-3b50-4449-a639-44bb650c0a50</to-event>
+                <from-event>ID-8b4429a0-4e78-4913-beca-f2afff90c810</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-a1e3bf83-0de4-488c-9ec9-481a80cb3008</id>
+                <name />
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+                <to-event>ID-5e55ee65-77fd-41e3-8973-b20bb7880110</to-event>
+                <from-event>ID-606d1632-3573-456f-8da0-c54532f444a9</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-06a81df1-4cc8-4df2-b8ac-2a03bb7e222d</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_human_do_what_2</variable>
+<value>Pickup Cleco</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-7cbd8fad-4164-4b39-854b-caf4f763345a</to-event>
+                <from-event>ID-261dc76e-3b50-4449-a639-44bb650c0a50</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-f0730e2b-8139-4a58-964e-dbfb458f9600</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_baxter_do_what_2</variable>
+<value>Pickup Cleco</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-77891845-f47d-4823-b1f1-6477c4fbff40</to-event>
+                <from-event>ID-443eb6ad-0837-4827-a518-5068769bce05</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-84adc4f0-dcaa-4004-b44c-094576a1daeb</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_fix_rib_in_slot</variable>
+<value>No</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-5338c2e8-4db7-40d3-93f1-8d593da1858b</to-event>
+                <from-event>ID-5ad41db1-1b77-42b1-a0ae-9df01732e263</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-7bab7169-ac32-4aea-844e-e3ba78626410</id>
+                <name />
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+                <to-event>ID-5335c892-3013-4ba3-9a52-14665abea802</to-event>
+                <from-event>ID-a7f068d5-ed03-4002-bc85-76e06c126892</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-8dd55518-b3d6-4783-b5a6-5da24ae882c6</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_fix_rib_in_slot</variable>
+<value>Yes</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-0de63d84-8d2d-463a-a6bf-ac7886ddf1b7</to-event>
+                <from-event>ID-3013df2c-c585-45bd-b8ff-e368b0ebad1b</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-94563dad-ad18-4fd5-9943-6c5e2726c648</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_human_do_what_1</variable>
+<value>Pickup Gun</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-31cb8174-0ec7-4d16-9b70-4de2ec2e8279</to-event>
+                <from-event>ID-80dc5f39-644f-4dfe-b234-96ae1641e9af</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-39a21074-4a17-486c-9c55-3ea8d6911cb0</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_baxter_do_what_1</variable>
+<value>Pickup Nothing</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-4e40376c-22be-4a38-8e80-016bf1f4244c</to-event>
+                <from-event>ID-01c487d7-f988-4f6d-a238-93ca8138294d</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-ed8fec7b-ecff-4c60-b6f7-4d39cb28d991</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_baxter_hand_over_what_1</variable>
+<value>Gun</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-e8fdce01-c72c-47a3-90b2-b789ee961432</to-event>
+                <from-event>ID-7fff21b3-fd2a-4729-83b1-56c4bb029271</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-57396f25-5bbe-4290-bb06-6a6162398e07</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_baxter_hand_over_what_1</variable>
+<value>Nothing</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-639f4cfc-8c13-4617-9f88-21c2a493ff85</to-event>
+                <from-event>ID-7fff21b3-fd2a-4729-83b1-56c4bb029271</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-50248aa9-6c25-4c86-a9fd-400e23cabe82</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_baxter_do_what_1</variable>
+<value>Pickup Nothing</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-01c487d7-f988-4f6d-a238-93ca8138294d</to-event>
+                <from-event>ID-13235e73-4472-48be-9ebd-1cd92123678a</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-dd190b3a-6461-4d7f-964e-74c0f99c6bc4</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_baxter_do_what_1</variable>
+<value>Pickup Gun</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-6abe160b-6840-44fc-96bd-3e9518e4f420</to-event>
+                <from-event>ID-85202694-d585-4e0e-ac4a-83825e2e822a</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>3.0</lower-bound>
+                        <upper-bound>3.6</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-dc426844-3e2a-4013-9036-2e520da18727</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_baxter_hand_over_what_1</variable>
+<value>Nothing</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-c8bf84df-1960-4d22-b9a6-3bc7a37e45ce</to-event>
+                <from-event>ID-639f4cfc-8c13-4617-9f88-21c2a493ff85</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-1984a423-b32c-45a8-ac81-643a4865f5e0</id>
+                <name />
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+                <to-event>ID-c133d9d6-5ea6-4824-9f40-1862f47cd3b7</to-event>
+                <from-event>ID-ca493e4a-0305-4953-b234-49af2f02b390</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-21bb0918-c49d-44da-b120-ecf3e5e97847</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_rib_in_slot</variable>
+<value>Baxter</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-2334c655-ac84-4db5-9f76-731b97afe4f4</to-event>
+                <from-event>ID-5ebe48a5-76e4-45c6-8033-4379b6ebc5da</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-620e8d58-75f0-4b4e-9279-54e815a39387</id>
+                <name />
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+                <to-event>ID-8b4429a0-4e78-4913-beca-f2afff90c810</to-event>
+                <from-event>ID-00b050b1-89a4-485c-b622-8dc171cdc993</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-6341125f-d88e-4a3c-875f-7948766ad5e0</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_human_do_what_1</variable>
+<value>Pickup Cleco</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-b3ca9fe3-f957-4230-aafc-a86c39dad330</to-event>
+                <from-event>ID-512e85aa-0498-48cb-abf3-69cc7440f95e</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>1.2</lower-bound>
+                        <upper-bound>2.4</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-a71d0cda-d3e6-4261-b404-8f785a5b25d9</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_human_do_what_2</variable>
+<value>Pickup Nothing</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-34d8ee80-d13d-438e-900a-a48b5006d56d</to-event>
+                <from-event>ID-d56f9cb1-cc3c-48a7-91e7-dada1e1b12c1</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-79d22288-3fc3-41b9-9868-35efa9aec75f</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_baxter_do_what_2</variable>
+<value>Pickup Nothing</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-2b91497d-fc79-4ae3-bba1-f88f2d070469</to-event>
+                <from-event>ID-b8bb2dad-df8c-4ab9-8f12-bffa2a678961</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-98c4112d-1497-4839-b504-0da0cb7a3db3</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_baxter_hand_over_what_1</variable>
+<value>Cleco</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-64e20cb5-d49b-4f73-87f6-520cc2abe477</to-event>
+                <from-event>ID-7fff21b3-fd2a-4729-83b1-56c4bb029271</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-c8c97116-8587-412e-9027-b34fc2efd45b</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_baxter_do_what_1</variable>
+<value>Pickup Nothing</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-13235e73-4472-48be-9ebd-1cd92123678a</to-event>
+                <from-event>ID-85202694-d585-4e0e-ac4a-83825e2e822a</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>3.0</lower-bound>
+                        <upper-bound>3.6</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-be68a0b7-9434-4fcb-82ac-55ef05009648</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_baxter_do_what_2</variable>
+<value>Pickup Nothing</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-442e8155-f023-4653-9ffb-ab19e328b0cb</to-event>
+                <from-event>ID-2b91497d-fc79-4ae3-bba1-f88f2d070469</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-a1277169-3b59-450c-b25b-61f1048db12c</id>
+                <name />
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+                <to-event>ID-d9045173-e67f-4a37-9327-94520151c0d7</to-event>
+                <from-event>ID-41931b30-f484-4ae3-bae1-f64e96ef0e4d</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-69d0f96d-6208-494e-a4fd-c1e67662ceb4</id>
+                <name />
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+                <to-event>ID-7fff21b3-fd2a-4729-83b1-56c4bb029271</to-event>
+                <from-event>ID-31cb8174-0ec7-4d16-9b70-4de2ec2e8279</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-d46de257-1491-4be0-8979-bb1dcdb5108e</id>
+                <name />
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+                <to-event>ID-d9045173-e67f-4a37-9327-94520151c0d7</to-event>
+                <from-event>ID-8143c14d-d324-4d3d-9af6-e4cf4fd76703</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.0</lower-bound>
+                        <upper-bound>1080.0</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-805c065f-9f0b-47b7-b9c0-0d922a64535f</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+                                <variable>x_baxter_do_what_1</variable>
+                                <value>Pickup Gun</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-4e40376c-22be-4a38-8e80-016bf1f4244c</to-event>
+                <from-event>ID-a2465da6-6203-4bfd-a913-3c2452e64660</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-2701594d-b2d3-4f9e-8289-1857a9a958bf</id>
+                <name />
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+                <to-event>ID-2f906bce-2fb5-4f6f-b1d9-e4f301a0858a</to-event>
+                <from-event>ID-e3df0a3d-cbff-46e0-896b-1bce75340f88</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-c7786103-30c0-4582-8424-26709b1879f5</id>
+                <name />
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+                <to-event>ID-a7c18d30-91dd-42da-8b41-b0eeb3b4b5c2</to-event>
+                <from-event>ID-8143c14d-d324-4d3d-9af6-e4cf4fd76703</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-373660a4-91da-4e97-87e8-63259db9c69c</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_baxter_hand_over_what_1</variable>
+<value>Nothing</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-d8e31128-c633-4662-99d6-003647a6cc95</to-event>
+                <from-event>ID-c8bf84df-1960-4d22-b9a6-3bc7a37e45ce</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-32774e6c-ddf5-44c2-834d-410cb9e6e5d7</id>
+                <name />
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+                <to-event>ID-b8bb2dad-df8c-4ab9-8f12-bffa2a678961</to-event>
+                <from-event>ID-7cbd8fad-4164-4b39-854b-caf4f763345a</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-44c788a0-e730-4fbd-95a3-6551962e4b23</id>
+                <name />
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+                <to-event>ID-484b5a88-b906-45d8-ac0f-d831633174af</to-event>
+                <from-event>ID-d12e6a4f-8aeb-4392-bccd-3d7808365147</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-9b4dd10e-de85-4d06-a0aa-0a6de81fe2a1</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_human_do_what_2</variable>
+<value>Pickup Nothing</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-7cbd8fad-4164-4b39-854b-caf4f763345a</to-event>
+                <from-event>ID-b92fe43c-9163-4adc-a24d-abf2d393b150</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-f66d23d2-e242-4179-b934-d4ccd41dc79e</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_human_do_what_1</variable>
+<value>Pickup Both</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-31cb8174-0ec7-4d16-9b70-4de2ec2e8279</to-event>
+                <from-event>ID-9b2facad-e2eb-41fe-b696-a916f7481df8</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-2c817030-95c6-4b49-a891-7d56779395a6</id>
+                <name />
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+                <to-event>ID-54fbfc61-7b29-4ff5-8cad-2b30080b688a</to-event>
+                <from-event>ID-eb74148b-6f5f-414e-9ae7-fd8787930780</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-d6806cd7-b4a0-4a54-8b25-405be7175494</id>
+                <name />
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+                <to-event>ID-3013df2c-c585-45bd-b8ff-e368b0ebad1b</to-event>
+                <from-event>ID-2334c655-ac84-4db5-9f76-731b97afe4f4</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-82ad1562-6a75-4614-82f7-441c09c42e9e</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_human_do_what_1</variable>
+<value>Pickup Both</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-b0d874c5-1500-479f-8d66-76e372bf2eb7</to-event>
+                <from-event>ID-512e85aa-0498-48cb-abf3-69cc7440f95e</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>1.2</lower-bound>
+                        <upper-bound>2.4</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-f3d71565-aa43-49af-a9a3-9c91275af918</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_baxter_do_what_1</variable>
+<value>Pickup Cleco</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-2ba89cb9-5aa2-4694-ae35-f72289e96226</to-event>
+                <from-event>ID-85202694-d585-4e0e-ac4a-83825e2e822a</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>3.0</lower-bound>
+                        <upper-bound>3.6</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-71028b3d-d3f9-481f-bc43-dbf309ef332c</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_baxter_hand_over_what_2</variable>
+<value>Nothing</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-869384db-d4a2-4145-b670-bc109703efcc</to-event>
+                <from-event>ID-595a6697-5145-465b-a6b2-64127cc36de6</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+            <temporal-constraint>
+                <id>ID-b9918362-472b-4fdb-b99a-ef6c91a650bf</id>
+                <name />
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_baxter_hand_over_what_1</variable>
+<value>Gun</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-d8e31128-c633-4662-99d6-003647a6cc95</to-event>
+                <from-event>ID-cc57c278-7dc3-4dd0-b22c-7f626cfdef81</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.001</lower-bound>
+                        <upper-bound>INF</upper-bound>
+                    </bounded-duration>
+                </duration>
+            </temporal-constraint>
+        </temporal-constraints>
+        <episodes>
+            <episode>
+                <id>ID-adc71071-490e-498f-bf86-cfeabc86442b</id>
+                <name>(check-rib-secure-in-slot rib1 ribslot1 clecohole1 clecohole2)</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+                <to-event>ID-e3df0a3d-cbff-46e0-896b-1bce75340f88</to-event>
+                <from-event>ID-9f46a995-d48b-4937-8ba8-724c14247012</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>6.0</lower-bound>
+                        <upper-bound>120.0</upper-bound>
+                    </bounded-duration>
+                </duration>
+                <dispatch>(check-rib-secure-in-slot rib1 ribslot1 clecohole1 clecohole2)</dispatch>
+                <state-constraint>
+                    <wff>
+                        <boolean-constant>true</boolean-constant>
+                    </wff>
+                </state-constraint>
+            </episode>
+            <episode>
+                <id>ID-1ece9254-9b16-4510-a2a7-1e896a4858c9</id>
+                <name>(pick-up-cleco clecobox1 baxter_left loc)</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_baxter_do_what_1</variable>
+<value>Pickup Cleco</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-5deb4f01-c997-42d7-902c-747c224a3e6f</to-event>
+                <from-event>ID-2ba89cb9-5aa2-4694-ae35-f72289e96226</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>6.0</lower-bound>
+                        <upper-bound>90.0</upper-bound>
+                    </bounded-duration>
+                </duration>
+                <dispatch>(pick-up-cleco clecobox1 baxter_left loc)</dispatch>
+                <state-constraint>
+                    <wff>
+                        <boolean-constant>true</boolean-constant>
+                    </wff>
+                </state-constraint>
+            </episode>
+            <episode>
+                <id>ID-a19bbdf8-deae-4c91-ae43-d54cb846dffa</id>
+                <name>(lift-and-brace-frame frame1 wam_loki wam_thor loc)</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+                <to-event>ID-606d1632-3573-456f-8da0-c54532f444a9</to-event>
+                <from-event>ID-91253f4c-b6c8-4aa3-ac9a-b3024e5bad93</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>6.0</lower-bound>
+                        <upper-bound>90.0</upper-bound>
+                    </bounded-duration>
+                </duration>
+                <dispatch>(lift-and-brace-frame frame1 wam_loki wam_thor loc)</dispatch>
+                <state-constraint>
+                    <wff>
+                        <boolean-constant>true</boolean-constant>
+                    </wff>
+                </state-constraint>
+            </episode>
+            <episode>
+                <id>ID-136a156f-1b32-4281-86c9-ea9883834262</id>
+                <name>(hand-cleco baxter_left human_left loc)</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_baxter_hand_over_what_2</variable>
+<value>Cleco</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-6c66344e-ad05-42cc-9225-abe154320cf0</to-event>
+                <from-event>ID-471c0235-bff4-4743-b8d0-dfb0b53cd975</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>6.0</lower-bound>
+                        <upper-bound>90.0</upper-bound>
+                    </bounded-duration>
+                </duration>
+                <dispatch>(hand-cleco baxter_left human_left loc)</dispatch>
+                <state-constraint>
+                    <wff>
+                        <boolean-constant>true</boolean-constant>
+                    </wff>
+                </state-constraint>
+            </episode>
+            <episode>
+                <id>ID-5144237b-8cf5-4597-9b68-cde50d3c94ec</id>
+                <name>(pick-up-cleco clecobox1 baxter_left loc)</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_baxter_do_what_2</variable>
+<value>Pickup Cleco</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-443eb6ad-0837-4827-a518-5068769bce05</to-event>
+                <from-event>ID-02628958-a070-4598-ac2d-e1afff45f77e</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>6.0</lower-bound>
+                        <upper-bound>90.0</upper-bound>
+                    </bounded-duration>
+                </duration>
+                <dispatch>(pick-up-cleco clecobox1 baxter_left loc)</dispatch>
+                <state-constraint>
+                    <wff>
+                        <boolean-constant>true</boolean-constant>
+                    </wff>
+                </state-constraint>
+            </episode>
+            <episode>
+                <id>ID-c79d06e6-4cbc-4099-8763-39ef72ab0c90</id>
+                <name>(pick-up-cleco-and-cleco-gun clecogun1 clecobox1 human_left human_right loc)</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_human_do_what_1</variable>
+<value>Pickup Both</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-9b2facad-e2eb-41fe-b696-a916f7481df8</to-event>
+                <from-event>ID-b0d874c5-1500-479f-8d66-76e372bf2eb7</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>6.0</lower-bound>
+                        <upper-bound>90.0</upper-bound>
+                    </bounded-duration>
+                </duration>
+                <dispatch>(pick-up-cleco-and-cleco-gun clecogun1 clecobox1 human_left human_right loc)</dispatch>
+                <state-constraint>
+                    <wff>
+                        <boolean-constant>true</boolean-constant>
+                    </wff>
+                </state-constraint>
+            </episode>
+            <episode>
+                <id>ID-355421e2-6105-478a-a9b2-84f909bb0175</id>
+                <name>(pick-up-frame frame1 wam_loki wam_thor loc)</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+                <to-event>ID-bc48a461-f4cb-463b-b98d-498d79566b66</to-event>
+                <from-event>ID-d0232bf7-8fbd-4b73-8140-a43eed795b77</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>0.6</lower-bound>
+                        <upper-bound>90.0</upper-bound>
+                    </bounded-duration>
+                </duration>
+                <dispatch>(pick-up-frame frame1 wam_loki wam_thor loc)</dispatch>
+                <state-constraint>
+                    <wff>
+                        <boolean-constant>true</boolean-constant>
+                    </wff>
+                </state-constraint>
+            </episode>
+            <episode>
+                <id>ID-2a4b4054-4a1a-41b6-9f76-6ca7948f8ef3</id>
+                <name>(load-cleco-gun clecogun1 human_right human_left loc)</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+                <to-event>ID-eb74148b-6f5f-414e-9ae7-fd8787930780</to-event>
+                <from-event>ID-c2e24bf6-e9c1-43af-9941-c974030c2420</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>6.0</lower-bound>
+                        <upper-bound>90.0</upper-bound>
+                    </bounded-duration>
+                </duration>
+                <dispatch>(load-cleco-gun clecogun1 human_right human_left loc)</dispatch>
+                <state-constraint>
+                    <wff>
+                        <boolean-constant>true</boolean-constant>
+                    </wff>
+                </state-constraint>
+            </episode>
+            <episode>
+                <id>ID-93196a47-b2d8-49d9-abcb-9091fbd7652f</id>
+                <name>(put-rib-in-slot rib1 baxter_right loc frame1 ribslot1)</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_rib_in_slot</variable>
+<value>Baxter</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-5ebe48a5-76e4-45c6-8033-4379b6ebc5da</to-event>
+                <from-event>ID-d03725a8-1ebd-406e-9e71-a401033497f2</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>6.0</lower-bound>
+                        <upper-bound>90.0</upper-bound>
+                    </bounded-duration>
+                </duration>
+                <dispatch>(put-rib-in-slot rib1 baxter_right loc frame1 ribslot1)</dispatch>
+                <state-constraint>
+                    <wff>
+                        <boolean-constant>true</boolean-constant>
+                    </wff>
+                </state-constraint>
+            </episode>
+            <episode>
+                <id>ID-16663613-45d7-4060-a6ea-2a95d19e9c21</id>
+                <name>(hand-cleco-gun clecogun1 baxter_left human_right loc)</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_baxter_hand_over_what_1</variable>
+<value>Gun</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-cc57c278-7dc3-4dd0-b22c-7f626cfdef81</to-event>
+                <from-event>ID-e8fdce01-c72c-47a3-90b2-b789ee961432</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>6.0</lower-bound>
+                        <upper-bound>90.0</upper-bound>
+                    </bounded-duration>
+                </duration>
+                <dispatch>(hand-cleco-gun clecogun1 baxter_left human_right loc)</dispatch>
+                <state-constraint>
+                    <wff>
+                        <boolean-constant>true</boolean-constant>
+                    </wff>
+                </state-constraint>
+            </episode>
+            <episode>
+                <id>ID-5a114fde-a8f9-4140-b643-dcbcd1236e66</id>
+                <name>(pick-up-cleco clecobox1 human_left loc)</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_human_do_what_1</variable>
+<value>Pickup Cleco</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-67af70ec-7faa-41f6-8560-acd0c959330c</to-event>
+                <from-event>ID-b3ca9fe3-f957-4230-aafc-a86c39dad330</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>6.0</lower-bound>
+                        <upper-bound>90.0</upper-bound>
+                    </bounded-duration>
+                </duration>
+                <dispatch>(pick-up-cleco clecobox1 human_left loc)</dispatch>
+                <state-constraint>
+                    <wff>
+                        <boolean-constant>true</boolean-constant>
+                    </wff>
+                </state-constraint>
+            </episode>
+            <episode>
+                <id>ID-a65bf4cd-a017-482e-a744-e78ae59eb1e0</id>
+                <name>(load-cleco-gun clecogun1 human_right human_left loc)</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+                <to-event>ID-4f572839-d41a-4fbd-b6f5-67f5e3374450</to-event>
+                <from-event>ID-1d1f707a-1b55-4228-b68f-5e128aa56d56</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>6.0</lower-bound>
+                        <upper-bound>90.0</upper-bound>
+                    </bounded-duration>
+                </duration>
+                <dispatch>(load-cleco-gun clecogun1 human_right human_left loc)</dispatch>
+                <state-constraint>
+                    <wff>
+                        <boolean-constant>true</boolean-constant>
+                    </wff>
+                </state-constraint>
+            </episode>
+            <episode>
+                <id>ID-973e53c3-343c-4f44-917a-bfbc95e99001</id>
+                <name>(grab-frame-right frame1 wam_thor loc)</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+                <to-event>ID-ca493e4a-0305-4953-b234-49af2f02b390</to-event>
+                <from-event>ID-a7c18d30-91dd-42da-8b41-b0eeb3b4b5c2</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>6.0</lower-bound>
+                        <upper-bound>90.0</upper-bound>
+                    </bounded-duration>
+                </duration>
+                <dispatch>(grab-frame-right frame1 wam_thor loc)</dispatch>
+                <state-constraint>
+                    <wff>
+                        <boolean-constant>true</boolean-constant>
+                    </wff>
+                </state-constraint>
+            </episode>
+            <episode>
+                <id>ID-67e9f4dd-80e3-4680-9aef-fe368ea7ebc0</id>
+                <name>(pick-up-cleco-gun clecogun1 human_right loc)</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_human_do_what_1</variable>
+<value>Pickup Gun</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-80dc5f39-644f-4dfe-b234-96ae1641e9af</to-event>
+                <from-event>ID-35fda09e-daa0-4952-b634-d84ae57fef27</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>6.0</lower-bound>
+                        <upper-bound>90.0</upper-bound>
+                    </bounded-duration>
+                </duration>
+                <dispatch>(pick-up-cleco-gun clecogun1 human_right loc)</dispatch>
+                <state-constraint>
+                    <wff>
+                        <boolean-constant>true</boolean-constant>
+                    </wff>
+                </state-constraint>
+            </episode>
+            <episode>
+                <id>ID-38306d46-7880-4b65-a83e-eda53620329c</id>
+                <name>(pick-up-cleco-gun clecogun1 baxter_left loc)</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_baxter_do_what_1</variable>
+<value>Pickup Gun</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-a2465da6-6203-4bfd-a913-3c2452e64660</to-event>
+                <from-event>ID-6abe160b-6840-44fc-96bd-3e9518e4f420</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>6.0</lower-bound>
+                        <upper-bound>90.0</upper-bound>
+                    </bounded-duration>
+                </duration>
+                <dispatch>(pick-up-cleco-gun clecogun1 baxter_left loc)</dispatch>
+                <state-constraint>
+                    <wff>
+                        <boolean-constant>true</boolean-constant>
+                    </wff>
+                </state-constraint>
+            </episode>
+            <episode>
+                <id>ID-fedd97e3-757c-4f70-b586-a5661d7f8358</id>
+                <name>(grab-frame-left frame1 wam_loki loc)</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+                <to-event>ID-6246d116-52ae-4902-8954-91c11fe94a36</to-event>
+                <from-event>ID-c133d9d6-5ea6-4824-9f40-1862f47cd3b7</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>6.0</lower-bound>
+                        <upper-bound>90.0</upper-bound>
+                    </bounded-duration>
+                </duration>
+                <dispatch>(grab-frame-left frame1 wam_loki loc)</dispatch>
+                <state-constraint>
+                    <wff>
+                        <boolean-constant>true</boolean-constant>
+                    </wff>
+                </state-constraint>
+            </episode>
+            <episode>
+                <id>ID-b9344ca5-636b-4328-8186-5a92fc8670bf</id>
+                <name>(fire-cleco-into-hole clecogun1 clecohole1 rib1 ribslot1 frame1 human_right loc)</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+                <to-event>ID-00b050b1-89a4-485c-b622-8dc171cdc993</to-event>
+                <from-event>ID-54fbfc61-7b29-4ff5-8cad-2b30080b688a</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>6.0</lower-bound>
+                        <upper-bound>90.0</upper-bound>
+                    </bounded-duration>
+                </duration>
+                <dispatch>(fire-cleco-into-hole clecogun1 clecohole1 rib1 ribslot1 frame1 human_right loc)</dispatch>
+                <state-constraint>
+                    <wff>
+                        <boolean-constant>true</boolean-constant>
+                    </wff>
+                </state-constraint>
+            </episode>
+            <episode>
+                <id>ID-b5215b2a-b202-4c44-98b6-af11aeeb968f</id>
+                <name>(pick-up-rib rib1 baxter_right loc)</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+                <to-event>ID-a7f068d5-ed03-4002-bc85-76e06c126892</to-event>
+                <from-event>ID-5e55ee65-77fd-41e3-8973-b20bb7880110</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>6.0</lower-bound>
+                        <upper-bound>90.0</upper-bound>
+                    </bounded-duration>
+                </duration>
+                <dispatch>(pick-up-rib rib1 baxter_right loc)</dispatch>
+                <state-constraint>
+                    <wff>
+                        <boolean-constant>true</boolean-constant>
+                    </wff>
+                </state-constraint>
+            </episode>
+            <episode>
+                <id>ID-b0748592-b4ea-45d9-8435-7df0173f974b</id>
+                <name>(hand-cleco baxter_left human_left loc)</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_baxter_hand_over_what_1</variable>
+<value>Cleco</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-2ed47d8b-7cf7-47c6-b2a5-0833fe113b0a</to-event>
+                <from-event>ID-64e20cb5-d49b-4f73-87f6-520cc2abe477</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>6.0</lower-bound>
+                        <upper-bound>90.0</upper-bound>
+                    </bounded-duration>
+                </duration>
+                <dispatch>(hand-cleco baxter_left human_left loc)</dispatch>
+                <state-constraint>
+                    <wff>
+                        <boolean-constant>true</boolean-constant>
+                    </wff>
+                </state-constraint>
+            </episode>
+            <episode>
+                <id>ID-e0e4ec3a-5565-4276-8c54-97db1e948190</id>
+                <name>(put-rib-in-slot-with-human rib1 baxter_right human_right loc frame1 ribslot1)</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_fix_rib_in_slot</variable>
+<value>Yes</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-32022041-516e-47f6-8c24-ddac240e80c9</to-event>
+                <from-event>ID-0de63d84-8d2d-463a-a6bf-ac7886ddf1b7</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>6.0</lower-bound>
+                        <upper-bound>90.0</upper-bound>
+                    </bounded-duration>
+                </duration>
+                <dispatch>(put-rib-in-slot-with-human rib1 baxter_right human_right loc frame1 ribslot1)</dispatch>
+                <state-constraint>
+                    <wff>
+                        <boolean-constant>true</boolean-constant>
+                    </wff>
+                </state-constraint>
+            </episode>
+            <episode>
+                <id>ID-2c71151f-779a-41ae-b882-d48e281a0e98</id>
+                <name>(put-rib-in-slot-with-human rib1 baxter_right human_right loc frame1 ribslot1)</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_rib_in_slot</variable>
+<value>Baxter With Human Help</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-e17b529c-55ec-4a06-b882-564e87cb49b8</to-event>
+                <from-event>ID-64a0bb60-9e26-46de-ab8f-b77dbcd36220</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>6.0</lower-bound>
+                        <upper-bound>90.0</upper-bound>
+                    </bounded-duration>
+                </duration>
+                <dispatch>(put-rib-in-slot-with-human rib1 baxter_right human_right loc frame1 ribslot1)</dispatch>
+                <state-constraint>
+                    <wff>
+                        <boolean-constant>true</boolean-constant>
+                    </wff>
+                </state-constraint>
+            </episode>
+            <episode>
+                <id>ID-6dca9ec5-13dd-4bcb-ba36-9f503a38a95f</id>
+                <name>(fire-cleco-into-hole clecogun1 clecohole2 rib1 ribslot1 frame1 human_right loc)</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+                <to-event>ID-082a9045-5d9c-41e2-ad32-e2c83eb46bd9</to-event>
+                <from-event>ID-1a840d58-c4cf-4a14-8ded-81f37d403bb0</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>6.0</lower-bound>
+                        <upper-bound>90.0</upper-bound>
+                    </bounded-duration>
+                </duration>
+                <dispatch>(fire-cleco-into-hole clecogun1 clecohole2 rib1 ribslot1 frame1 human_right loc)</dispatch>
+                <state-constraint>
+                    <wff>
+                        <boolean-constant>true</boolean-constant>
+                    </wff>
+                </state-constraint>
+            </episode>
+            <episode>
+                <id>ID-72d070de-2d1b-4e2a-8441-7c334627467b</id>
+                <name>(pick-up-cleco clecobox1 human_left loc)</name>
+                <guard>
+                    <and>
+                        <guard>
+                            <decision-variable-equals>
+<variable>x_human_do_what_2</variable>
+<value>Pickup Cleco</value>
+                            </decision-variable-equals>
+                        </guard>
+                    </and>
+                </guard>
+                <to-event>ID-0de773a7-6b5e-4661-843a-84e962019914</to-event>
+                <from-event>ID-672d5f35-30b1-4c20-b5ac-9ca40d642edd</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>6.0</lower-bound>
+                        <upper-bound>90.0</upper-bound>
+                    </bounded-duration>
+                </duration>
+                <dispatch>(pick-up-cleco clecobox1 human_left loc)</dispatch>
+                <state-constraint>
+                    <wff>
+                        <boolean-constant>true</boolean-constant>
+                    </wff>
+                </state-constraint>
+            </episode>
+            <episode>
+                <id>ID-82b9298f-7b34-43bd-8742-b951dc97e1ee</id>
+                <name>(leave-rib-in-slot rib1 baxter_right loc frame1 ribslot1)</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+                <to-event>ID-41931b30-f484-4ae3-bae1-f64e96ef0e4d</to-event>
+                <from-event>ID-2f906bce-2fb5-4f6f-b1d9-e4f301a0858a</from-event>
+                <duration>
+                    <bounded-duration>
+                        <lower-bound>6.0</lower-bound>
+                        <upper-bound>120.0</upper-bound>
+                    </bounded-duration>
+                </duration>
+                <dispatch>(leave-rib-in-slot rib1 baxter_right loc frame1 ribslot1)</dispatch>
+                <state-constraint>
+                    <wff>
+                        <boolean-constant>true</boolean-constant>
+                    </wff>
+                </state-constraint>
+            </episode>
+        </episodes>
+        <chance-constraints />
+        <decision-variables>
+            <decision-variable>
+                <id>x_fix_rib_in_slot</id>
+                <name>Fix Rib In Slot?</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+                <type>controllable</type>
+                <domain>
+                    <domainval>
+                        <value>No</value>
+                        <utility>200.0</utility>
+                    </domainval>
+                    <domainval>
+                        <value>Yes</value>
+                        <utility>100.0</utility>
+                    </domainval>
+                </domain>
+            </decision-variable>
+            <decision-variable>
+                <id>x_rib_in_slot</id>
+                <name>Who Put Rib In Slot?</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+                <type>controllable</type>
+                <domain>
+                    <domainval>
+                        <value>Baxter</value>
+                        <utility>200.0</utility>
+                    </domainval>
+                    <domainval>
+                        <value>Baxter With Human Help</value>
+                        <utility>100.0</utility>
+                    </domainval>
+                </domain>
+            </decision-variable>
+            <decision-variable>
+                <id>x_baxter_hand_over_what_2</id>
+                <name>Baxter Hand Over What? 2</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+                <type>controllable</type>
+                <domain>
+                    <domainval>
+                        <value>Nothing</value>
+                        <utility>200.0</utility>
+                    </domainval>
+                    <domainval>
+                        <value>Cleco</value>
+                        <utility>100.0</utility>
+                    </domainval>
+                </domain>
+            </decision-variable>
+            <decision-variable>
+                <id>x_human_do_what_2</id>
+                <name>Human Do What? 2</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+                <type>uncontrollable</type>
+                <domain>
+                    <domainval>
+                        <value>Pickup Nothing</value>
+                        <utility>200.0</utility>
+                    </domainval>
+                    <domainval>
+                        <value>Pickup Cleco</value>
+                        <utility>100.0</utility>
+                    </domainval>
+                </domain>
+            </decision-variable>
+            <decision-variable>
+                <id>x_baxter_do_what_2</id>
+                <name>Baxter Do What? 2</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+                <type>controllable</type>
+                <domain>
+                    <domainval>
+                        <value>Pickup Nothing</value>
+                        <utility>200.0</utility>
+                    </domainval>
+                    <domainval>
+                        <value>Pickup Cleco</value>
+                        <utility>100.0</utility>
+                    </domainval>
+                </domain>
+            </decision-variable>
+            <decision-variable>
+                <id>x_human_do_what_1</id>
+                <name>Human Do What? 1</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+                <type>uncontrollable</type>
+                <domain>
+                    <domainval>
+                        <value>Pickup Both</value>
+                        <utility>200.0</utility>
+                    </domainval>
+                    <domainval>
+                        <value>Pickup Cleco</value>
+                        <utility>100.0</utility>
+                    </domainval>
+                    <domainval>
+                        <value>Pickup Gun</value>
+                        <utility>150.0</utility>
+                    </domainval>
+                </domain>
+            </decision-variable>
+            <decision-variable>
+                <id>x_baxter_hand_over_what_1</id>
+                <name>Baxter Hand Over What? 1</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+                <type>controllable</type>
+                <domain>
+                    <domainval>
+                        <value>Nothing</value>
+                        <utility>200.0</utility>
+                    </domainval>
+                    <domainval>
+                        <value>Gun</value>
+                        <utility>100.0</utility>
+                    </domainval>
+                    <domainval>
+                        <value>Cleco</value>
+                        <utility>150.0</utility>
+                    </domainval>
+                </domain>
+            </decision-variable>
+            <decision-variable>
+                <id>x_baxter_do_what_1</id>
+                <name>Baxter Do What? 1</name>
+                <guard>
+                    <boolean-constant>true</boolean-constant>
+                </guard>
+                <type>controllable</type>
+                <domain>
+                    <domainval>
+                        <value>Pickup Nothing</value>
+                        <utility>200.0</utility>
+                    </domainval>
+                    <domainval>
+                        <value>Pickup Gun</value>
+                        <utility>100.0</utility>
+                    </domainval>
+                    <domainval>
+                        <value>Pickup Cleco</value>
+                        <utility>150.0</utility>
+                    </domainval>
+                </domain>
+            </decision-variable>
+        </decision-variables>
+        <state-variables />
+    </tpn>
+</tpns>

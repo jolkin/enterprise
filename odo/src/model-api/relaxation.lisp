@@ -12,6 +12,8 @@
   (odo:continuous-temporal-relaxation-p generic-function)
   (odo:constraint-suspension class)
   (odo:constraint-suspension-p generic-function)
+  (odo:chance-constraint-relaxation class)
+  (odo:chance-constraint-relaxation-p generic-function)
   "#### Properties ####"
   (odo:relaxation-cost generic-function)
   (odo:relaxation-list generic-function)
@@ -99,5 +101,20 @@ A constraint relaxation applies to a single constraint."))
 (defgeneric odo:constraint-suspension-p (odo:constraint-relaxation)
   (:documentation
    "Returns T iff `CONSTRAINT-RELAXATION` is an Odo constraint suspension.")
+  (:method ((cr t))
+    nil))
+
+
+;; Chance constraint relaxation
+
+(defclass odo:chance-constraint-relaxation (odo:constraint-relaxation)
+  ()
+  (:documentation
+   "Class representing an Odo chance constraint relaxation type. Should implement
+odo:constraint-relaxation-constraint and odo:constraint-relaxation-value."))
+
+(defgeneric odo:chance-constraint-relaxation-p (odo:chance-constraint-relaxation)
+  (:documentation
+   "Returns T iff `CONSTRAINT-RELAXATION` is an Odo chance constraint relaxation.")
   (:method ((cr t))
     nil))

@@ -66,10 +66,10 @@
        (not (d-edge-is-upper-case? d-edge))))
 
 (defmethod print-object ((d-edge d-edge) stream)
-  (with-slots (from-node to-node weight conditioned-node is-upper-case?) d-edge
+  (with-slots (from-node to-node weight conditioned-node conditional? is-upper-case?) d-edge
     (format stream
-            "#<CDG-EDGE ~s ~s ~s label: ~s upper: ~s>"
-            from-node to-node weight conditioned-node is-upper-case?)))
+            "#<CDG-EDGE ~s ~s ~s is-conditional: ~s label: ~s is-upper: ~s>"
+            from-node to-node weight conditional? conditioned-node is-upper-case?)))
 
 
 (defun create-edge (from to w

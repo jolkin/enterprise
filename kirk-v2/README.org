@@ -1,0 +1,16 @@
+#+TITLE: Kirk-v2
+
+** Building with Docker
+
+  #+begin_src shell
+    export DOCKER_BUILDKIT=1
+    docker build -t registry.mers.csail.mit.edu/mars-toolkit/kirk-v2/worker-http-frontend --ssh default -f docker/worker-http-frontend/Dockerfile .
+  #+end_src
+
+** Installation
+
+1. You need ~git.mers.csail.mit.edu/mars-toolkit/mtk-common~ and ~gitlab.com/daewok/asdf-release-ops~ available in your ASDF path
+2. Run ~(load "scripts/dependencies.lisp")~ to collect the remaining dependencies.
+
+** Running Kirk
+https://wiki.mers.csail.mit.edu/enterprise/kirk

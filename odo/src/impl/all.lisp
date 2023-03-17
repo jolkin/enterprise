@@ -16,6 +16,7 @@
                         odo-ref-impl/state-plan
                         odo-ref-impl/state-space
                         odo-ref-impl/state-variable
+                        odo-ref-impl/temporal-chance-constraint
                         odo-ref-impl/variable)
   ())
 

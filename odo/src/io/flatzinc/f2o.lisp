@@ -128,6 +128,10 @@
      :signature ((vector (variable integer) *))
      :odo-type odo:all-diff
      :odo-parameters (0))
+    ("odo_chance_constraint"
+     :signature ((variable real) real)
+     :odo-type odo:chance-constraint
+     :odo-parameters (0))
     ("int_eq_reif"
      :signature ((variable integer) (variable integer) (variable boolean))
      :odo-type (odo:<-> odo:=)
@@ -176,6 +180,18 @@
      :signature ((variable real) (variable real) real real (variable boolean))
      :odo-type (odo:<-> odo:simple-temporal)
      :odo-parameters (0 1 :lower-bound :upper-bound :reif-var))
+    ("odo_ptc"
+     :signature ((variable real) (variable real) (variable real))
+     :odo-type odo:probabilistic-duration
+     :odo-parameters (0 1 2))
+    ("odo_ptc_imp"
+     :signature ((variable real) (variable real) (variable real) (variable boolean))
+     :odo-type (odo:-> odo:probabilistic-duration)
+     :odo-parameters (0 1 2 :reif-var))
+    ("odo_ptc_reif"
+     :signature ((variable real) (variable real) (variable real) (variable boolean))
+     :odo-type (odo:<-> odo:probabilistic-duration)
+     :odo-parameters (0 1 2 :reif-var))
     ("subcircuit"
      :signature ((vector (variable integer) *))
      :odo-type odo:subcircuit
@@ -203,6 +219,7 @@
      :signature ((vector (variable boolean) *) annotation annotation annotation))
     ("complete")
     ("contingent")
+    ("temporal_risk_bound")
     ("defines_var"
      :signature (variable))
     ("domain")
@@ -219,12 +236,26 @@
     ("seq_search"
      :signature ((vector annotation *)))
     ("uncontrollable_var")
+    ("normal_dist"
+     :signature (real real))
     ("var_is_introduced")
-    ("relaxable_w_linear_cost"
-     :signature (boolean real boolean real))
+    ("lb_relaxable"
+     :signature (boolean))
+    ("ub_relaxable"
+     :signature (boolean))
+    ("lb_linear_cost"
+     :signature (real))
+    ("ub_linear_cost"
+     :signature (real))
+    ("relaxable"
+     :signature (boolean))
+    ("linear_cost"
+     :signature (real))
     ("stn_consistency")
     ("stnu_strong_controllability")
     ("stnu_dynamic_controllability")
+    ("pstn_cc_strong_controllability")
+    ("pstn_cc_dynamic_controllability")
     ("constraint_name"
      :signature (string))
     ("mzn_constraint_name"
@@ -287,6 +318,8 @@ definition, the second is T if the annotation exists and NIL otherwise."
   "A plist for top level annotations")
 (defvar *constraints* nil
   "A list to gather parsed constraints.")
+(defvar *chance-constraints* nil
+  "A list to gather parsed chance constraints.")
 (defvar *episodes* nil
   "A list to gather parsed episodes.")
 (defvar *objective-goal* nil)
@@ -1246,16 +1279,38 @@ underscores are replaced by dashes, and it is converted to a keyword."
              (sort (mapcar #'cons arg-names evaluated-args) #'sort-fun :key #'car))
             (coerce apply-var 'list))))
 
+(defun handle-special-type-args (type ordered-args)
+  (when (equalp type 'odo:probabilistic-duration)
+    (let* ((dur (third ordered-args))
+           (annotations (odo:annotation-plist dur))
+           (normal-dist (getf annotations :fzn/normal-dist)))
+      (assert normal-dist () "Odo currently only takes probabilistic duration with normal distribution.")
+      (destructuring-bind (mean std)
+          normal-dist
+        (setf ordered-args (append (subseq ordered-args 0 2)
+                                   (list :distribution (list 'normal :mean mean :variance (expt std 2)))
+                                   (rest (rest (rest ordered-args))))))))
+  ordered-args)
+
 (defun expand-relaxation-annotations (annotations)
-  (let ((args (getf annotations :fzn/relaxable-w-linear-cost)))
-    (when args
-      ;; (remf annotations :fzn/relaxable-w-linear-cost)
-      (destructuring-bind (lb-relaxable-p lb-cost-ratio ub-relaxable-p ub-cost-ratio)
-          args
-        (setf (getf annotations :lb-relaxable-p) lb-relaxable-p)
-        (setf (getf annotations :lb-cost-ratio) lb-cost-ratio)
-        (setf (getf annotations :ub-relaxable-p) ub-relaxable-p)
-        (setf (getf annotations :ub-cost-ratio) ub-cost-ratio)))
+  (let ((lb-relaxable-p (getf annotations :fzn/lb-relaxable))
+        (ub-relaxable-p (getf annotations :fzn/ub-relaxable))
+        (lb-linear-cost (getf annotations :fzn/lb-linear-cost))
+        (ub-linear-cost (getf annotations :fzn/ub-linear-cost))
+        (relaxable-p (getf annotations :fzn/relaxable))
+        (linear-cost (getf annotations :fzn/linear-cost)))
+    (when lb-relaxable-p
+      (assert (not (null lb-linear-cost)))
+      (setf (getf annotations :lb-relaxable-p) (car lb-relaxable-p))
+      (setf (getf annotations :lb-cost-ratio) (car lb-linear-cost)))
+    (when ub-relaxable-p
+      (assert (not (null ub-linear-cost)))
+      (setf (getf annotations :ub-relaxable-p) (car ub-relaxable-p))
+      (setf (getf annotations :ub-cost-ratio) (car ub-linear-cost)))
+    (when relaxable-p
+      (assert (not (null linear-cost)))
+      (setf (getf annotations :relaxable-p) (car relaxable-p))
+      (setf (getf annotations :cost-ratio) (car linear-cost)))
     annotations))
 
 (defun get-constraint-or-expression-name (annotations)
@@ -1292,162 +1347,177 @@ underscores are replaced by dashes, and it is converted to a keyword."
                (annotations (expand-relaxation-annotations annotations))
                (domain-change-constraint-p (getf annotations :fzn/domain-change-constraint))
                (constraints ()))
-          (unless domain-change-constraint-p
-            (cond
-              ((eql 'odo:episode odo-pred-type)
-               (let ((activity-name (first (getf annotations :fzn/activity)))
-                     (annotations (alex:remove-from-plist annotations :fzn/activity)))
-                 (destructuring-bind (start-event end-event lower-bound upper-bound)
-                     evaluated-args
-                   (push (odo:make-episode :start-event start-event
-                                           :end-event end-event
-                                           :temporal-constraint (odo:make-constraint
-                                                                 (odo:simple-temporal
-                                                                  start-event end-event
-                                                                  :lower-bound lower-bound
-                                                                  :upper-bound upper-bound)
-                                                                 :contingent-p contingent-p)
-                                           :annotations annotations
-                                           :activity-name activity-name)
-                         constraints))))
-              ((and (listp odo-pred-type)
-                    (eql (first odo-pred-type) 'odo:->)
-                    (eql (second odo-pred-type) 'odo:episode))
-               (let ((activity-name (first (getf annotations :fzn/activity)))
-                     (annotations (alex:remove-from-plist annotations :fzn/activity)))
-                 (destructuring-bind (start-event end-event lower-bound upper-bound guard)
-                     evaluated-args
-                   (push (odo:make-episode :start-event start-event
-                                           :end-event end-event
-                                           :temporal-constraint (odo:make-constraint
-                                                                 (odo:simple-temporal
-                                                                  start-event end-event
-                                                                  :lower-bound lower-bound
-                                                                  :upper-bound upper-bound)
-                                                                 :contingent-p contingent-p)
-                                           :annotations annotations
-                                           :activity-name activity-name)
-                         constraints)
-                   (push (odo:make-constraint (odo:-> guard (odo:activep (first constraints))))
-                         constraints))))
-              ((and (listp odo-pred-type)
-                    (eql (first odo-pred-type) 'odo:<->)
-                    (eql (second odo-pred-type) 'odo:episode))
-               (let ((activity-name (first (getf annotations :fzn/activity)))
-                     (annotations (alex:remove-from-plist annotations :fzn/activity)))
-                 (destructuring-bind (start-event end-event lower-bound upper-bound guard)
-                     evaluated-args
-                   (push (odo:make-episode :start-event start-event
-                                           :end-event end-event
-                                           :temporal-constraint (odo:make-constraint
-                                                                 (odo:simple-temporal
-                                                                  start-event end-event
-                                                                  :lower-bound lower-bound
-                                                                  :upper-bound upper-bound)
-                                                                 :contingent-p contingent-p)
-                                           :annotations annotations
-                                           :activity-name activity-name)
-                         constraints)
-                   (push (odo:make-constraint (odo:<-> guard (odo:activep (first constraints))))
-                         constraints))))
-              ((and (listp odo-pred-type)
-                    (eql (first odo-pred-type) 'odo:<->))
-               (let ((type (second odo-pred-type)))
-                 (let* ((constraint-name (get-constraint-or-expression-name annotations))
-                        (reif-var-pos (position :reif-var odo-parameters))
-                        (reif-var (elt evaluated-args reif-var-pos))
-                        (new-odo-parameters (remove :reif-var odo-parameters))
-                        (new-evaluated-args (append (subseq evaluated-args 0 reif-var-pos)
-                                                    (subseq evaluated-args (1+ reif-var-pos))))
-                        (ordered-args (form-predicate-args new-evaluated-args new-odo-parameters))
-                        (odo-pred-arglist (append
-                                           ordered-args
-                                           (getf def :odo-additional))))
-                   (cond
-                     ((eql t reif-var)
-                      ;; The reif variable is constantly true, so we can just add
-                      ;; an unreified constraint.
-                      (push (odo:make-constraint
-                             (apply type odo-pred-arglist)
-                             :contingent-p contingent-p
-                             :annotation annotations
-                             :name constraint-name)
-                            constraints))
-                     ((null reif-var)
-                      ;; The reif variable is constantly false, so we can just add
-                      ;; an unreified, negated constraint.
-                      (push (odo:make-constraint
-                             (odo:not (apply type odo-pred-arglist))
-                             :contingent-p contingent-p
-                             :annotations annotations
-                             :name constraint-name)
-                            constraints))
-                     (t
-                      ;; Need to make a full reif
-                      (push (odo:make-constraint
-                             (odo:<-> reif-var (apply type odo-pred-arglist))
-                             :contingent-p contingent-p
-                             :annotations annotations
-                             :name constraint-name)
-                            constraints))))))
-              ((and (listp odo-pred-type)
-                    (eql (first odo-pred-type) 'odo:->))
-               (let* ((type (second odo-pred-type))
-                      (constraint-name (get-constraint-or-expression-name annotations))
-                      (reif-var-pos (position :reif-var odo-parameters))
-                      (reif-var (elt evaluated-args reif-var-pos))
-                      (new-odo-parameters (remove :reif-var odo-parameters))
-                      (new-evaluated-args (append (subseq evaluated-args 0 reif-var-pos)
-                                                  (subseq evaluated-args (1+ reif-var-pos))))
-                      (ordered-args (form-predicate-args new-evaluated-args new-odo-parameters))
-                      (odo-pred-arglist (append
-                                         ordered-args
-                                         (getf def :odo-additional))))
-                 (cond
-                   ((eql t reif-var)
-                    ;; The reif variable is constantly true, so we can just add
-                    ;; an unreified constraint.
-                    (push (odo:make-constraint
-                           (apply type odo-pred-arglist)
-                           :contingent-p contingent-p
-                           :annotation annotations
-                           :name constraint-name)
-                          constraints))
-                   (t
-                    ;; Need to make a half reif
-                    (push (odo:make-constraint
-                           (odo:-> reif-var (apply type odo-pred-arglist))
-                           :contingent-p contingent-p
-                           :annotations annotations
-                           :name constraint-name)
-                          constraints)))))
-              ((eql 'bool-clause odo-pred-type)
-               (let ((constraint-name (get-constraint-or-expression-name annotations)))
-                 (push (odo:make-constraint
-                        (apply 'odo:and
-                               (append (first evaluated-args)
-                                       (mapcar #'odo:not (second evaluated-args))))
-                        :contingent-p contingent-p
-                        :annotations annotations
-                        :name constraint-name)
-                       constraints)))
-              (t
-               (let ((name odo-pred-type))
-                 (assert (symbolp name))
-                 (let ((constraint-name (get-constraint-or-expression-name annotations))
-                       (odo-pred-arglist (append
-                                          (form-predicate-args evaluated-args odo-parameters)
-                                          (getf def :odo-additional))))
-                   (push (odo:make-constraint
-                          (apply name odo-pred-arglist)
-                          :contingent-p contingent-p
-                          :annotations annotations
-                          :name constraint-name)
-                         constraints)))))
-            (dolist (constraint constraints)
-              (if (odo:episode-p constraint)
-                  (push constraint *episodes*)
-                  (push constraint *constraints*))))
+          (if (eql odo-pred-type 'odo:chance-constraint)
+              (let ((constraint-name (get-constraint-or-expression-name annotations)))
+                (assert (and (= (length evaluated-args) 2)
+                             (getf (odo:annotation-plist (first evaluated-args)) :fzn/temporal-risk-bound)))
+                (push (odo:make-temporal-chance-constraint :name constraint-name
+                                                           :failure-probability (second evaluated-args)
+                                                           :annotations annotations)
+                      *chance-constraints*))
+              (unless domain-change-constraint-p
+                (cond
+                  ((eql 'odo:episode odo-pred-type)
+                   (let ((activity-name (first (getf annotations :fzn/activity)))
+                         (annotations (alex:remove-from-plist annotations :fzn/activity)))
+                     (destructuring-bind (start-event end-event lower-bound upper-bound)
+                         evaluated-args
+                       (push (odo:make-episode :start-event start-event
+                                               :end-event end-event
+                                               :temporal-constraint (odo:make-constraint
+                                                                     (odo:simple-temporal
+                                                                      start-event end-event
+                                                                      :lower-bound lower-bound
+                                                                      :upper-bound upper-bound)
+                                                                     :contingent-p contingent-p)
+                                               :annotations annotations
+                                               :activity-name activity-name)
+                             constraints))))
+                  ((and (listp odo-pred-type)
+                        (eql (first odo-pred-type) 'odo:->)
+                        (eql (second odo-pred-type) 'odo:episode))
+                   (let ((activity-name (first (getf annotations :fzn/activity)))
+                         (annotations (alex:remove-from-plist annotations :fzn/activity)))
+                     (destructuring-bind (start-event end-event lower-bound upper-bound guard)
+                         evaluated-args
+                       (push (odo:make-episode :start-event start-event
+                                               :end-event end-event
+                                               :temporal-constraint (odo:make-constraint
+                                                                     (odo:simple-temporal
+                                                                      start-event end-event
+                                                                      :lower-bound lower-bound
+                                                                      :upper-bound upper-bound)
+                                                                     :contingent-p contingent-p)
+                                               :annotations annotations
+                                               :activity-name activity-name)
+                             constraints)
+                       (push (odo:make-constraint (odo:-> guard (odo:activep (first constraints))))
+                             constraints))))
+                  ((and (listp odo-pred-type)
+                        (eql (first odo-pred-type) 'odo:<->)
+                        (eql (second odo-pred-type) 'odo:episode))
+                   (let ((activity-name (first (getf annotations :fzn/activity)))
+                         (annotations (alex:remove-from-plist annotations :fzn/activity)))
+                     (destructuring-bind (start-event end-event lower-bound upper-bound guard)
+                         evaluated-args
+                       (push (odo:make-episode :start-event start-event
+                                               :end-event end-event
+                                               :temporal-constraint (odo:make-constraint
+                                                                     (odo:simple-temporal
+                                                                      start-event end-event
+                                                                      :lower-bound lower-bound
+                                                                      :upper-bound upper-bound)
+                                                                     :contingent-p contingent-p)
+                                               :annotations annotations
+                                               :activity-name activity-name)
+                             constraints)
+                       (push (odo:make-constraint (odo:<-> guard (odo:activep (first constraints))))
+                             constraints))))
+                  ((and (listp odo-pred-type)
+                        (eql (first odo-pred-type) 'odo:<->))
+                   (let ((type (second odo-pred-type)))
+                     (let* ((constraint-name (get-constraint-or-expression-name annotations))
+                            (reif-var-pos (position :reif-var odo-parameters))
+                            (reif-var (elt evaluated-args reif-var-pos))
+                            (new-odo-parameters (remove :reif-var odo-parameters))
+                            (new-evaluated-args (append (subseq evaluated-args 0 reif-var-pos)
+                                                        (subseq evaluated-args (1+ reif-var-pos))))
+                            (ordered-args (handle-special-type-args
+                                           type
+                                           (form-predicate-args new-evaluated-args new-odo-parameters)))
+                            (odo-pred-arglist (append
+                                               ordered-args
+                                               (getf def :odo-additional))))
+                       (cond
+                         ((eql t reif-var)
+                          ;; The reif variable is constantly true, so we can just add
+                          ;; an unreified constraint.
+                          (push (odo:make-constraint
+                                 (apply type odo-pred-arglist)
+                                 :contingent-p contingent-p
+                                 :annotation annotations
+                                 :name constraint-name)
+                                constraints))
+                         ((null reif-var)
+                          ;; The reif variable is constantly false, so we can just add
+                          ;; an unreified, negated constraint.
+                          (push (odo:make-constraint
+                                 (odo:not (apply type odo-pred-arglist))
+                                 :contingent-p contingent-p
+                                 :annotations annotations
+                                 :name constraint-name)
+                                constraints))
+                         (t
+                          ;; Need to make a full reif
+                          (push (odo:make-constraint
+                                 (odo:<-> reif-var (apply type odo-pred-arglist))
+                                 :contingent-p contingent-p
+                                 :annotations annotations
+                                 :name constraint-name)
+                                constraints))))))
+                  ((and (listp odo-pred-type)
+                        (eql (first odo-pred-type) 'odo:->))
+                   (let* ((type (second odo-pred-type))
+                          (constraint-name (get-constraint-or-expression-name annotations))
+                          (reif-var-pos (position :reif-var odo-parameters))
+                          (reif-var (elt evaluated-args reif-var-pos))
+                          (new-odo-parameters (remove :reif-var odo-parameters))
+                          (new-evaluated-args (append (subseq evaluated-args 0 reif-var-pos)
+                                                      (subseq evaluated-args (1+ reif-var-pos))))
+                          (ordered-args (handle-special-type-args
+                                         type
+                                         (form-predicate-args new-evaluated-args new-odo-parameters)))
+                          (odo-pred-arglist (append
+                                             ordered-args
+                                             (getf def :odo-additional))))
+                     (cond
+                       ((eql t reif-var)
+                        ;; The reif variable is constantly true, so we can just add
+                        ;; an unreified constraint.
+                        (push (odo:make-constraint
+                               (apply type odo-pred-arglist)
+                               :contingent-p contingent-p
+                               :annotation annotations
+                               :name constraint-name)
+                              constraints))
+                       (t
+                        ;; Need to make a half reif
+                        (push (odo:make-constraint
+                               (odo:-> reif-var (apply type odo-pred-arglist))
+                               :contingent-p contingent-p
+                               :annotations annotations
+                               :name constraint-name)
+                              constraints)))))
+                  ((eql 'bool-clause odo-pred-type)
+                   (let ((constraint-name (get-constraint-or-expression-name annotations)))
+                     (push (odo:make-constraint
+                            (apply 'odo:and
+                                   (append (first evaluated-args)
+                                           (mapcar #'odo:not (second evaluated-args))))
+                            :contingent-p contingent-p
+                            :annotations annotations
+                            :name constraint-name)
+                           constraints)))
+                  (t
+                   (let ((name odo-pred-type))
+                     (assert (symbolp name))
+                     (let ((constraint-name (get-constraint-or-expression-name annotations))
+                           (odo-pred-arglist (append
+                                              (handle-special-type-args
+                                               name
+                                               (form-predicate-args evaluated-args odo-parameters))
+                                              (getf def :odo-additional))))
+                       (push (odo:make-constraint
+                              (apply name odo-pred-arglist)
+                              :contingent-p contingent-p
+                              :annotations annotations
+                              :name constraint-name)
+                             constraints)))))
+                (dolist (constraint constraints)
+                  (if (odo:episode-p constraint)
+                      (push constraint *episodes*)
+                      (push constraint *constraints*)))))
+
           constraints))))
   (:documentation
     "Matches a constraint declaration. Produces the new constraint and as a side
@@ -1572,6 +1642,7 @@ representing the contents of the file."
   (let ((*ss* (odo:make-state-space))
         (*annotations* nil)
         (*constraints* nil)
+        (*chance-constraints* nil)
         (*episodes* nil)
         (*objective-goal* nil)
         (*objective-function* nil))
@@ -1580,9 +1651,11 @@ representing the contents of the file."
             (subtypep return-type 'odo:state-plan))
         (odo:make-state-plan :state-space *ss*
                              :constraints *constraints*
+                             :chance-constraints *chance-constraints*
                              :goal-episodes *episodes*
                              :annotations *annotations*)
         (odo:make-csp :state-space *ss* :constraints *constraints*
+                      :chance-constraints *chance-constraints*
                       :objective-goal *objective-goal*
                       :objective-function *objective-function*
                       :annotations *annotations*))))

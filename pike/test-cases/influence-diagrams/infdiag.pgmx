@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ProbModelXML formatVersion="0.2.0">
+  <ProbNet type="InfluenceDiagram">
+    <Comment showWhenOpeningNetwork="false"><![CDATA[<<Double click to add/modify comment>>]]></Comment>
+    <DecisionCriteria>
+      <Criterion name="---" unit="---" />
+    </DecisionCriteria>
+    <AdditionalProperties />
+    <Variables>
+      <Variable name="H1" type="finiteStates" role="chance">
+        <Coordinates x="328" y="104" />
+        <States>
+          <State name="c2" />
+          <State name="c1" />
+        </States>
+      </Variable>
+      <Variable name="H2" type="finiteStates" role="chance">
+        <Coordinates x="549" y="108" />
+        <States>
+          <State name="c2" />
+          <State name="c1" />
+        </States>
+      </Variable>
+      <Variable name="R1" type="finiteStates" role="decision">
+        <Coordinates x="248" y="223" />
+        <States>
+          <State name="c2" />
+          <State name="c1" />
+        </States>
+      </Variable>
+      <Variable name="R2" type="finiteStates" role="decision">
+        <Coordinates x="471" y="221" />
+        <States>
+          <State name="c2" />
+          <State name="c1" />
+        </States>
+      </Variable>
+    </Variables>
+    <Links>
+      <Link directed="true">
+        <Variable name="H1" />
+        <Variable name="H2" />
+      </Link>
+      <Link directed="true">
+        <Variable name="H1" />
+        <Variable name="R2" />
+      </Link>
+      <Link directed="true">
+        <Variable name="R1" />
+        <Variable name="H1" />
+      </Link>
+      <Link directed="true">
+        <Variable name="R2" />
+        <Variable name="H2" />
+      </Link>
+    </Links>
+    <Potentials>
+      <Potential type="Table" role="conditionalProbability">
+        <Variables>
+          <Variable name="H1" />
+          <Variable name="R1" />
+        </Variables>
+        <Values>0.8 0.2 0.1 0.9</Values>
+      </Potential>
+      <Potential type="Table" role="conditionalProbability">
+        <Variables>
+          <Variable name="H2" />
+          <Variable name="H1" />
+          <Variable name="R2" />
+        </Variables>
+        <Values>0.1 0.9 0.9 0.1 0.9 0.1 0.1 0.9</Values>
+      </Potential>
+    </Potentials>
+  </ProbNet>
+  <InferenceOptions>
+    <MulticriteriaOptions>
+      <SelectedAnalysisType>UNICRITERION</SelectedAnalysisType>
+      <Unicriterion>
+        <Scales>
+          <Scale Criterion="---" Value="1.0" />
+        </Scales>
+      </Unicriterion>
+      <CostEffectiveness>
+        <Scales>
+          <Scale Criterion="---" Value="1.0" />
+        </Scales>
+        <CE_Criteria>
+          <CE_Criterion Criterion="---" Value="Cost" />
+        </CE_Criteria>
+      </CostEffectiveness>
+    </MulticriteriaOptions>
+  </InferenceOptions>
+</ProbModelXML>
