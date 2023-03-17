@@ -25,5 +25,6 @@
 
 ;; executives
 (asdf:test-system :kirk-v2)
-;; currently broken on something called CPTS?
+;; FIXME broken bc it depends on this branch of Odo which was never merged
+;; https://git.mers.csail.mit.edu/mars-toolkit/odo/-/tree/165-add-bayes-net
 ;; (asdf:test-system :pike)
