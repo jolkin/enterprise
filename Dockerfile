@@ -2,8 +2,7 @@ FROM clfoundation/sbcl:2.2.4
 MAINTAINER MERS <mers-grads@mit.edu>
 
 RUN apt update && apt upgrade -y && \
-    apt install -y \
-    graphviz && \
+    apt install -y graphviz && \
     rm -rf /var/lib/apt/lists/* && \
     apt-get purge -y --auto-remove && \
     apt-get autoremove && \
