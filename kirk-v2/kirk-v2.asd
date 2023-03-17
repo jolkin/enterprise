@@ -3,27 +3,39 @@
 #-:asdf3.1
 (error "Requires ASDF >=3.1")
 
+(asdf:load-system :cl+ssl)
+(asdf:load-system :deploy)
 (asdf:load-system :mtk-asdf)
+
+#+linux (deploy:define-library cl+ssl::libssl :dont-deploy T)
+#+linux (deploy:define-library cl+ssl::libcrypto :dont-deploy T)
+;; #+linux (deploy:define-library compression-lib :dont-deploy T)
 
 (defsystem #:kirk-v2
   :version (:read-file-form "src/version.lisp" :at (2 2))
   :serial nil
-  :defsystem-depends-on ((:version #:mtk-asdf "0.1.1"))
+  ;; :defsystem-depends-on ((:version #:mtk-asdf "0.1.1"))
+  :defsystem-depends-on (:deploy)
   ;; :class "mtk-asdf:mtk-system"
   :pathname "src/kirk/"
   :entry-point "kirk-v2/cli:main"
   ;; :build-operation "asdf-release-ops:dynamic-program-op"
-  ;; :build-pathname #-os-windows "../build/bin/kirk" #+os-windows "../build/bin/kirk.exe"
+  :build-operation "deploy-op"
+  :build-pathname #-os-windows "../../build/kirk" #+os-windows "../../build/kirk.exe"
   :in-order-to ((test-op (load-op "kirk-v2-tests")))
   :perform (test-op (op c) (symbol-call :fiveam :run! :kirk-v2))
   :depends-on ("40ants-doc"
+               "hunchentoot"
+               "mtk-executive"
+               "mtk-executive+hunchentoot"
                "kirk-v2/executive"
                "kirk-v2/planner"
                "kirk-v2/dispatcher"
-               "kirk-v2/scheduler")
+               "kirk-v2/scheduler"
+               "clingon")
   :components ((:file "package")
-               (:file "doc" :depends-on ("package")))
-
+               (:file "doc" :depends-on ("package"))
+               (:file "cli" :depends-on ("package")))
   ;; :release-staging-directory "../build/release-staging/"
   ;; :release-directory "../releases/")
   )

@@ -15,8 +15,10 @@
                           :cl-semver
                           :cl-singleton-mixin
                           :cl-store
+                          :cl+ssl
                           :clingon
                           :concrete-syntax-tree
+                          :deploy
                           :drakma
                           :eclector
                           :esrap
