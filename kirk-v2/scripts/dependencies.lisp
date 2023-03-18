@@ -1,2 +1,3 @@
 (map nil #'ql:quickload '(:adopt
-                          :safe-queue))
+                          :safe-queue
+                          :clingon))

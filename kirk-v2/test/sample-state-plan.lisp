@@ -103,6 +103,8 @@
 (fiveam:def-suite :kirk-v2/sample-state-plan :in :kirk-v2)
 (fiveam:in-suite :kirk-v2/sample-state-plan)
 
+;; TODO what's the error in here?
+;; - delete parts of this file until we find the source of the error
 (fiveam:def-test state-plan-to-variable-stnu ()
   (let* ((state-plan-name "test-state-plan")
          (state-plan (make-variable-state-plan state-plan-name))

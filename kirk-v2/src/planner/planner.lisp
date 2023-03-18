@@ -53,8 +53,10 @@
   (exec:state-plan-of goal))
 
 (defmethod slot-unbound (class (planner planner) (slot-name (eql '%goal-state-plan)))
-  (setf (slot-value planner slot-name)
-        (make-goal-state-plan (planner-goal planner))))
+  (let ((state-plan (make-goal-state-plan (planner-goal planner))))
+    ;; TODO we don't have names in the state plan here...
+    ;; (handler-bind ((error #'invoke-debugger)) (error state-plan))
+    (setf (slot-value planner slot-name) state-plan)))
 
 (defmethod slot-unbound (class (planner planner) (slot-name (eql '%init-csp)))
   (setf (slot-value planner slot-name)
@@ -164,6 +166,9 @@
   (let ((orig-state-plan (planner-goal-state-plan planner)))
     (let ((out (odo:make-state-plan)))
       (flet ((var-map-fun (var)
+               ;; (when (odo:event-p var)
+               ;;   (print (odo:name var))
+               ;;   (print (odo:state-space-get out (odo:name var) nil)))
                (or (odo:state-space-get out (odo:name var) nil)
                    (let ((csp-var (odo:state-space-get sol (odo:name var) nil)))
                      (when (odo:event-p var)

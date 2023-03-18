@@ -28,7 +28,7 @@
     of the driver is responsible for calling this method, which should probably happen somewhere
     towards the end of `execute-now!'"))
 
-(defgeneric execute-now! (driver item)
+(defgeneric execute-now! (dispatch-driver item)
   (:method ((driver dispatch-driver) item)
     (confirm-execution! driver (events-of item)))
   (:documentation

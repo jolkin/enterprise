@@ -55,9 +55,9 @@ gap."))
          (mailbox (safe-queue:make-mailbox))
          ;; (driver (make-instance 'dispatcher::dispatch-driver
          (driver (make-instance 'dispatcher::mtk-executive-event-driver
-                                ;; :child-executive (slot-value dispatcher '%child-executive)
-                                ;; :context (slot-value dispatcher '%context)
-                                ;; :plan (first plan)
+                                :child-executive (slot-value dispatcher '%child-executive)
+                                :context (slot-value dispatcher '%context)
+                                :plan (first plan)
                                 :clock clock
                                 :mailbox mailbox))
          (real-dispatcher (make-instance 'dispatcher::dynamic-dispatcher

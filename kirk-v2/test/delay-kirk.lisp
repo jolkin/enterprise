@@ -29,37 +29,43 @@
   (let ((rmpl:*environment* (rmpl:make-environment)))
     (rmpl:load-rmpl (asdf:system-relative-pathname :kirk-v2 "examples/morning-lecture/script.rmpl"))
 
-    ;; TODO how do we use a simulated clock in here instead?
-    ;; TODO use the kirk-callback to check which events were executed?
+    (flet ((kirk-callback (context message)
+             (progn
+               (print "Message received")
+               (if (typep message 'mtk-executive:event-executed-message)
+                   (print (mtk-executive:event-name-of message))
+                   (print message))
+               (print (mtk-executive:time-of message)))))
 
-    ;; TODO why is the driver getting a nil plan?
-    ;; TODO what changed in odo / opsat lately?
-    ;; TODO maybe don't push the latest changes to opsat and odo now. revert to what was working and dockerize that
+      (let* ((child-executive (make-instance 'echo-executive))
+             (kirk (make-instance 'kirk-v2:kirk-executive
+                                  :child-executive child-executive
+                                  :clock (mtk-executive:make-clock :wall-clock)
+                                  :dynamic-p t
+                                  :verbose nil))
+             (kirk-goal (make-instance 'mtk-executive:rmpl-control-program-goal
+                                       :env rmpl:*environment*
+                                       :function-args ()
+                                       :function-designator (find-symbol (string :main)
+                                                                         (rmpl/package:find-package :morning-lecture))))
+             (kirk-model (make-instance 'mtk-executive::rmpl-model
+                                        :env rmpl:*environment*
+                                        :model (find-symbol (string :test-model)
+                                                            (rmpl/package:find-package :morning-lecture))))
 
-    (let* ((child-executive (make-instance 'echo-executive))
-           (kirk (make-instance 'kirk-v2:kirk-executive
-                                :child-executive child-executive
-                                :clock (mtk-executive:make-clock :wall-clock)
-                                :dynamic-p t
-                                :verbose nil))
-           (kirk-goal (make-instance 'mtk-executive:rmpl-control-program-goal
-                                     :env rmpl:*environment*
-                                     :function-args ()
-                                     :function-designator (find-symbol (string :main)
-                                                                       (rmpl/package:find-package :morning-lecture))))
-           (kirk-model (make-instance 'mtk-executive::rmpl-model
-                                      :env rmpl:*environment*
-                                      :model (find-symbol (string :test-model)
-                                                          (rmpl/package:find-package :morning-lecture))))
+             (kirk-init (make-instance 'mtk-executive:rmpl-initial-state
+                                       :env rmpl:*environment*
+                                       :initial-state ()))
+             (kirk-context (mtk-executive:make-execution-context
+                            kirk kirk-model kirk-goal kirk-init #'kirk-callback))
+             (kirk-planner (mtk-executive:simple-executive-make-planner kirk kirk-context))
+             (kirk-plan (mtk-executive:simple-executive-planner-next-plans kirk-planner)))
 
-           (kirk-init (make-instance 'mtk-executive:rmpl-initial-state
-                                     :env rmpl:*environment*
-                                     :initial-state ()))
-           (kirk-context (mtk-executive:make-execution-context
-                          kirk kirk-model kirk-goal kirk-init
-                          (lambda (context event)
-                            (print event))))
-           (kirk-planner (mtk-executive:simple-executive-make-planner kirk kirk-context))
-           (kirk-plan (mtk-executive:simple-executive-planner-next-plans kirk-planner)))
+        ;; (handler-bind ((error #'invoke-debugger)) (error kirk-plan))
+        ;; TODO what can we do with the RMPL model? why does it seem like the state plan is being rebuilt?
+        ;; (print (mtk-executive::rmpl-model-of kirk-model))
+        ;; (print (find-symbol (string :test-model) (rmpl/package:find-package :morning-lecture)))
+        ;; (print kirk-plan)
 
-      (mtk-executive:execute-plan! kirk-context kirk-plan))))
+        (mtk-executive:execute-plan! kirk-context kirk-plan)
+        ))))

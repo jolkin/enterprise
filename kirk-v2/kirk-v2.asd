@@ -9,7 +9,6 @@
 
 #+linux (deploy:define-library cl+ssl::libssl :dont-deploy T)
 #+linux (deploy:define-library cl+ssl::libcrypto :dont-deploy T)
-;; #+linux (deploy:define-library compression-lib :dont-deploy T)
 
 (defsystem #:kirk-v2
   :version (:read-file-form "src/version.lisp" :at (2 2))

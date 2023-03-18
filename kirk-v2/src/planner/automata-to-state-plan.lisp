@@ -180,7 +180,7 @@
       ;; effects, etc.
       ;;(break "handling function primitive")
       (cond
-        ((eql function-name 'rmpl/lang:noop)
+        ((eql function-name 'rmpl/lang/noop)
           (odo:add-goal-episode! state-plan
                                  (odo:make-episode :start-event (ensure-event :start automaton)
                                                    :end-event (ensure-event :end automaton)
