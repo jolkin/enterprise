@@ -13,6 +13,7 @@ directories. Each directory contains a README with more information about that s
 Included systems that you should use and are actively being developed:
 
 - =kirk-v2=: High-level task and motion planner
+- =pike=: Task planner with choice
 
 - ~chance-constraint~
 - ~constraint-system~ (confirm?)
