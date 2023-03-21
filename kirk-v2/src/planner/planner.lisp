@@ -54,8 +54,6 @@
 
 (defmethod slot-unbound (class (planner planner) (slot-name (eql '%goal-state-plan)))
   (let ((state-plan (make-goal-state-plan (planner-goal planner))))
-    ;; TODO we don't have names in the state plan here...
-    ;; (handler-bind ((error #'invoke-debugger)) (error state-plan))
     (setf (slot-value planner slot-name) state-plan)))
 
 (defmethod slot-unbound (class (planner planner) (slot-name (eql '%init-csp)))

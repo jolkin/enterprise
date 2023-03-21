@@ -91,3 +91,6 @@
 
 (defmethod odo:uncontrollable-p ((self %uncontrollable-conditional-event))
   t)
+
+(defmethod odo:name-update ((self %event) new-name)
+  (setf (slot-value self 'name) new-name))

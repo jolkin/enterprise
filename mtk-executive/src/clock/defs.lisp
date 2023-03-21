@@ -41,3 +41,8 @@ mtk-executive package."
               args)))
     (t
      clock-description)))
+
+(defun seconds-elapsed (start-timestamp stop-timestamp)
+  "Return the seconds elapsed between two LOCAL-TIME:TIMESTAMP objects"
+  (- (local-time:timestamp-to-unix stop-timestamp)
+     (local-time:timestamp-to-unix start-timestamp)))

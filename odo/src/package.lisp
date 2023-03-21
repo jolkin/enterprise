@@ -282,6 +282,7 @@
    #:mu
    #:n
    #:name
+   #:name-update
    #:ne
    #:negative-infinity
    #:normal-cdf-=

@@ -26,7 +26,9 @@
 (fiveam:in-suite :kirk-v2-tests/delay-kirk)
 
 (fiveam:def-test delay-kirk ()
-  (let ((rmpl:*environment* (rmpl:make-environment)))
+  (let* ((rmpl:*environment* (rmpl:make-environment))
+         (clock (mtk-executive:make-clock :wall-clock))
+         (start-timestamp (mtk-executive:clock-timestamp clock)))
     (rmpl:load-rmpl (asdf:system-relative-pathname :kirk-v2 "examples/morning-lecture/script.rmpl"))
 
     (flet ((kirk-callback (context message)
@@ -35,12 +37,13 @@
                (if (typep message 'mtk-executive:event-executed-message)
                    (print (mtk-executive:event-name-of message))
                    (print message))
-               (print (mtk-executive:time-of message)))))
+               (format t "at ~A seconds~%"
+                       (mtk-executive:seconds-elapsed start-timestamp (mtk-executive:time-of message))))))
 
       (let* ((child-executive (make-instance 'echo-executive))
              (kirk (make-instance 'kirk-v2:kirk-executive
                                   :child-executive child-executive
-                                  :clock (mtk-executive:make-clock :wall-clock)
+                                  :clock clock
                                   :dynamic-p t
                                   :verbose nil))
              (kirk-goal (make-instance 'mtk-executive:rmpl-control-program-goal

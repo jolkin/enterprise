@@ -80,6 +80,7 @@
    #:scale-of
    #:scaled-clock
    #:scaled-wall-clock
+   #:seconds-elapsed
    #:send-message
    #:simple-error-message
    #:simple-execution-context-class
