@@ -4,6 +4,7 @@
 
 (uiop:define-package #:rmpl/state-plan/state-plan
     (:use #:cl
+          #:cl-ppcre
           #:anaphora
           #:alexandria
           #:iterate
@@ -300,15 +301,45 @@
 state plan representing the evolution of the automaton. Currently cannot handle
 recursive control programs."
   (let ((automaton (control-program-automaton control-program-designator args)))
-    ;; (error #'invoke-debugger)
     (values (simplify-state-plan (automaton-to-state-plan automaton)) automaton)))
 
 (defun simplify-state-plan (state-plan)
-  ;; TODO we have names in the state-plan here
   (let (equivalent-pairs
         (canonical-events (make-hash-table :test 'eq))
         (eliminated-events (make-hash-table :test 'eq))
+        (event-history (make-hash-table :test 'equal))
         out)
+
+    (defun set-event-name-alias (eliminated canon)
+      "Real event names from RMPL will match `+CONTROL-PROGRAM-NAME::[START|END]+'. Keep real names above
+       all. We create a dict of name aliases that point back to either the original name, or the
+       name of any RMPL control programs"
+      (multiple-value-bind (current-canon-name in-history-p) (gethash (string canon) event-history)
+        (let* ((re "^\\+[(A-Z)|\-]+::((START)|(END))\\+$")
+               (eliminated-is-rmpl-p (not (null (cl-ppcre:scan re (string eliminated)))))
+               (canon-is-rmpl-p (not (null (cl-ppcre:scan re (string canon)))))
+               (already-have-rmpl-p (and in-history-p
+                                         (not (null (cl-ppcre:scan re current-canon-name))))))
+          (format t "Replacing ~A with ~A. ~A and ~A. ~A~%" (string eliminated) (string canon) (if eliminated-is-rmpl-p "Elim is RMPL" "Elim is not RMPL") (if canon-is-rmpl-p "Canon is RMPL" "Canon is not RMPL~%") (if already-have-rmpl-p "(already have RMPL)" "Haven't gotten RMPL"))
+          (cond (eliminated-is-rmpl-p
+                 (setf (gethash (string canon) event-history) (string eliminated)))
+                (already-have-rmpl-p
+                 (setf (gethash (string canon) event-history) current-canon-name))
+                (canon-is-rmpl-p
+                 (setf (gethash (string canon) event-history) (string canon)))
+                (t
+                 ;; keep the old name so we can back it out
+                 (setf (gethash (string canon) event-history) (string eliminated)))))))
+
+    (defun get-original-name (canon)
+      "Given a canonical name, find the original name"
+      (multiple-value-bind (name-in-history in-history-p) (gethash canon event-history)
+        (if in-history-p
+            ;; recurse and see if this name we found has another alias
+            (get-original-name name-in-history)
+            ;; name is not in history, it must be original
+            canon)))
+
     (dolist (c (odo:constraint-list state-plan))
       (let ((expr (odo:expression c)))
         (when (eql (odo:operator expr) 'odo:simple-temporal)
@@ -341,32 +372,52 @@ recursive control programs."
                 ((and left-exists-p right-exists-p)
                  (appendf (gethash (car pair) canonical-events) (gethash (cdr pair) canonical-events))
                  (remhash (cdr pair) canonical-events)
-                 (setf (gethash (cdr pair) eliminated-events) (car pair)))
+                 (setf (gethash (cdr pair) eliminated-events) (car pair))
+                 ;; (format t "~%0 Replacing: ~A with ~A~%" (odo:name (cdr pair)) (odo:name (car pair)))
+                 (set-event-name-alias (odo:name (cdr pair)) (odo:name (car pair)))
+                 ;; (setf (gethash (car pair) event-history) (cdr pair))
+                 )
                 (left-eliminated-p
                  (push (cdr pair) (gethash left-canonical canonical-events))
-                 (setf (gethash (cdr pair) eliminated-events) left-canonical))
+                 (setf (gethash (cdr pair) eliminated-events) left-canonical)
+                 ;; (format t "~%1 Replacing: ~A with ~A~%" (odo:name (cdr pair)) (odo:name left-canonical))
+                 (set-event-name-alias (odo:name (cdr pair)) (odo:name left-canonical))
+                 ;; (setf (gethash left-canonical event-history) (cdr pair))
+                 )
                 (right-eliminated-p
                  (push (car pair) (gethash right-canonical canonical-events))
-                 (setf (gethash (car pair) eliminated-events) right-canonical))
+                 (setf (gethash (car pair) eliminated-events) right-canonical)
+                 ;; (format t "~%2 Replacing: ~A with ~A~%" (odo:name (car pair)) (odo:name right-canonical))
+                 (set-event-name-alias (odo:name (car pair)) (odo:name right-canonical))
+                 ;; (setf (gethash right-canonical event-history) (car pair))
+                 )
                 (left-exists-p
                  (push (cdr pair) (gethash (car pair) canonical-events))
-                 (setf (gethash (cdr pair) eliminated-events) (car pair)))
+                 (setf (gethash (cdr pair) eliminated-events) (car pair))
+                 ;; (format t "~%3 Replacing: ~A with ~A~%" (odo:name (cdr pair)) (odo:name (car pair)))
+                 (set-event-name-alias (odo:name (cdr pair)) (odo:name (car pair)))
+                 ;; (setf (gethash (car pair) event-history) (cdr pair))
+                 )
                 (t
                  (push (car pair) (gethash (cdr pair) canonical-events))
-                 (setf (gethash (car pair) eliminated-events) (cdr pair)))))))))
+                 (setf (gethash (car pair) eliminated-events) (cdr pair))
+                 ;; (format t "~%4 Replacing: ~A with ~A~%" (odo:name (car pair)) (odo:name (cdr pair)))
+                 (set-event-name-alias (odo:name (car pair)) (odo:name (cdr pair)))
+                 ;; (setf (gethash (cdr pair) event-history) (car pair))
+                 )))))))
+    (print (alexandria:hash-table-alist event-history))
     (handler-bind ((style-warning #'muffle-warning))
       (let ((copied-events (make-hash-table :test 'eq)))
         (labels ((reduce-events (ev)
-                   ;; TODO we have event names here
                    (or (gethash ev copied-events)
                        (cond
                          ((gethash ev canonical-events)
+                          ;; (format t "~% canonical ~A ~%" (odo:name ev))
                           (setf (gethash ev copied-events) (odo:copy ev)))
                          ((gethash ev eliminated-events)
+                          ;; (format t "~% eliminated ~A ~%" (odo:name ev))
                           (reduce-events (gethash ev eliminated-events)))))))
           (setf out (odo:copy state-plan :var-map-fun #'reduce-events)))))
-    ;; TODO we don't have event names here
-    ;; (handler-bind ((error #'invoke-debugger)) (error out))
     (values canonical-events eliminated-events)
     (dolist (c (odo:constraint-list out))
       (let ((expr (odo:expression c)))
@@ -376,6 +427,4 @@ recursive control programs."
             (when (eql from to)
               (odo:remove-constraint! out c))))))
 
-    ;; TODO no names in the state plan here
-    ;; (handler-bind ((error #'invoke-debugger)) (error out))
     out))
