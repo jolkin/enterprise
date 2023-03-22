@@ -98,6 +98,7 @@
    :name "run"
    :description "Spin up Kirk and immediately start dispatching a plan. You must include a path to an RMPL file. If there is no child executive, the schedule is simply printed"
    :usage "[options] [path/to/plan.rmpl]"
+   :options (run/options)
    :pre-hook #'run/pre-hook
    :handler #'run/handler))
 
@@ -116,10 +117,11 @@
 (defun run/handler (cmd)
   "Handle `run' commands"
   (let ((path-to-rmpl (first (clingon:command-arguments cmd)))
+        (package-name (clingon:getopt cmd :package-name))
         (real-time-p (clingon:getopt cmd :real-time))
         (child-url (clingon:getopt cmd :child-url))
         (verbosep (clingon:getopt cmd :verbose)))
-    (run-kirk path-to-rmpl child-url real-time-p verbosep)))
+    (run-kirk path-to-rmpl package-name child-url real-time-p verbosep)))
 
 (defun run/options ()
   "Options for `run'"
@@ -137,7 +139,21 @@
     :short-name #\c
     :description "URL to a child executive that responds to the Enterprise API"
     :initial-value ""
-    :key :child-url)))
+    :key :child-url)
+   (clingon:make-option
+    :string
+    :long-name "package-name"
+    :short-name #\p
+    :description "Package name within RMPL script to call"
+    :initial-value "main"
+    :key :package-name)
+   (clingon:make-option
+    :boolean/true
+    :long-name "json"
+    :short-name #\j
+    :description "Output the schedule as JSON. Only works for strongly controllable schedules (not implemented)"
+    :initial-value nil
+    :key :as-json)))
 
 (defun main ()
   "The main entrypoint of our CLI program"
@@ -188,9 +204,11 @@
       ;; see https://stackoverflow.com/a/74378878
       (sb-impl::toplevel-init))))
 
-(defun run-kirk (path-to-rmpl child-url real-time-p verbosep)
-  "Launch Kirk and immediately execute a schedule"
-  (let ((rmpl:*environment* (rmpl:make-environment)))
+(defun run-kirk (path-to-rmpl package-name child-url real-time-p verbosep)
+  "One shot `kirk'. Launch Kirk and immediately execute a schedule"
+  (let ((rmpl:*environment* (rmpl:make-environment))
+        (rmpl-package-name (intern (string-upcase package-name))))
+
     (rmpl:load-rmpl path-to-rmpl)
 
     ;; TODO we may need to use the callback to kill the run when we receive the execution-completed (name?) event
@@ -212,11 +230,11 @@
                                        :env rmpl:*environment*
                                        :function-args ()
                                        :function-designator (find-symbol (string :main)
-                                                                         (rmpl/package:find-package :morning-lecture))))
+                                                                         (rmpl/package:find-package rmpl-package-name))))
              (kirk-model (make-instance 'mtk-executive::rmpl-model
                                         :env rmpl:*environment*
                                         :model (find-symbol (string :test-model)
-                                                            (rmpl/package:find-package :morning-lecture))))
+                                                            (rmpl/package:find-package rmpl-package-name))))
 
              (kirk-init (make-instance 'mtk-executive:rmpl-initial-state
                                        :env rmpl:*environment*
