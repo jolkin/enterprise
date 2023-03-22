@@ -1,5 +1,6 @@
 (uiop:define-package #:kirk-v2-tests/delay-kirk
     (:use #:cl
+          #:cl-ppcre
           #:fiveam
           #:kirk-v2
           #:mtk-executive))
@@ -25,20 +26,23 @@
 (fiveam:def-suite :kirk-v2-tests/delay-kirk :in :kirk-v2)
 (fiveam:in-suite :kirk-v2-tests/delay-kirk)
 
-(fiveam:def-test delay-kirk ()
+(fiveam:def-test morning-lecture-rmpl ()
+  ;; confirm that Kirk can parse the morning lecture RMPL and dispatch events at reasonable times
   (let* ((rmpl:*environment* (rmpl:make-environment))
+         ;; TODO switch to a simulated clock?
          (clock (mtk-executive:make-clock :wall-clock))
-         (start-timestamp (mtk-executive:clock-timestamp clock)))
+         (start-timestamp (mtk-executive:clock-timestamp clock))
+         (history (make-hash-table :test 'equal)))
+
     (rmpl:load-rmpl (asdf:system-relative-pathname :kirk-v2 "examples/morning-lecture/script.rmpl"))
 
+    ;; use the callback to track when events were dispatched
     (flet ((kirk-callback (context message)
-             (progn
-               (print "Message received")
-               (if (typep message 'mtk-executive:event-executed-message)
-                   (print (mtk-executive:event-name-of message))
-                   (print message))
-               (format t "at ~A seconds~%"
-                       (mtk-executive:seconds-elapsed start-timestamp (mtk-executive:time-of message))))))
+             (let* ((event-timestamp (mtk-executive:time-of message))
+                    (elapsed-time (mtk-executive:seconds-elapsed start-timestamp event-timestamp)))
+               (when (typep message 'mtk-executive:event-executed-message)
+                 (format t "~%~A dispatched at ~A~%" (mtk-executive:event-name-of message) elapsed-time)
+                 (setf (gethash (mtk-executive:event-name-of message) history) elapsed-time)))))
 
       (let* ((child-executive (make-instance 'echo-executive))
              (kirk (make-instance 'kirk-v2:kirk-executive
@@ -63,12 +67,6 @@
                             kirk kirk-model kirk-goal kirk-init #'kirk-callback))
              (kirk-planner (mtk-executive:simple-executive-make-planner kirk kirk-context))
              (kirk-plan (mtk-executive:simple-executive-planner-next-plans kirk-planner)))
-
-        ;; (handler-bind ((error #'invoke-debugger)) (error kirk-plan))
-        ;; TODO what can we do with the RMPL model? why does it seem like the state plan is being rebuilt?
-        ;; (print (mtk-executive::rmpl-model-of kirk-model))
-        ;; (print (find-symbol (string :test-model) (rmpl/package:find-package :morning-lecture)))
-        ;; (print kirk-plan)
 
         (mtk-executive:execute-plan! kirk-context kirk-plan)
         ))))
