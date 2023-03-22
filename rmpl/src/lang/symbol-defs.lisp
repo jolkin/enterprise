@@ -22,6 +22,7 @@
    #:end-of
    #:in-package
    #:increase
+   #:is-rmpl-event-p
    #:noop
    #:over
    #:parallel
@@ -34,6 +35,7 @@
    #:simple-sequence
    #:start-of
    #:simple-temporal
+   #:uncontrollable
    #:with-temporal-constraint))
 
 (cl:in-package #:rmpl/lang/symbol-defs)

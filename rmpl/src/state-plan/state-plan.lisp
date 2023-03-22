@@ -312,24 +312,29 @@ recursive control programs."
 
     (defun set-event-name-alias (eliminated canon)
       "Real event names from RMPL will match `+CONTROL-PROGRAM-NAME::[START|END]+'. Keep real names above
-       all. We create a dict of name aliases that point back to either the original name, or the
-       name of any RMPL control programs"
-      (multiple-value-bind (current-canon-name in-history-p) (gethash (string canon) event-history)
-        (let* ((re "^\\+[(A-Z)|\-]+::((START)|(END))\\+$")
-               (eliminated-is-rmpl-p (not (null (cl-ppcre:scan re (string eliminated)))))
-               (canon-is-rmpl-p (not (null (cl-ppcre:scan re (string canon)))))
-               (already-have-rmpl-p (and in-history-p
-                                         (not (null (cl-ppcre:scan re current-canon-name))))))
-          ;; (format t "Replacing ~A with ~A. ~A and ~A. ~A~%" (string eliminated) (string canon) (if eliminated-is-rmpl-p "Elim is RMPL" "Elim is not RMPL") (if canon-is-rmpl-p "Canon is RMPL" "Canon is not RMPL~%") (if already-have-rmpl-p "(already have RMPL)" "Haven't gotten RMPL"))
-          (cond (eliminated-is-rmpl-p
-                 (setf (gethash (string canon) event-history) (string eliminated)))
-                (already-have-rmpl-p
-                 (setf (gethash (string canon) event-history) current-canon-name))
-                (canon-is-rmpl-p
-                 (setf (gethash (string canon) event-history) (string canon)))
-                (t
-                 ;; keep the old name so we can back it out
-                 (setf (gethash (string canon) event-history) (string eliminated)))))))
+       all. We create a hash-table of name aliases that point back to either the original name, or
+       the name of any RMPL control programs. The goal is to be able to look up the event names in
+       the simplified state-plan to find the RMPL control-program names"
+      (let ((canon-name (string (odo:name canon)))
+            (elim-name (string (odo:name eliminated))))
+        (multiple-value-bind (current-canon-name in-history-p) (gethash canon-name event-history)
+          (let* ((re "^\\+[(A-Z)|\-]+::((START)|(END))\\+$")
+                 (eliminated-is-rmpl-p (rmpl/lang:is-rmpl-event-p eliminated))
+                 (canon-is-rmpl-p (rmpl/lang:is-rmpl-event-p canon))
+                 (already-have-rmpl-p (and in-history-p
+                                           (rmpl/lang:is-rmpl-event-p current-canon-name))))
+            (cond (eliminated-is-rmpl-p
+                   ;; save the RMPL control-program name
+                   (setf (gethash canon-name event-history) elim-name))
+                  (already-have-rmpl-p
+                   ;; don't lose the RMPL control-program name
+                   (setf (gethash canon-name event-history) current-canon-name))
+                  (canon-is-rmpl-p
+                   ;; use the name of the event if it is already the RMPL control-program name
+                   (setf (gethash canon-name event-history) canon-name))
+                  (t
+                   ;; keep the old name so we can back it out
+                   (setf (gethash canon-name event-history) elim-name)))))))
 
     (defun get-original-name (canon)
       "Given a canonical name, find the original name"
@@ -373,54 +378,43 @@ recursive control programs."
                  (appendf (gethash (car pair) canonical-events) (gethash (cdr pair) canonical-events))
                  (remhash (cdr pair) canonical-events)
                  (setf (gethash (cdr pair) eliminated-events) (car pair))
-                 ;; (format t "~%0 Replacing: ~A with ~A~%" (odo:name (cdr pair)) (odo:name (car pair)))
-                 (set-event-name-alias (odo:name (cdr pair)) (odo:name (car pair)))
-                 ;; (setf (gethash (car pair) event-history) (cdr pair))
-                 )
+                 (set-event-name-alias (cdr pair) (car pair)))
                 (left-eliminated-p
                  (push (cdr pair) (gethash left-canonical canonical-events))
                  (setf (gethash (cdr pair) eliminated-events) left-canonical)
-                 ;; (format t "~%1 Replacing: ~A with ~A~%" (odo:name (cdr pair)) (odo:name left-canonical))
-                 (set-event-name-alias (odo:name (cdr pair)) (odo:name left-canonical))
-                 ;; (setf (gethash left-canonical event-history) (cdr pair))
-                 )
+                 (set-event-name-alias (cdr pair) left-canonical))
                 (right-eliminated-p
                  (push (car pair) (gethash right-canonical canonical-events))
                  (setf (gethash (car pair) eliminated-events) right-canonical)
-                 ;; (format t "~%2 Replacing: ~A with ~A~%" (odo:name (car pair)) (odo:name right-canonical))
-                 (set-event-name-alias (odo:name (car pair)) (odo:name right-canonical))
-                 ;; (setf (gethash right-canonical event-history) (car pair))
-                 )
+                 (set-event-name-alias (car pair) right-canonical))
                 (left-exists-p
                  (push (cdr pair) (gethash (car pair) canonical-events))
                  (setf (gethash (cdr pair) eliminated-events) (car pair))
-                 ;; (format t "~%3 Replacing: ~A with ~A~%" (odo:name (cdr pair)) (odo:name (car pair)))
-                 (set-event-name-alias (odo:name (cdr pair)) (odo:name (car pair)))
-                 ;; (setf (gethash (car pair) event-history) (cdr pair))
-                 )
+                 (set-event-name-alias (cdr pair) (car pair)))
                 (t
                  (push (car pair) (gethash (cdr pair) canonical-events))
                  (setf (gethash (car pair) eliminated-events) (cdr pair))
-                 ;; (format t "~%4 Replacing: ~A with ~A~%" (odo:name (car pair)) (odo:name (cdr pair)))
-                 (set-event-name-alias (odo:name (car pair)) (odo:name (cdr pair)))
-                 ;; (setf (gethash (cdr pair) event-history) (car pair))
-                 )))))))
-    ;; (print (alexandria:hash-table-alist event-history))
+                 (set-event-name-alias (car pair) (cdr pair)))))))))
+
     (handler-bind ((style-warning #'muffle-warning))
       (let ((copied-events (make-hash-table :test 'eq)))
         (labels ((reduce-events (ev)
                    (multiple-value-bind (copied-event copied-event-p) (gethash ev copied-events)
                      (cond
                        (copied-event-p
+                        ;; overwrite event names so that we don't lose control-program function
+                        ;; names from the input RMPL. without this step, we would likely lose any
+                        ;; event names from the original control-program, which means we would see
+                        ;; random event names like "EV1234" get dispatched instead of something
+                        ;; useful like "+MY-TASK::START+"
                         (odo:name-update copied-event (get-original-name (odo:name copied-event)))
                         copied-event)
                        ((gethash ev canonical-events)
-                        ;; (format t "~% canonical ~A ~%" (odo:name ev))
                         (setf (gethash ev copied-events) (odo:copy ev)))
                        ((gethash ev eliminated-events)
-                        ;; (format t "~% eliminated ~A ~%" (odo:name ev))
                         (reduce-events (gethash ev eliminated-events)))))))
           (setf out (odo:copy state-plan :var-map-fun #'reduce-events)))))
+
     (values canonical-events eliminated-events)
     (dolist (c (odo:constraint-list out))
       (let ((expr (odo:expression c)))
