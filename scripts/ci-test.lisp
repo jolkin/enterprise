@@ -12,16 +12,17 @@
 (asdf:test-system :odo)
 (asdf:test-system :probability-distribution)
 (asdf:test-system :rmpl)
+(asdf:test-system :rubato)
 ;; (asdf:test-system :simple-dot)
 (asdf:test-system :temporal-networks)
 (asdf:test-system :temporal-controllability)
 ;; require installed solvers
 ;; (asdf:test-system :opsat-v3)
-;; (asdf:test-system :claw-cplex)
-;; (asdf:test-system :cplex-cffi)
-;; (asdf:test-system :ipopt-cffi)
+(asdf:test-system :claw-cplex)
+(asdf:test-system :cplex-cffi)
+(asdf:test-system :ipopt-cffi)
 ;; (asdf:test-system :lpsolve-cffi)
-;; (asdf:test-system :num-opt)
+(asdf:test-system :num-opt)
 
 ;; executives
 (asdf:test-system :kirk-v2)
