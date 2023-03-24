@@ -6,7 +6,6 @@
                 #:*default-temporal-constraint-from*
                 #:*default-temporal-constraint-to*
                 #:simple-temporal
-                #:uncontrollable
                 #:relaxable))
 
 (in-package #:rmpl/lang/constraints)

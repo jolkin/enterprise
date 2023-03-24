@@ -10,7 +10,8 @@
           #:iterate
           #:rmpl/automata/odo-automata
           #:rmpl/control-programs
-          #:rmpl/mop/control-program)
+          #:rmpl/mop/control-program
+          #:rmpl/utils/is-rmpl-event-p)
   (:import-from #:odo)
   (:import-from #:rmpl/lang)
   (:export #:control-program-to-state-plan))
@@ -319,10 +320,10 @@ recursive control programs."
             (elim-name (string (odo:name eliminated))))
         (multiple-value-bind (current-canon-name in-history-p) (gethash canon-name event-history)
           (let* ((re "^\\+[(A-Z)|\-]+::((START)|(END))\\+$")
-                 (eliminated-is-rmpl-p (rmpl/lang:is-rmpl-event-p eliminated))
-                 (canon-is-rmpl-p (rmpl/lang:is-rmpl-event-p canon))
+                 (eliminated-is-rmpl-p (is-rmpl-event-p eliminated))
+                 (canon-is-rmpl-p (is-rmpl-event-p canon))
                  (already-have-rmpl-p (and in-history-p
-                                           (rmpl/lang:is-rmpl-event-p current-canon-name))))
+                                           (is-rmpl-event-p current-canon-name))))
             (cond (eliminated-is-rmpl-p
                    ;; save the RMPL control-program name
                    (setf (gethash canon-name event-history) elim-name))
