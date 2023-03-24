@@ -16,7 +16,8 @@
       (invoke-restart restart new-version))))
 
 (defparameter *versions*
-  '((("22" "1") #:claw-cplex-bindings-221 ("/opt/ibm/ILOG/CPLEX_Studio221/cplex/bin/x86-64_linux/"))
+  '((("22" "11") #:claw-cplex-bindings-221 ("/opt/ibm/ILOG/CPLEX_Studio_Community2211/cplex/bin/x86-64_linux/"))
+    (("22" "1") #:claw-cplex-bindings-221 ("/opt/ibm/ILOG/CPLEX_Studio221/cplex/bin/x86-64_linux/"))
     (("12" "10") #:claw-cplex-bindings-1210 ("/opt/ibm/ILOG/CPLEX_Studio1210/cplex/bin/x86-64_linux/"))))
 
 (defun unbind-all ()
