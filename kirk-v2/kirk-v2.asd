@@ -31,6 +31,7 @@
                "kirk-v2/planner"
                "kirk-v2/dispatcher"
                "kirk-v2/scheduler"
+               "cl-json"
                "clingon")
   :components ((:file "package")
                (:file "doc" :depends-on ("package"))

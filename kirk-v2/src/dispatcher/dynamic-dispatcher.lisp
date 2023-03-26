@@ -159,20 +159,10 @@
     (when (null (dispatch-status-next-rted status))
       (setf (dispatch-status-next-rted status) (sched:get-next-rted scheduler)))
 
-    ;; (print "history")
-    ;; (print (history-of dispatcher))
-    ;; (print "next decision")
-    ;; (print (sched:rted-events (dispatch-status-next-rted status)))
-
     ;; double check we haven't already tried to dispatch this decision
     ;; TODO there might be a bug in the reduce loop. should it be an 'or' over all? and init with nil?
     (when (reduce #'(lambda (prev event-noop)
-                      (progn
-                        ;; (print "event noop")
-                        ;; (print event-noop)
-                        ;; (print "was event noop dispatched?")
-                        ;; (print (not (null (gethash (first event-noop) (history-of dispatcher)))))
-                      (and prev (gethash (first event-noop) (history-of dispatcher)))))
+                      (and prev (gethash (first event-noop) (history-of dispatcher))))
                   (sched:rted-events (dispatch-status-next-rted status))
                   :initial-value t)
 
@@ -215,17 +205,16 @@
         (loop :for event-id :in noop-events
               :do (sched:update-schedule! scheduler event-id event-time))
 
-        ;; (print "real events that were dispatched")
-        ;; (print real-events)
-        ;; (print "noop events that were dispatched")
-        ;; (print noop-events)
-
         ;; track when events were dispatched
         (mapc (lambda (e) (setf (gethash e (history-of dispatcher)) elapsed-time))
               (nconc real-events noop-events))
 
         ;; events were definitely dispatched. return t to indicate we can continue
         t))))
+
+(defmethod tick :after ((dispatcher dynamic-dispatcher) status)
+  "Run a tick callback"
+  (tick-callback dispatcher status))
 
 (defmethod print-when-verbose ((dispatcher dynamic-dispatcher) &rest message)
   (when (verbosep dispatcher)

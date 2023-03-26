@@ -14,7 +14,12 @@
     :initarg :dynamic-p
     :accessor dynamic-p
     :initform nil
-    :documentation "If t, use a dynamic (delay) dispatcher. Else use an SC dispatcher"))
+    :documentation "If T, use a dynamic (delay) dispatcher. Else use an SC dispatcher")
+   (simulate-p
+    :initarg :simulate-p
+    :accessor simulate-p
+    :initform nil
+    :documentation "If T, automatically update a simulated clock"))
   (:default-initargs
    :name "kirk")
   (:goal-types rmpl-control-program-goal))
@@ -53,7 +58,6 @@ gap."))
 (defmethod exec:execute-plan! ((dispatcher dynamic-dispatcher) plan &key)
   (let* ((clock (slot-value dispatcher '%clock))
          (mailbox (safe-queue:make-mailbox))
-         ;; (driver (make-instance 'dispatcher::dispatch-driver
          (driver (make-instance 'dispatcher::mtk-executive-event-driver
                                 :child-executive (slot-value dispatcher '%child-executive)
                                 :context (slot-value dispatcher '%context)
@@ -69,6 +73,29 @@ gap."))
     ;; TODO maybe we reset Z to the current clock time? it would have started ticking way back when it was created
     (dispatcher::run-dispatcher real-dispatcher)))
 
+(defclass simulated-dispatcher (dispatcher)
+  ()
+  (:documentation
+   "Same as the dynamic-dispatcher, but with a clock that is automatically updated"))
+
+(defmethod exec:execute-plan! ((dispatcher simulated-dispatcher) plan &key)
+  (let* ((clock (slot-value dispatcher '%clock))
+         (mailbox (safe-queue:make-mailbox))
+         (driver (make-instance 'dispatcher::mtk-executive-event-driver
+                                :child-executive (slot-value dispatcher '%child-executive)
+                                :context (slot-value dispatcher '%context)
+                                :plan (first plan)
+                                :clock clock
+                                :mailbox mailbox))
+         (real-dispatcher (make-instance 'dispatcher::simulated-dispatcher
+                                         :driver driver
+                                         :clock clock
+                                         :mailbox mailbox
+                                         :plan (first plan)
+                                         :verbose (verbose-p dispatcher))))
+    ;; TODO maybe we reset Z to the current clock time? it would have started ticking way back when it was created
+    (dispatcher::run-dispatcher real-dispatcher)))
+
 (defmethod exec:simple-executive-make-planner ((executive kirk-executive) context &key)
   (planner::make-planner (exec:goal-of context)))
 
@@ -76,7 +103,13 @@ gap."))
   (planner::next-plans planner))
 
 (defmethod exec:simple-executive-make-dispatcher ((executive kirk-executive) context)
-  (make-instance (if (dynamic-p executive) 'dynamic-dispatcher 'dispatcher)
+  (make-instance (cond ((and (dynamic-p executive)
+                             (not (simulate-p executive)))
+                        'dynamic-dispatcher)
+                       ((simulate-p executive)
+                        'simulated-dispatcher)
+                       (t
+                        'dispatcher))
                  :clock (exec:clock-of executive)
                  :child-executive (slot-value executive 'child-executive)
                  :context context

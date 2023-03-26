@@ -91,6 +91,8 @@
     (unless (null immediately-executed-events)
       (funcall thunk :events immediately-executed-events :time time))))
 
+;; TODO use the driver as a callback for ticking the simulated clock?
+
 (defmethod execute-now! ((driver mtk-executive-event-driver) (item batch-dispatch-events))
   "Should only ever be called with real events"
   (let ((immediately-executed-events ())

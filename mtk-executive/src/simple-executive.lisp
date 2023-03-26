@@ -295,9 +295,7 @@ sure to set the context slot if you want Prometheus metrics."))
 implementation of EXECUTE-PLAN!"))
 
 (defmethod execute-plan! ((context simple-execution-context) plan &rest args &key)
-  ;; (print "pre-slots on execute")
   (with-slots (dispatcher dispatcher-thread) context
-    ;; (print "executing plan")
     (setf dispatcher-thread
           (bt:make-thread (lambda ()
                             (let* ((exec (executive-of context))
@@ -305,13 +303,15 @@ implementation of EXECUTE-PLAN!"))
                               (send-message context (make-instance 'execution-started-message
                                                                    :plan plan
                                                                    :time (clock-timestamp clock)))
-                              ;; (print "applying execution")
+
                               (apply #'execute-plan! dispatcher plan args)
                               (send-message context (make-instance 'execution-finished-message
                                                                    :plan plan
                                                                    :time (clock-timestamp clock)))
+
                               (send-message context (make-instance 'context-finished-message
                                                                    :time (clock-timestamp clock)))
+
                               (if (has-prometheus-integration-p exec)
                                   (counter.inc exec :name "plans_executed_total" :labels (list "no-event"))))))))
   (values))

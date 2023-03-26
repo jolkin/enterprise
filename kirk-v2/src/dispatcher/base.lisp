@@ -15,11 +15,7 @@ the dispatcher) to the main dispatch thread.")
     :initarg :driver
     :reader driver-of)
    (%scheduler
-    :reader scheduler-of)
-   ;; These slots are set only once dispatching begins.
-   ;; (%start-time
-   ;;  :accessor start-time-of)
-   )
+    :reader scheduler-of))
   (:documentation
    "A dispatcher is responsible for receiving real-time execution decisions (RTEDs) from a scheduler
     and sending events to a `driver' to be performed in the real-world. An online (or dynamic)
@@ -31,3 +27,7 @@ the dispatcher) to the main dispatch thread.")
 (defgeneric run-dispatcher (dispatcher))
 
 (defgeneric observe-event! (dispatcher event-id))
+
+(defgeneric tick-callback (dispatcher status)
+  (:documentation "Run arbitrary code after each tick of the dispatcher")
+  (:method (dispatcher status)))

@@ -1,33 +1,19 @@
 (uiop:define-package #:kirk-v2/cli
   (:use #:cl
+        #:cl-json
         #:clingon
         #:kirk-v2
         #:mtk-executive
         #:mtk-executive-hunchentoot)
-  ;; (:use-reexport #:kirk-v2/executive)
-  (:local-nicknames (#:doc #:40ants-doc))
   (:export #:main))
 
 (in-package #:kirk-v2/cli)
 
-;; (defclass my-model-executive (mtk-executive:echo-executive)
-;;   ((events
-;;     :initform (safe-queue:make-queue))))
 
-;; (defclass my-model-dispatcher ()
-;;   ((executive
-;;     :initarg :executive)
-;;    (context
-;;     :initarg :context
-;;     :reader context-of)))
-
-;; (defmethod mtk-executive:simple-executive-make-dispatcher ((executive my-model-executive) context)
-;;   (make-instance 'my-model-dispatcher
-;;                  :executive executive
-;;                  :context context))
-
-;; (defun main ()
-;;   (print (uiop:command-line-arguments)))
+(defun main ()
+  "The main entrypoint for the `kirk' CLI"
+  (let ((app (kirk/command)))
+    (clingon:run app)))
 
 (defun kirk/command ()
   "Run Kirk"
@@ -116,23 +102,31 @@
 
 (defun run/handler (cmd)
   "Handle `run' commands"
-  (let ((path-to-rmpl (first (clingon:command-arguments cmd)))
-        (package-name (clingon:getopt cmd :package-name))
-        (real-time-p (clingon:getopt cmd :real-time))
-        (child-url (clingon:getopt cmd :child-url))
-        (verbosep (clingon:getopt cmd :verbose)))
-    (run-kirk path-to-rmpl package-name child-url real-time-p verbosep)))
+  (let ((path-to-rmpl (first (clingon:command-arguments cmd))))
+    (run-kirk path-to-rmpl :package-name (clingon:getopt cmd :package-name)
+                           :child-url (clingon:getopt cmd :child-url)
+                           :simulate-p (clingon:getopt cmd :simulate)
+                           :timestamp-p (clingon:getopt cmd :timestamp)
+                           :json-p (clingon:getopt cmd :as-json)
+                           :verbosep (clingon:getopt cmd :verbose))))
 
 (defun run/options ()
   "Options for `run'"
   (list
    (clingon:make-option
     :boolean/true
-    :long-name "real-time"
-    :short-name #\r
-    :description "Use a real-time clock to dispatch. Else, use a simulated clock"
+    :long-name "simulate"
+    :short-name #\s
+    :description "Use a simulated clock. If not set, we use a wall (real-time) clock"
     :initial-value nil
     :key :real-time)
+   (clingon:make-option
+    :boolean/true
+    :long-name "timestamp"
+    :short-name #\t
+    :description "Use datetime timestamps to represent times. Otherwise, represent times as elapsed time from the start of execution"
+    :initial-value nil
+    :key :timestamp)
    (clingon:make-option
     :string
     :long-name "child-url"
@@ -151,14 +145,68 @@
     :boolean/true
     :long-name "json"
     :short-name #\j
-    :description "Output the schedule as JSON. Only works for strongly controllable schedules (not implemented)"
+    :description "Output the schedule as JSON to STDOUT. Only works for strongly controllable schedules. This option will override --verbose"
     :initial-value nil
     :key :as-json)))
 
-(defun main ()
-  "The main entrypoint of our CLI program"
-  (let ((app (kirk/command)))
-    (clingon:run app)))
+(defun run-kirk (path-to-rmpl &key package-name child-url as-json simulate-p timestamp-p verbosep)
+  "One shot `kirk'. Launch Kirk and immediately execute a schedule"
+  (let* ((rmpl:*environment* (rmpl:make-environment))
+         (rmpl-package-name (intern (string-upcase package-name)))
+         (clock (mtk-executive:make-clock (if simulate-p :simulated-clock :wall-clock)))
+         (start-timestamp (mtk-executive:clock-timestamp clock))
+         (should-output-p (not as-json))
+         schedule)
+
+    ;; TODO put this in a try catch
+    (rmpl:load-rmpl path-to-rmpl)
+
+    ;; TODO we may need to use the callback to kill the run when we receive the execution-completed (name?) event
+    (flet ((driver-callback (context message)
+             (let* ((event-name (cond ((typep message 'mtk-executive:execution-started-message)
+                                       "+Start-Execution+")
+                                      ((typep message 'mtk-executive:event-executed-message)
+                                       (mtk-executive:event-name-of message))
+                                      ((typep message 'mtk-executive:execution-finished-message)
+                                       "+End-Execution+")))
+                    (event-timestamp (mtk-executive:time-of message))
+                    (elapsed-time (mtk-executive:seconds-elapsed start-timestamp event-timestamp))
+                    (event-time (if timestamp-p event-timestamp elapsed-time)))
+               (setf schedule (append schedule (list (cons event-name event-time))))
+               (when should-output-p
+                 (format t "Execute ~A at t=~A~%" event-time event-time)))))
+
+      (let* ((child-executive (make-instance 'echo-executive))
+             (kirk (make-instance 'kirk-v2:kirk-executive
+                                  :child-executive child-executive
+                                  :clock clock
+                                  :dynamic-p t
+                                  :simulate-p simulate-p
+                                  :verbose nil))
+             (kirk-goal (make-instance 'mtk-executive:rmpl-control-program-goal
+                                       :env rmpl:*environment*
+                                       :function-args ()
+                                       :function-designator (find-symbol (string :main)
+                                                                         (rmpl/package:find-package rmpl-package-name))))
+             (kirk-model (make-instance 'mtk-executive::rmpl-model
+                                        :env rmpl:*environment*
+                                        :model (find-symbol (string :test-model)
+                                                            (rmpl/package:find-package rmpl-package-name))))
+             (kirk-init (make-instance 'mtk-executive:rmpl-initial-state
+                                       :env rmpl:*environment*
+                                       :initial-state ()))
+             (kirk-context (mtk-executive:make-execution-context
+                            kirk kirk-model kirk-goal kirk-init #'driver-callback))
+             (kirk-planner (mtk-executive:simple-executive-make-planner kirk kirk-context))
+             (kirk-plan (mtk-executive:simple-executive-planner-next-plans kirk-planner)))
+
+        (mtk-executive:execute-plan! kirk-context kirk-plan)
+
+        ;; TODO maybe a while loop here that ticks when we need to simulate the clock???
+
+        ;; Opening a REPL to keep the thread alive...
+        ;; see https://stackoverflow.com/a/74378878
+        (sb-impl::toplevel-init)))))
 
 (defun serve-kirk (verbosep)
   "Open a communication channel with Kirk"
@@ -204,48 +252,18 @@
       ;; see https://stackoverflow.com/a/74378878
       (sb-impl::toplevel-init))))
 
-(defun run-kirk (path-to-rmpl package-name child-url real-time-p verbosep)
-  "One shot `kirk'. Launch Kirk and immediately execute a schedule"
-  (let ((rmpl:*environment* (rmpl:make-environment))
-        (rmpl-package-name (intern (string-upcase package-name))))
+;; (defclass my-model-executive (mtk-executive:echo-executive)
+;;   ((events
+;;     :initform (safe-queue:make-queue))))
 
-    (rmpl:load-rmpl path-to-rmpl)
+;; (defclass my-model-dispatcher ()
+;;   ((executive
+;;     :initarg :executive)
+;;    (context
+;;     :initarg :context
+;;     :reader context-of)))
 
-    ;; TODO we may need to use the callback to kill the run when we receive the execution-completed (name?) event
-    (flet ((kirk-callback (context message)
-             (progn
-               (print "Message received:")
-               (if (typep message 'mtk-executive:event-executed-message)
-                   (print (mtk-executive:event-name-of message))
-                   (print message))
-               (print (mtk-executive:time-of message)))))
-
-      (let* ((child-executive (make-instance 'echo-executive))
-             (kirk (make-instance 'kirk-v2:kirk-executive
-                                  :child-executive child-executive
-                                  :clock (mtk-executive:make-clock :wall-clock)
-                                  :dynamic-p t
-                                  :verbose nil))
-             (kirk-goal (make-instance 'mtk-executive:rmpl-control-program-goal
-                                       :env rmpl:*environment*
-                                       :function-args ()
-                                       :function-designator (find-symbol (string :main)
-                                                                         (rmpl/package:find-package rmpl-package-name))))
-             (kirk-model (make-instance 'mtk-executive::rmpl-model
-                                        :env rmpl:*environment*
-                                        :model (find-symbol (string :test-model)
-                                                            (rmpl/package:find-package rmpl-package-name))))
-
-             (kirk-init (make-instance 'mtk-executive:rmpl-initial-state
-                                       :env rmpl:*environment*
-                                       :initial-state ()))
-             (kirk-context (mtk-executive:make-execution-context
-                            kirk kirk-model kirk-goal kirk-init #'kirk-callback))
-             (kirk-planner (mtk-executive:simple-executive-make-planner kirk kirk-context))
-             (kirk-plan (mtk-executive:simple-executive-planner-next-plans kirk-planner)))
-
-        (mtk-executive:execute-plan! kirk-context kirk-plan)
-
-        ;; Opening a REPL to keep the thread alive...
-        ;; see https://stackoverflow.com/a/74378878
-        (sb-impl::toplevel-init)))))
+;; (defmethod mtk-executive:simple-executive-make-dispatcher ((executive my-model-executive) context)
+;;   (make-instance 'my-model-dispatcher
+;;                  :executive executive
+;;                  :context context))
