@@ -7,6 +7,7 @@
                     (#:sched #:kirk-v2/scheduler)
                     (#:time #:local-time))
   (:export #:dynamic-dispatcher
+           #:simulated-dispatcher
            #:observe-event!
            #:execute-now!
            #:confirm-execution!))

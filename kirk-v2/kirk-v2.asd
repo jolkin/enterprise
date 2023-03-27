@@ -73,6 +73,7 @@
                (:file "driver" :depends-on ("package"))
                (:file "event-dispatcher" :depends-on ("base"))
                (:file "dynamic-dispatcher" :depends-on ("base" "event-dispatcher"))
+               (:file "simulated-dispatcher" :depends-on ("base" "event-dispatcher" "dynamic-dispatcher"))
                (:file "mtk-executive-driver" :depends-on ("driver" "event-dispatcher" "dynamic-dispatcher"))))
 
 (defsystem #:kirk-v2/planner

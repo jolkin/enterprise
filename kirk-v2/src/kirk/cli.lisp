@@ -107,7 +107,7 @@
                            :child-url (clingon:getopt cmd :child-url)
                            :simulate-p (clingon:getopt cmd :simulate)
                            :timestamp-p (clingon:getopt cmd :timestamp)
-                           :json-p (clingon:getopt cmd :as-json)
+                           :as-json (clingon:getopt cmd :as-json)
                            :verbosep (clingon:getopt cmd :verbose))))
 
 (defun run/options ()
@@ -119,7 +119,7 @@
     :short-name #\s
     :description "Use a simulated clock. If not set, we use a wall (real-time) clock"
     :initial-value nil
-    :key :real-time)
+    :key :simulate)
    (clingon:make-option
     :boolean/true
     :long-name "timestamp"
@@ -151,6 +151,10 @@
 
 (defun run-kirk (path-to-rmpl &key package-name child-url as-json simulate-p timestamp-p verbosep)
   "One shot `kirk'. Launch Kirk and immediately execute a schedule"
+
+  ;; TODO put this in a try catch
+  (rmpl:load-rmpl path-to-rmpl)
+
   (let* ((rmpl:*environment* (rmpl:make-environment))
          (rmpl-package-name (intern (string-upcase package-name)))
          (clock (mtk-executive:make-clock (if simulate-p :simulated-clock :wall-clock)))
@@ -158,8 +162,8 @@
          (should-output-p (not as-json))
          schedule)
 
-    ;; TODO put this in a try catch
-    (rmpl:load-rmpl path-to-rmpl)
+    ;; TODO put this in a try catch to make sure the package name is correct
+    ;; (find-symbol (string :main) (rmpl/package:find-package rmpl-package-name))
 
     ;; TODO we may need to use the callback to kill the run when we receive the execution-completed (name?) event
     (flet ((driver-callback (context message)
@@ -174,7 +178,7 @@
                     (event-time (if timestamp-p event-timestamp elapsed-time)))
                (setf schedule (append schedule (list (cons event-name event-time))))
                (when should-output-p
-                 (format t "Execute ~A at t=~A~%" event-time event-time)))))
+                 (format t "Execute ~A at t=~A~%" event-name event-time)))))
 
       (let* ((child-executive (make-instance 'echo-executive))
              (kirk (make-instance 'kirk-v2:kirk-executive
