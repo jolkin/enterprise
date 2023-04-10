@@ -31,6 +31,7 @@
                "kirk-v2/planner"
                "kirk-v2/dispatcher"
                "kirk-v2/scheduler"
+               "rmpl"
                "cl-json"
                "clingon")
   :components ((:file "package")
@@ -133,7 +134,8 @@
                 :depends-on ("utils")
                 :components ((:file "package")
                              (:file "rted" :depends-on ("package"))
-                             (:file "dynamic" :depends-on ("package" "rted"))))
+                             (:file "status" :depends-on ("package"))
+                             (:file "dynamic" :depends-on ("package" "rted" "status"))))
                ;; (:module "amc"
                ;;  :depends-on ("utils")
                ;;  :components ((:file "package")

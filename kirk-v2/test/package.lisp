@@ -5,6 +5,7 @@
           #:fiveam
           #:iterate
           #:kirk-v2
+          #:rmpl
           #:%kirk-v2/scheduler/dynamic)
     (:local-nicknames (#:utils #:%kirk-v2/scheduler/utils)
                       (#:sched #:kirk-v2/scheduler)
