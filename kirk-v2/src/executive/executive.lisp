@@ -19,7 +19,10 @@
     :initarg :simulate-p
     :accessor simulate-p
     :initform nil
-    :documentation "If T, automatically update a simulated clock"))
+    :documentation "If T, automatically update a simulated clock")
+   (dispatcher
+    :accessor dispatcher-of
+    :documentation "Dispatcher Kirk has created"))
   (:default-initargs
    :name "kirk")
   (:goal-types rmpl-control-program-goal))
@@ -33,7 +36,10 @@
     :initarg :context)
    (%verbose
     :initarg :verbose
-    :reader verbose-p))
+    :reader verbose-p)
+   (%real-dispatcher
+    :accessor real-dispatcher-of
+    :documentation "The component in charge of deciding when to act"))
   (:documentation
    "The dispatcher implemented by KIRK-V2/DISPATCHER is tied to a specific
 plan. The dispatcher needed by MTK-EXECUTIVE is not. This class bridges the
@@ -70,7 +76,7 @@ gap."))
                                          :mailbox mailbox
                                          :plan (first plan)
                                          :verbose (verbose-p dispatcher))))
-    ;; TODO maybe we reset Z to the current clock time? it would have started ticking way back when it was created
+
     (dispatcher::run-dispatcher real-dispatcher)))
 
 (defclass simulated-dispatcher (dispatcher)
@@ -87,14 +93,15 @@ gap."))
                                 :plan (first plan)
                                 :clock clock
                                 :mailbox mailbox))
-         (real-dispatcher (make-instance 'dispatcher::simulated-dispatcher
-                                         :driver driver
-                                         :clock clock
-                                         :mailbox mailbox
-                                         :plan (first plan)
-                                         :verbose (verbose-p dispatcher))))
-    ;; TODO maybe we reset Z to the current clock time? it would have started ticking way back when it was created
-    (dispatcher::run-dispatcher real-dispatcher)))
+         (real-dynamic-dispatcher (make-instance 'dispatcher::simulated-dispatcher
+                                                 :driver driver
+                                                 :clock clock
+                                                 :mailbox mailbox
+                                                 :plan (first plan)
+                                                 :verbose (verbose-p dispatcher))))
+
+    (setf (real-dispatcher-of dispatcher) real-dynamic-dispatcher)
+    (dispatcher::run-dispatcher real-dynamic-dispatcher)))
 
 (defmethod exec:simple-executive-make-planner ((executive kirk-executive) context &key)
   (planner::make-planner (exec:goal-of context)))
@@ -103,14 +110,27 @@ gap."))
   (planner::next-plans planner))
 
 (defmethod exec:simple-executive-make-dispatcher ((executive kirk-executive) context)
-  (make-instance (cond ((and (dynamic-p executive)
-                             (not (simulate-p executive)))
-                        'dynamic-dispatcher)
-                       ((simulate-p executive)
-                        'simulated-dispatcher)
-                       (t
-                        'dispatcher))
-                 :clock (exec:clock-of executive)
-                 :child-executive (slot-value executive 'child-executive)
-                 :context context
-                 :verbose (slot-value executive 'mtk-executive::verbose)))
+  (let ((dispatcher (make-instance (cond ((and (dynamic-p executive)
+                                               (not (simulate-p executive)))
+                                          'dynamic-dispatcher)
+                                         ((simulate-p executive)
+                                          'simulated-dispatcher)
+                                         (t
+                                          'dispatcher))
+                                   :clock (exec:clock-of executive)
+                                   :child-executive (slot-value executive 'child-executive)
+                                   :context context
+                                   :verbose (slot-value executive 'mtk-executive::verbose))))
+
+    (setf (dispatcher-of executive) dispatcher)
+    dispatcher))
+
+(defmethod waiting-for-ctg? ((executive kirk-executive))
+  "Get contingent events that are enabled
+
+   Returns:
+    (list (values event-name (list lower-bound upper-bound)))"
+  (dispatcher:waiting? (real-dispatcher-of (dispatcher-of executive))))
+
+(defmethod exec:observe-event! ((executive kirk-executive) event-id)
+  "Observe a contingent event")
