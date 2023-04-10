@@ -74,6 +74,14 @@
       ;; force the dispatcher to ask for a new decision now that the schedule has been updated
       (setf (rted-invalidated-p dispatcher) t))))
 
+(defmethod waiting? ((dispatcher dynamic-dispatcher))
+  "Are we waiting for a contingent event to arrive? When can we expect them?
+
+   Returns:
+    (list (values event-name (list lower-bound upper-bound)))"
+  (let ((scheduler (scheduler-of dispatcher)))
+    (sched:waiting-for-ctg scheduler)))
+
 (defstruct dispatch-status
   message
   next-rted)
@@ -114,8 +122,8 @@
 
     (unless (sched:has-unexecuted-events-p scheduler)
       ;; nothing left to do!
-      (print (history-of dispatcher))
-      (print "DONE!~%")
+      (print-when-verbose dispatcher (history-of dispatcher))
+      (print-when-verbose dispatcher "DONE!~%")
       (return-from tick nil))
 
     ;;; Step 1 - updating schedule after execution
@@ -213,7 +221,7 @@
         t))))
 
 (defmethod tick :after ((dispatcher dynamic-dispatcher) status)
-  "Run a tick callback"
+  "Run code after each tick of the dispatcher"
   (tick-callback dispatcher status))
 
 (defmethod print-when-verbose ((dispatcher dynamic-dispatcher) &rest message)

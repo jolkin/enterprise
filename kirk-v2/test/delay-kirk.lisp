@@ -77,7 +77,7 @@
 
         (mtk-executive:execute-plan! kirk-context kirk-plan)
         ;; don't let the tests exit just because `execute-plan!' is running on a different thread
-        (sleep 5)
+        (sleep 1)
 
         (is-true (in-bounds? (gethash "+SHOWER::START+" history) 0 1) "Shower starts on time")
         (is-true (in-bounds? (gethash "+SHOWER::END+" history) 5 6) "Shower ends on time")

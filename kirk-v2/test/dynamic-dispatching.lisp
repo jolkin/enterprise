@@ -110,7 +110,22 @@
              "The dispatcher should be able to continue")
 
     (is-false (gethash "COFFEE-READY" (disp::history-of dispatcher))
-              "++LOWER-COFFEE-READY-REWOL++ should not have been dispatched")
+              "COFFEE-READY should not have been dispatched")
+
+    ;; we should be waiting for `COFFEE-READY'
+    (let ((pending-ctg-events (disp:waiting? dispatcher)))
+      (is-true (equal (length pending-ctg-events) 1)
+               "We are waiting for one ctg event")
+      (let* ((pending-ctg (first pending-ctg-events))
+             (event-id (sched:pending-ctg-event-id pending-ctg))
+             (lower (sched:pending-ctg-lower pending-ctg))
+             (upper (sched:pending-ctg-upper pending-ctg)))
+        (is-true (equal event-id "COFFEE-READY")
+                 "We are waiting for `COFFEE-READY'")
+        (is-true (equal lower 30)
+                 "Lower bound of 30")
+        (is-true (equal upper 35)
+                 "Upper bound of 35")))
 
     ;; t=35
     (exec:clock-sleep clock 4)

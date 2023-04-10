@@ -340,6 +340,30 @@
                       (equal (first (first (sched:rted-events next))) "GET-COFFEE")))
                "GET-COFFEE 15 mins after COFFEE-READY like usual"))))
 
+(fiveam:def-test pending-ctg ()
+  (let* ((state-plan (make-coffee-state-plan "test morning coffee")))
+
+    (let ((scheduler (make-instance 'sched:dynamic-scheduler :state-plan state-plan)))
+      (is-true (sched:update-schedule! scheduler "COFFEE-START" 0)
+               "COFFEE-START scheduled")
+
+      (is-true (sched:update-schedule! scheduler "++LOWER-COFFEE-READY-REWOL++" 30)
+               "++LOWER-COFFEE-READY-REWOL++ scheduled")
+
+      (let ((pending-ctg-events (sched:waiting-for-ctg scheduler)))
+        (is-true (equal (length pending-ctg-events) 1)
+                 "We are waiting for one ctg event")
+        (let* ((pending-ctg (first pending-ctg-events))
+               (event-id (sched:pending-ctg-event-id pending-ctg))
+               (lower (sched:pending-ctg-lower pending-ctg))
+               (upper (sched:pending-ctg-upper pending-ctg)))
+          (is-true (equal event-id "COFFEE-READY")
+                   "We are waiting for `COFFEE-READY'")
+          (is-true (equal lower 30)
+                   "Lower bound of 30")
+          (is-true (equal upper 35)
+                   "Upper bound of 35"))))))
+
 ;;; Real-Time Execution Decisions (RTEDs)
 
 (fiveam:def-test make-wait-rted ()

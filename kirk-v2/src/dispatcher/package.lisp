@@ -10,6 +10,7 @@
            #:simulated-dispatcher
            #:observe-event!
            #:execute-now!
-           #:confirm-execution!))
+           #:confirm-execution!
+           #:waiting?))
 
 (in-package #:kirk-v2/dispatcher)

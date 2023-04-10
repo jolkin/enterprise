@@ -17,12 +17,18 @@
            #:get-next-rted
            #:get-commitments
            #:get-enabled-events
+           #:waiting-for-ctg
 
            ;; RTEDs public API
            #:make-rted
            #:rted-events
            #:rted-time
            #:wait
+
+           ;; status API
+           #:pending-ctg-event-id
+           #:pending-ctg-lower
+           #:pending-ctg-upper
 
            ;; for testing and debugging
            ;; TODO remove these - just use :: instead

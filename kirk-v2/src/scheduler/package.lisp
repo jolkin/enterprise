@@ -36,6 +36,10 @@
    #:rted-time
    #:vdc-stnu-of
    #:maybe-reschedule
+   #:waiting-for-ctg
+   #:pending-ctg-event-id
+   #:pending-ctg-upper
+   #:pending-ctg-lower
    #:narrow-bounds)
   ;; provided by delay/
   (:export
