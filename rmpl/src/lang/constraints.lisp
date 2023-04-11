@@ -5,6 +5,7 @@
   (:import-from #:rmpl/lang/symbol-defs
                 #:*default-temporal-constraint-from*
                 #:*default-temporal-constraint-to*
+                #:simple
                 #:simple-temporal
                 #:relaxable))
 
@@ -31,17 +32,19 @@ Odo expression. This allows for easier nesting of expressions."
                           (from *default-temporal-constraint-from*)
                           (to *default-temporal-constraint-to*)
                           (min-observation-delay 0)
-                          (max-observation-delay 0))
+                          (max-observation-delay 0)
+                          (contingent-p nil))
   "A constraint representing a simple temporal constraint."
-  (odo:simple-temporal from to
-                       :lower-bound lower-bound
-                       :upper-bound upper-bound
-                       :min-observation-delay min-observation-delay
-                       :max-observation-delay max-observation-delay))
+  (odo:make-constraint (odo:simple-temporal from to
+                                            :lower-bound lower-bound
+                                            :upper-bound upper-bound
+                                            :min-observation-delay min-observation-delay
+                                            :max-observation-delay max-observation-delay)
+                       :contingent-p contingent-p))
 
-(defun simple (&rest args)
-  "Alias for `simple-temporal'"
-  (apply #'simple-temporal args))
+;; (defun simple (&rest args)
+;;   "Alias for `simple-temporal'"
+;;   (apply #'simple-temporal args))
 
 (defun relaxable (constraint &rest rest)
   (let ((odo-constraint (odo:make-constraint constraint)))

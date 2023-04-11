@@ -62,10 +62,6 @@ continue expansion, see: "
                (required-args (subseq args 0 num-required-args))
                (required-arg-types (mapcar #'class-for-gf required-args))
                (applicable-methods (c2mop:compute-applicable-methods-using-classes gf required-arg-types)))
-          ;; (print control-program-designator)
-          ;; (print (control-program-method/primitive (first applicable-methods)))
-          ;; (print (c2mop:generic-function-name gf))
-          ;; (print "-----")
           ;; TODO, compute the effective method using compute-effective-method
           ;; or similar. Be warned, the results are odd on SBCL for functions
           ;; with keyword arguments (It's not just a CALL-METHOD form. Instead,

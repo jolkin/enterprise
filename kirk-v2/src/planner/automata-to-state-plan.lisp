@@ -271,6 +271,7 @@
   )
 
 (defmethod make-goal-state-plan ((goal exec:rmpl-control-program-goal))
+  ;; (print (exec:goal-function-args-of goal))
   (control-program-to-state-plan (exec:goal-function-of goal)
                                  (exec:goal-function-args-of goal))
   ;; (let ((htca (rmpl:location-for-control-program (goal-function goal) (goal-function-args goal))))
