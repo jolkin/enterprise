@@ -107,49 +107,50 @@
         (is-true (in-bounds? (gethash "+BIKE-TO-LECTURE::END+" history) 45 46)
                  "15 mins to bike to lecture")))))
 
-;; (fiveam:def-test glider-rmpl ()
-;;   (let* ((rmpl:*environment* (rmpl:make-environment))
-;;          (clock (mtk-executive:make-clock :wall-clock))
-;;          (start-timestamp (mtk-executive:clock-timestamp clock))
-;;          (history (make-hash-table :test 'equal)))
+(fiveam:def-test glider-rmpl ()
+  (let* ((rmpl:*environment* (rmpl:make-environment))
+         (clock (mtk-executive:make-clock :simulated-clock))
+         (start-timestamp (mtk-executive:clock-timestamp clock))
+         (history (make-hash-table :test 'equal)))
 
-;;     (rmpl:load-rmpl (asdf:system-relative-pathname :kirk-v2 "examples/glider/script.rmpl"))
+    (rmpl:load-rmpl (asdf:system-relative-pathname :kirk-v2 "examples/glider/script.rmpl"))
 
-;;     ;; use the callback to track when events were dispatched
-;;     (flet ((kirk-callback (context message)
-;;              (let* ((event-timestamp (mtk-executive:time-of message))
-;;                     (elapsed-time (mtk-executive:seconds-elapsed start-timestamp event-timestamp)))
-;;                (when (typep message 'mtk-executive:event-executed-message)
-;;                  (format t "~%~A dispatched at ~A~%" (mtk-executive:event-name-of message) elapsed-time)
-;;                  (setf (gethash (mtk-executive:event-name-of message) history) elapsed-time)))))
+    ;; use the callback to track when events were dispatched
+    (flet ((kirk-callback (context message)
+             (let* ((event-timestamp (mtk-executive:time-of message))
+                    (elapsed-time (mtk-executive:seconds-elapsed start-timestamp event-timestamp)))
+               (when (typep message 'mtk-executive:event-executed-message)
+                 (format t "~%~A dispatched at ~A~%" (mtk-executive:event-name-of message) elapsed-time)
+                 (setf (gethash (mtk-executive:event-name-of message) history) elapsed-time)))))
 
-;;       (let* ((child-executive (make-instance 'echo-executive))
-;;              (kirk (make-instance 'kirk-v2:kirk-executive
-;;                                   :child-executive child-executive
-;;                                   :clock clock
-;;                                   :dynamic-p t
-;;                                   :verbose nil))
+      (let* ((child-executive (make-instance 'echo-executive))
+             (kirk (make-instance 'kirk-v2:kirk-executive
+                                  :child-executive child-executive
+                                  :clock clock
+                                  :dynamic-p t
+                                  :simulate-p t
+                                  :verbose nil))
 
-;;              (kirk-goal (make-instance 'mtk-executive:rmpl-control-program-goal
-;;                                        :env rmpl:*environment*
-;;                                        :function-args (list 'glider-1 'glider-2)
-;;                                        :function-designator (find-symbol (string :main)
-;;                                                                          (rmpl/package:find-package :glider))))
+             (kirk-goal (make-instance 'mtk-executive:rmpl-control-program-goal
+                                       :env rmpl:*environment*
+                                       :function-designator (find-symbol (string :main)
+                                                                         (rmpl/package:find-package :glider))
+                                       :initial-state "glider::start-state"))
 
-;;              (kirk-model (make-instance 'mtk-executive::rmpl-model
-;;                                         :env rmpl:*environment*
-;;                                         :model (find-symbol (string :test-model)
-;;                                                             (rmpl/package:find-package :glider))))
+             (kirk-model (make-instance 'mtk-executive::rmpl-model
+                                        :env rmpl:*environment*
+                                        :model (find-symbol (string :test-model)
+                                                            (rmpl/package:find-package :glider))))
 
-;;              (kirk-init (make-instance 'mtk-executive:rmpl-initial-state
-;;                                        :env rmpl:*environment*
-;;                                        :initial-state ()))
+             (kirk-init (make-instance 'mtk-executive:rmpl-initial-state
+                                       :env rmpl:*environment*
+                                       :initial-state ()))
 
-;;              (kirk-context (mtk-executive:make-execution-context
-;;                             kirk kirk-model kirk-goal kirk-init #'kirk-callback))
+             (kirk-context (mtk-executive:make-execution-context
+                            kirk kirk-model kirk-goal kirk-init #'kirk-callback))
 
-;;              (kirk-planner (mtk-executive:simple-executive-make-planner kirk kirk-context))
+             (kirk-planner (mtk-executive:simple-executive-make-planner kirk kirk-context))
 
-;;              (kirk-plan (mtk-executive:simple-executive-planner-next-plans kirk-planner)))
+             (kirk-plan (mtk-executive:simple-executive-planner-next-plans kirk-planner)))
 
-;;         (mtk-executive:execute-plan! kirk-context kirk-plan)))))
+        (mtk-executive:execute-plan! kirk-context kirk-plan)))))
