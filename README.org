@@ -48,13 +48,23 @@ Given the goal of this project is to provide all of your internal dependencies, 
 sure that ASDF can find the systems herein. To do so, you just need to clone this repo and make sure
 it is located in the paths that ASDF recursively searches for systems (see below for instructions).
 
-*** External Dependencies
+*** Dependencies
 
-- [[https://asdf.common-lisp.dev/][ASDF]]
+- [[https://www.sbcl.org/][sbcl]] (use your distribution's package manager)
+- [[https://asdf.common-lisp.dev/][ASDF]] v3.3.6
 - [[https://www.quicklisp.org][quicklisp]]
+- [[https://github.com/coin-or/Ipopt][Ipopt]]
+  - Debian: ~coinor-libipopt-dev~
+  - Fedora: ~coin-or-Ipopt~ and ~coin-or-Ipopt-devel~
+- [[https://www.ibm.com/products/ilog-cplex-optimization-studio/pricing][IBM cplex]]
+  - [[https://ibm.ent.box.com/s/wjuh81fmorssmwwoe4eg2spfl9xrakvn][link to IBM's box with binaries]] for v22.1.1.0-R0 (link will be disabled on 22-12-2023. You will
+    need to go through their academic sub to get a new link)
+  - binaries are on the NAS at =MERS > Projects > Enterprise > dependencies=
 
 There is a ~clpmfile~. If you're comfortable with [[https://clpm.dev][CLPM]], feel free to use it. Otherwise we're
 assuming you're using quicklisp.
+
+-
 
 **** What's Missing
 
