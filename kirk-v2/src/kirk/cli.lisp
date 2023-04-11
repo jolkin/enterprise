@@ -149,6 +149,12 @@
     :initial-value nil
     :key :as-json)))
 
+(defun prompt (message)
+  (format t "~A~%" message)
+  (prog1
+      (ignore-errors (read-line))
+    (format t "~%")))
+
 (defun run-kirk (path-to-rmpl &key package-name child-url as-json simulate-p timestamp-p verbosep)
   "One shot `kirk'. Launch Kirk and immediately execute a schedule"
 
@@ -160,13 +166,15 @@
          (clock (mtk-executive:make-clock (if simulate-p :simulated-clock :wall-clock)))
          (start-timestamp (mtk-executive:clock-timestamp clock))
          (should-output-p (not as-json))
-         schedule)
+         schedule
+         donep)
 
     ;; TODO put this in a try catch to make sure the package name is correct
     ;; (find-symbol (string :main) (rmpl/package:find-package rmpl-package-name))
 
     ;; TODO we may need to use the callback to kill the run when we receive the execution-completed (name?) event
     (flet ((driver-callback (context message)
+             (declare (ignore context))
              (let* ((event-name (cond ((typep message 'mtk-executive:execution-started-message)
                                        "+Start-Execution+")
                                       ((typep message 'mtk-executive:event-executed-message)
@@ -178,7 +186,9 @@
                     (event-time (if timestamp-p event-timestamp elapsed-time)))
                (setf schedule (append schedule (list (cons event-name event-time))))
                (when should-output-p
-                 (format t "Execute ~A at t=~A~%" event-name event-time)))))
+                 (format t "Execute ~A at t=~A~%" event-name event-time))
+               (when (equal event-name "+End-Execution+")
+                 (setf donep t)))))
 
       (let* ((child-executive (make-instance 'echo-executive))
              (kirk (make-instance 'kirk-v2:kirk-executive
@@ -206,11 +216,18 @@
 
         (mtk-executive:execute-plan! kirk-context kirk-plan)
 
-        ;; TODO maybe a while loop here that ticks when we need to simulate the clock???
+        ;; HACK we need the query the dispatcher to get pending ctg events. it takes a couple cycles
+        ;; for the executive to create the dispatcher on another thread
+        (sleep 1)
 
-        ;; Opening a REPL to keep the thread alive...
-        ;; see https://stackoverflow.com/a/74378878
-        (sb-impl::toplevel-init)))))
+        (loop :while (not donep)
+              :do (progn
+                    (format t "Waiting for: ~A~%" (kirk-v2/executive:waiting-for-ctg? kirk))
+                    (sleep 1)))
+
+        (print (kirk-v2/executive:waiting-for-ctg? kirk))
+
+        ))))
 
 (defun serve-kirk (verbosep)
   "Open a communication channel with Kirk"

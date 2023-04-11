@@ -134,8 +134,8 @@
                 :depends-on ("utils")
                 :components ((:file "package")
                              (:file "rted" :depends-on ("package"))
-                             (:file "status" :depends-on ("package"))
-                             (:file "dynamic" :depends-on ("package" "rted" "status"))))
+                             (:file "dynamic" :depends-on ("package" "rted"))
+                             (:file "status" :depends-on ("package" "dynamic"))))
                ;; (:module "amc"
                ;;  :depends-on ("utils")
                ;;  :components ((:file "package")
