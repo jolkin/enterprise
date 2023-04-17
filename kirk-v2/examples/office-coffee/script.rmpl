@@ -20,8 +20,7 @@
            (duration (simple :lower-bound 5 :upper-bound 5))))
 
 (define-control-program main ()
-  (with-temporal-constraint (relaxable (simple-temporal :upper-bound 60)
-                                       :ub-relaxable t)
+  (with-temporal-constraint (simple-temporal :upper-bound 60)
     (sequence (:slack nil)
       (brew-coffee)
       (coffee-cools)
