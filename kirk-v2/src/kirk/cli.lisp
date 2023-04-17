@@ -5,6 +5,7 @@
         #:kirk-v2
         #:mtk-executive
         #:mtk-executive-hunchentoot)
+  (:local-nicknames (#:sched #:kirk-v2/scheduler))
   (:export #:main))
 
 (in-package #:kirk-v2/cli)
@@ -196,7 +197,7 @@
                                   :clock clock
                                   :dynamic-p t
                                   :simulate-p simulate-p
-                                  :verbose nil))
+                                  :verbose verbosep))
              (kirk-goal (make-instance 'mtk-executive:rmpl-control-program-goal
                                        :env rmpl:*environment*
                                        :function-args ()
@@ -216,18 +217,25 @@
 
         (mtk-executive:execute-plan! kirk-context kirk-plan)
 
-        ;; HACK we need the query the dispatcher to get pending ctg events. it takes a couple cycles
+        ;; HACK we need to query the dispatcher to get pending ctg events. it takes a couple cycles
         ;; for the executive to create the dispatcher on another thread
         (sleep 1)
 
+        ;; (let ((monitoring-thread
+        ;;         (bt:make-thread (lambda ()
+        ;;                           (loop :while (not donep)
+        ;;                                 :do (let* ((outstanding-ctg-events (kirk-v2/executive:waiting-for-ctg? kirk))
+        ;;                                            (event-time (if (not (null outstanding-ctg-events))
+        ;;                                                            ;; (prompt (format nil "Press SPC when ~A is executed" (sched:pending-ctg-event-id (first outstanding-ctg-events))))
+        ;;                                                            (print (sched:pending-ctg-event-id (first outstanding-ctg-events)))
+        ;;                                                            (sleep 1))))
+        ;;                                       (when (not (null event-time))
+        ;;                                         (print event-time)))))))))
+
+        ;; just keep the main thread alive while we schedule on one thread and prompt for ctg events
+        ;; on another
         (loop :while (not donep)
-              :do (progn
-                    (format t "Waiting for: ~A~%" (kirk-v2/executive:waiting-for-ctg? kirk))
-                    (sleep 1)))
-
-        (print (kirk-v2/executive:waiting-for-ctg? kirk))
-
-        ))))
+              :do (sleep 1))))))
 
 (defun serve-kirk (verbosep)
   "Open a communication channel with Kirk"
