@@ -169,6 +169,11 @@
     (when (null (dispatch-status-next-rted status))
       (setf (dispatch-status-next-rted status) (sched:get-next-rted scheduler)))
 
+    (print-when-verbose dispatcher "Next Decision: ~{~a~^, ~} at ~d~%"
+                        (map 'list #'(lambda (event-noop) (first event-noop))
+                             (sched:rted-events (dispatch-status-next-rted status)))
+                        (sched:rted-time (dispatch-status-next-rted status)))
+
     ;; double check we haven't already tried to dispatch this decision
     ;; TODO there might be a bug in the reduce loop. should it be an 'or' over all? and init with nil?
     (when (reduce #'(lambda (prev event-noop)
@@ -178,7 +183,7 @@
 
       ;; we need to wait for the driver to let us know these events have been executed. they should
       ;; (hopefully) be showing up in the messages momentarily
-      (print-when-verbose dispatcher "We already tried to dispatch ~A~%" (dispatch-status-next-rted status))
+      ;; (print-when-verbose dispatcher "We already tried to dispatch ~A~%" (dispatch-status-next-rted status))
       (return-from tick t))
 
     ;; try to send the decision to the driver.
@@ -188,16 +193,15 @@
           (event-time (sched:rted-time (dispatch-status-next-rted status)))
           (event-noops (sched:rted-events (dispatch-status-next-rted status))))
 
-      (unless (<= (- event-time elapsed-time) (epsilon-of dispatcher))
-
+      (if (not (<= (- event-time elapsed-time) (epsilon-of dispatcher)))
         ;; it's too early to dispatch the next decision, so run this loop again and hopefully enough
         ;; time passes
-        (print-when-verbose dispatcher "Too early to dispatch ~A~%" event-noops)
+        ;; (print-when-verbose dispatcher "Too early to dispatch ~A~%" event-noops)
         (return-from tick t))
 
       ;;; Step 3 - initiating execution
 
-      (print-when-verbose dispatcher "Dispatching ~A%" event-noops)
+      (print-when-verbose dispatcher "Dispatching ~A~%" event-noops)
 
       ;; separate events that actually need to be executed vs noops
       (let* (real-events
