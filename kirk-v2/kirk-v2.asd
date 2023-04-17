@@ -24,6 +24,7 @@
   :in-order-to ((test-op (load-op "kirk-v2-tests")))
   :perform (test-op (op c) (symbol-call :fiveam :run! :kirk-v2))
   :depends-on ("40ants-doc"
+               "alexandria"
                "hunchentoot"
                "mtk-executive"
                "mtk-executive+hunchentoot"
@@ -36,7 +37,9 @@
                "clingon")
   :components ((:file "package")
                (:file "doc" :depends-on ("package"))
-               (:file "cli" :depends-on ("package")))
+               (:file "cli/package" :depends-on ("package"))
+               (:file "cli/terminal-keypress" :depends-on ("package" "cli/package"))
+               (:file "cli/cli" :depends-on ("package" "cli/package" "cli/terminal-keypress")))
   ;; :release-staging-directory "../build/release-staging/"
   ;; :release-directory "../releases/")
   )
@@ -54,7 +57,7 @@
   :defsystem-depends-on ((:version #:mtk-asdf "0.1.1"))
   :pathname "src/executive"
   :depends-on ("40ants-doc"
-               "bordeaux-threads" "odo" "safe-queue"
+               "bordeaux-threads" "odo" "safe-queue" "trivial-raw-io"
                "mtk-executive"
                "kirk-v2/dispatcher"
                "kirk-v2/planner")

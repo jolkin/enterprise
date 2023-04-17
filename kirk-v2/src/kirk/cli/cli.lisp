@@ -5,6 +5,7 @@
         #:kirk-v2
         #:mtk-executive
         #:mtk-executive-hunchentoot)
+  (:import-from :alexandria :if-let)
   (:local-nicknames (#:sched #:kirk-v2/scheduler))
   (:export #:main))
 
@@ -159,6 +160,7 @@
 (defun run-kirk (path-to-rmpl &key package-name child-url as-json simulate-p timestamp-p verbosep)
   "One shot `kirk'. Launch Kirk and immediately execute a schedule"
 
+  (declare (ignore child-url))
   ;; TODO put this in a try catch
   (rmpl:load-rmpl path-to-rmpl)
 
@@ -219,67 +221,79 @@
 
         ;; HACK we need to query the dispatcher to get pending ctg events. it takes a couple cycles
         ;; for the executive to create the dispatcher on another thread
-        (sleep 1)
+        ;; (sleep 1)
 
-        ;; (let ((monitoring-thread
-        ;;         (bt:make-thread (lambda ()
-        ;;                           (loop :while (not donep)
-        ;;                                 :do (let* ((outstanding-ctg-events (kirk-v2/executive:waiting-for-ctg? kirk))
-        ;;                                            (event-time (if (not (null outstanding-ctg-events))
-        ;;                                                            ;; (prompt (format nil "Press SPC when ~A is executed" (sched:pending-ctg-event-id (first outstanding-ctg-events))))
-        ;;                                                            (print (sched:pending-ctg-event-id (first outstanding-ctg-events)))
-        ;;                                                            (sleep 1))))
-        ;;                                       (when (not (null event-time))
-        ;;                                         (print event-time)))))))))
+        ;; (progn (unread-char (read-char)) (list (listen) (read-char)))
 
-        ;; just keep the main thread alive while we schedule on one thread and prompt for ctg events
-        ;; on another
+        (let (;; (monitoring-thread
+              ;;   (bt:make-thread (lambda ()
+              ;;                     (loop :while (not donep)
+              ;;                           :do (let* ((outstanding-ctg-events (kirk-v2/executive:waiting-for-ctg? kirk))
+              ;;                                      (event-time (if (not (null outstanding-ctg-events))
+              ;;                                                      ;; (prompt (format nil "Press SPC when ~A is executed" (sched:pending-ctg-event-id (first outstanding-ctg-events))))
+              ;;                                                      (print (sched:pending-ctg-event-id (first outstanding-ctg-events)))
+              ;;                                                      (sleep 1))))
+              ;;                                 (when (not (null event-time))
+              ;;                                   (print event-time)))))))
+              (clock-thread
+                (bt:make-thread (lambda ()
+                                  (loop :while (not donep)
+                                        :do (let ((keyboard-event (read-event)))
+                                              (print (eq #\Space (keypress-character keyboard-event))))))))))
+
+        ;; keep track of the time and keep the main thread alive while we schedule on one thread and
+        ;; prompt for ctg events on another
         (loop :while (not donep)
-              :do (sleep 1))))))
+              :do (progn
+                    (format t "t=~d~%" (mtk-executive:seconds-elapsed start-timestamp
+                                                                      (mtk-executive:clock-timestamp clock)))
+                    (sleep 1)))))))
 
 (defun serve-kirk (verbosep)
   "Open a communication channel with Kirk"
-  (flet ((kirk-callback (context message)
-           (progn
-             (print "Message received:")
-             (if (typep message 'mtk-executive:event-executed-message)
-                 (print (mtk-executive:event-name-of message))
-                 (print message))
-             (print (mtk-executive:time-of message)))))
+  (declare (ignore verbosep))
+  ;; (flet ((kirk-callback (context message)
+  ;;          (progn
+  ;;            (print "Message received:")
+  ;;            (if (typep message 'mtk-executive:event-executed-message)
+  ;;                (print (mtk-executive:event-name-of message))
+  ;;                (print message))
+  ;;            (print (mtk-executive:time-of message)))))
 
-    (let* ((child-executive (make-instance 'echo-executive))
-           (kirk (make-instance 'kirk-v2:kirk-executive
-                                :child-executive child-executive
-                                :clock (mtk-executive:make-clock :wall-clock)
-                                :dynamic-p t
-                                :verbose nil))
-           (kirk-goal (make-instance 'mtk-executive:rmpl-control-program-goal
-                                     :env rmpl:*environment*
-                                     :function-args ()
-                                     :function-designator (find-symbol (string :main)
-                                                                       (rmpl/package:find-package :morning-lecture))))
-           (kirk-model (make-instance 'mtk-executive::rmpl-model
-                                      :env rmpl:*environment*
-                                      :model (find-symbol (string :test-model)
-                                                          (rmpl/package:find-package :morning-lecture))))
+  ;;   (let* ((child-executive (make-instance 'echo-executive))
+  ;;          (kirk (make-instance 'kirk-v2:kirk-executive
+  ;;                               :child-executive child-executive
+  ;;                               :clock (mtk-executive:make-clock :wall-clock)
+  ;;                               :dynamic-p t
+  ;;                               :verbose nil))
+  ;;          (kirk-goal (make-instance 'mtk-executive:rmpl-control-program-goal
+  ;;                                    :env rmpl:*environment*
+  ;;                                    :function-args ()
+  ;;                                    :function-designator (find-symbol (string :main)
+  ;;                                                                      (rmpl/package:find-package :morning-lecture))))
+  ;;          (kirk-model (make-instance 'mtk-executive::rmpl-model
+  ;;                                     :env rmpl:*environment*
+  ;;                                     :model (find-symbol (string :test-model)
+  ;;                                                         (rmpl/package:find-package :morning-lecture))))
 
-           (kirk-init (make-instance 'mtk-executive:rmpl-initial-state
-                                     :env rmpl:*environment*
-                                     :initial-state ()))
-           (kirk-context (mtk-executive:make-execution-context
-                          kirk kirk-model kirk-goal kirk-init #'kirk-callback))
-           (kirk-planner (mtk-executive:simple-executive-make-planner kirk kirk-context))
-           (kirk-plan (mtk-executive:simple-executive-planner-next-plans kirk-planner))
-           (acceptor (make-instance 'mtk-executive-hunchentoot:executive-acceptor
-                                    :executive kirk
-                                    :prefix "/"
-                                    :port 8888)))
+  ;;          (kirk-init (make-instance 'mtk-executive:rmpl-initial-state
+  ;;                                    :env rmpl:*environment*
+  ;;                                    :initial-state ()))
+  ;;          (kirk-context (mtk-executive:make-execution-context
+  ;;                         kirk kirk-model kirk-goal kirk-init #'kirk-callback))
+  ;;          (kirk-planner (mtk-executive:simple-executive-make-planner kirk kirk-context))
+  ;;          (kirk-plan (mtk-executive:simple-executive-planner-next-plans kirk-planner))
+  ;;          (acceptor (make-instance 'mtk-executive-hunchentoot:executive-acceptor
+  ;;                                   :executive kirk
+  ;;                                   :prefix "/"
+  ;;                                   :port 8888)))
 
-      (hunchentoot:start acceptor)
+  ;;     (hunchentoot:start acceptor)
 
-      ;; Opening a REPL to keep the server thread alive...
-      ;; see https://stackoverflow.com/a/74378878
-      (sb-impl::toplevel-init))))
+  ;;     ;; Opening a REPL to keep the server thread alive...
+  ;;     ;; see https://stackoverflow.com/a/74378878
+  ;;     (sb-impl::toplevel-init)))
+  )
 
 ;; (defclass my-model-executive (mtk-executive:echo-executive)
 ;;   ((events

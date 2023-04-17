@@ -54,6 +54,7 @@
                           :trivial-features
                           :trivial-garbage
                           :trivial-indent
+                          :trivial-raw-io
                           :trivial-utf-8
                           :type-i
                           :uuid))
