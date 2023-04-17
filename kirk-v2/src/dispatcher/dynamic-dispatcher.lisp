@@ -45,7 +45,11 @@
     :initarg :verbose
     :initform nil
     :accessor verbosep
-    :documentation "Display a lot of debug info"))
+    :documentation "Display a lot of debug info")
+   (%last-message
+    :initform ""
+    :accessor last-message
+    :documentation "Track the last message printed so we don't spam the terminal with `print-when-verbose'"))
   (:documentation
    "An online dispatcher that sends events to a driver to be executed and updates a schedule as
     contingent events are observed. Assume the driver is the thing that's actually capable of
@@ -195,7 +199,7 @@
 
       ;;; Step 3 - initiating execution
 
-      (print-when-verbose dispatcher "Dispatching ~A at ~A~%" event-noops elapsed-time)
+      (print-when-verbose dispatcher "Dispatching ~A%" event-noops)
 
       ;; separate events that actually need to be executed vs noops
       (let* (real-events
@@ -211,7 +215,9 @@
 
         ;; 3.b) Update the schedule with the noop events at the exact event time
         (loop :for event-id :in noop-events
-              :do (sched:update-schedule! scheduler event-id event-time))
+              :do (progn (sched:update-schedule! scheduler event-id event-time)
+                         ;; invalidate next decision (if one exists) after updating the schedule
+                         (setf (dispatch-status-next-rted status) nil)))
 
         ;; track when events were dispatched
         (mapc (lambda (e) (setf (gethash e (history-of dispatcher)) elapsed-time))
@@ -225,5 +231,13 @@
   (tick-callback dispatcher status))
 
 (defmethod print-when-verbose ((dispatcher dynamic-dispatcher) &rest message)
-  (when (verbosep dispatcher)
-    (apply 'format t message)))
+  "Print something if the user wants a lot of debug info"
+  (when (and (verbosep dispatcher)
+             (not (equal (last-message dispatcher) message)))
+    (let* ((clock (clock-of dispatcher))
+           (start-stamp (start-timestamp-of dispatcher))
+           (elapsed-time (time:timestamp-difference (exec:clock-timestamp clock)
+                                                    start-stamp)))
+      (format t "t=~d: " (round elapsed-time))
+      (apply 'format t message)
+      (setf (last-message dispatcher) message))))
