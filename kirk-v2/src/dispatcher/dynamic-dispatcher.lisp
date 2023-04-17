@@ -124,10 +124,8 @@
          (clock (clock-of dispatcher))
          (start-stamp (start-timestamp-of dispatcher)))
 
-    (unless (sched:has-unexecuted-events-p scheduler)
+    (if (not (sched:has-unexecuted-events-p scheduler))
       ;; nothing left to do!
-      (print-when-verbose dispatcher (history-of dispatcher))
-      (print-when-verbose dispatcher "DONE!~%")
       (return-from tick nil))
 
     ;;; Step 1 - updating schedule after execution
@@ -231,7 +229,7 @@
   (tick-callback dispatcher status))
 
 (defmethod print-when-verbose ((dispatcher dynamic-dispatcher) &rest message)
-  "Print something if the user wants a lot of debug info"
+  "Print something if the user wants a lot of timestamped debug info"
   (when (and (verbosep dispatcher)
              (not (equal (last-message dispatcher) message)))
     (let* ((clock (clock-of dispatcher))
