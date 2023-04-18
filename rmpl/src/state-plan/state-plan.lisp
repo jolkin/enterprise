@@ -311,7 +311,7 @@ recursive control programs."
         (event-history (make-hash-table :test 'equal))
         out)
 
-    ;; TODO make nested defuns (labels) instead
+    ;; TODO make nested defuns (labels)
     (defun set-event-name-alias (eliminated canon)
       "Real event names from RMPL will match `+CONTROL-PROGRAM-NAME::[START|END]+'. Keep real names above
        all. We create a hash-table of name aliases that point back to either the original name, or
@@ -380,42 +380,37 @@ recursive control programs."
                  (appendf (gethash (car pair) canonical-events) (gethash (cdr pair) canonical-events))
                  (remhash (cdr pair) canonical-events)
                  (setf (gethash (cdr pair) eliminated-events) (car pair))
-                 ;; (set-event-name-alias (cdr pair) (car pair))
-                 )
+                 (set-event-name-alias (cdr pair) (car pair)))
                 (left-eliminated-p
                  (push (cdr pair) (gethash left-canonical canonical-events))
                  (setf (gethash (cdr pair) eliminated-events) left-canonical)
-                 ;; (set-event-name-alias (cdr pair) left-canonical)
-                 )
+                 (set-event-name-alias (cdr pair) left-canonical))
                 (right-eliminated-p
                  (push (car pair) (gethash right-canonical canonical-events))
                  (setf (gethash (car pair) eliminated-events) right-canonical)
-                 ;; (set-event-name-alias (car pair) right-canonical)
-                 )
+                 (set-event-name-alias (car pair) right-canonical))
                 (left-exists-p
                  (push (cdr pair) (gethash (car pair) canonical-events))
                  (setf (gethash (cdr pair) eliminated-events) (car pair))
-                 ;; (set-event-name-alias (cdr pair) (car pair))
-                 )
+                 (set-event-name-alias (cdr pair) (car pair)))
                 (t
                  (push (car pair) (gethash (cdr pair) canonical-events))
                  (setf (gethash (car pair) eliminated-events) (cdr pair))
-                 ;; (set-event-name-alias (car pair) (cdr pair))
-                 )))))))
+                 (set-event-name-alias (car pair) (cdr pair)))))))))
 
     (handler-bind ((style-warning #'muffle-warning))
       (let ((copied-events (make-hash-table :test 'eq)))
         (labels ((reduce-events (ev)
                    (multiple-value-bind (copied-event copied-event-p) (gethash ev copied-events)
                      (cond
-                       ;; (copied-event-p
-                       ;;  ;; overwrite event names so that we don't lose control-program function
-                       ;;  ;; names from the input RMPL. without this step, we would likely lose any
-                       ;;  ;; event names from the original control-program, which means we would see
-                       ;;  ;; random event names like "EV1234" get dispatched instead of something
-                       ;;  ;; useful like "+MY-TASK::START+"
-                       ;;  (odo:name-update copied-event (get-original-name (odo:name copied-event)))
-                       ;;  copied-event)
+                       (copied-event-p
+                        ;; overwrite event names so that we don't lose control-program function
+                        ;; names from the input RMPL. without this step, we would likely lose any
+                        ;; event names from the original control-program, which means we would see
+                        ;; random event names like "EV1234" get dispatched instead of something
+                        ;; useful like "+MY-TASK::START+"
+                        (odo:name-update copied-event (get-original-name (odo:name copied-event)))
+                        copied-event)
                        ((gethash ev canonical-events)
                         (setf (gethash ev copied-events) (odo:copy ev)))
                        ((gethash ev eliminated-events)

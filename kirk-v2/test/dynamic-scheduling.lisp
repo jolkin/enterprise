@@ -112,7 +112,7 @@
 
                            (incf events-observed)))))
 
-    (let ((commitments (get-commitments scheduler)))
+    (let ((commitments (sched:get-commitments scheduler)))
       (is-true (equal (gethash (list "COFFEE-READY" t) commitments) (list 30 30))
                "The coffee being ready should have been buffered to the lower bound of its range"))
 
@@ -293,7 +293,13 @@
                "The normalized lower bound of COFFEE-READY should drop to 15")
 
       (is-true (sched:update-schedule! scheduler "++LOWER-COFFEE-READY-REWOL++" 15)
-               "++LOWER-COFFEE-READY-REWOL++ scheduled"))
+               "++LOWER-COFFEE-READY-REWOL++ scheduled")
+
+      (is-true (let ((next (sched:get-next-rted scheduler)))
+                 (and (equal (sched:rted-time next) 35)
+                      (equal (length (sched:rted-events next)) 1)
+                      (equal (first (first (sched:rted-events next))) "GET-COFFEE")))
+               "We should be getting coffee next"))
 
     ;; make sure we revert when the new constraints are bad
     (let ((scheduler (make-instance 'sched:dynamic-scheduler :state-plan state-plan :reschedule-early-ctg-p t)))

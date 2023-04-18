@@ -77,6 +77,7 @@ gap."))
                                          :driver driver
                                          :clock clock
                                          :mailbox mailbox
+                                         :reschedule-early-ctg-p t
                                          :plan (first plan)
                                          :verbose (verbose-p bridge))))
 
@@ -106,6 +107,7 @@ gap."))
                                                  :driver driver
                                                  :clock clock
                                                  :mailbox mailbox
+                                                 :reschedule-early-ctg-p t
                                                  :plan (first plan)
                                                  :verbose (verbose-p bridge))))
 
@@ -155,6 +157,8 @@ gap."))
 
    Returns a list of strings"
   (ctg-event-ids (dispatch-bridge-of executive)))
+
+(defmethod current-commitments ())
 
 (defmethod exec:observe-event! ((executive kirk-executive) event-id)
   "Observe a (contingent) event at this moment"

@@ -42,9 +42,9 @@ Odo expression. This allows for easier nesting of expressions."
                                             :max-observation-delay max-observation-delay)
                        :contingent-p contingent-p))
 
-;; (defun simple (&rest args)
-;;   "Alias for `simple-temporal'"
-;;   (apply #'simple-temporal args))
+(defun simple (&rest args)
+  "Alias for `simple-temporal'"
+  (apply #'simple-temporal args))
 
 (defun relaxable (constraint &rest rest)
   (let ((odo-constraint (odo:make-constraint constraint)))

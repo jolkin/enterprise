@@ -7,6 +7,7 @@
                           :closer-mop
                           :bordeaux-threads
                           :cffi
+                          :cl-ansi-term
                           :cl-dot
                           :cl-fad
                           :cl-heap

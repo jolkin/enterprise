@@ -35,6 +35,7 @@ you and many of the annoying things to implement (like pausing planning)."
     :initform "NO-NAME"
     :reader executive-name)
    (clock
+    :initarg :clock
     :initform (make-clock :wall-clock)
     :reader clock-of)
    (verbose

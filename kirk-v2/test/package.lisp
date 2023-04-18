@@ -13,7 +13,8 @@
                       (#:tc #:temporal-controllability)
                       (#:tn #:temporal-networks)
                       (#:exec #:mtk-executive))
-    (:export #:make-variable-state-plan)
+    (:export #:make-coffee-state-plan
+             #:make-variable-state-plan)
     (:import-from #:fiveam #:is #:is-true #:is-false))
 
 (in-package #:kirk-v2-tests)

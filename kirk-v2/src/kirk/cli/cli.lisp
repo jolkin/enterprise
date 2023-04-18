@@ -168,8 +168,9 @@
          (rmpl-package-name (intern (string-upcase package-name)))
          (clock (mtk-executive:make-clock (if simulate-p :simulated-clock :wall-clock)))
          (start-timestamp (mtk-executive:clock-timestamp clock))
-         (should-output-p (not as-json))
-         schedule
+         ;; (should-output-p (not as-json))
+         (progress 0)
+         (schedule (list '("What" "When (s)")))
          donep)
 
     ;; TODO put this in a try catch to make sure the package name is correct
@@ -187,11 +188,12 @@
                     (event-timestamp (mtk-executive:time-of message))
                     (elapsed-time (mtk-executive:seconds-elapsed start-timestamp event-timestamp))
                     (event-time (if timestamp-p event-timestamp elapsed-time)))
-               (setf schedule (append schedule (list (cons event-name event-time))))
-               (when should-output-p
-                 (format t "Execute ~A at t=~A~%" event-name event-time))
+               (setf schedule (append schedule (list (list event-name (format nil "~d" event-time)))))
+               ;; (when should-output-p
+               ;;   (format t "Execute ~A at t=~A~%" event-name event-time))
                (when (equal event-name "+End-Execution+")
-                 (setf donep t)))))
+                 (setf donep t))
+               )))
 
       (let* ((child-executive (make-instance 'echo-executive))
              (kirk (make-instance 'kirk-v2:kirk-executive
@@ -229,22 +231,37 @@
                (monitoring-thread
                  (bt:make-thread (lambda ()
                                    (progn
-                                     (format t "Contingent Events: ~{~a~^, ~}~%" ctg-event-ids)
+                                     ;; (format t "Contingent Events: ~{~a~^, ~}~%" ctg-event-ids)
                                      (loop :while (not donep)
                                            :do (let* ((keyboard-event (read-event))
-                                                      (maybe-number (digit-char-p (keypress-character keyboard-event))))
-                                                 (when (not (null maybe-number))
-                                                   (format t "Observing: ~S~%" (nth maybe-number ctg-event-ids))
-                                                   (mtk-executive:observe-event! kirk (nth maybe-number ctg-event-ids)))))))))))
+                                                      (maybe-number (digit-char-p (keypress-character keyboard-event)))
+                                                      (maybe-event (if (not (null maybe-number))
+                                                                       (nth maybe-number ctg-event-ids)
+                                                                       nil))
+                                                      (event-time (format nil "~d"
+                                                                          (mtk-executive:seconds-elapsed start-timestamp (mtk-executive:clock-timestamp clock)))))
+                                                 (when (not (null maybe-event))
+                                                   ;; (format t "Observing: ~S~%" (nth maybe-number ctg-event-ids))
+                                                   ;; TODO can we run this in the same thread as the dispatcher? there could be a race condition. what if we update the schedule and invalidate the rted while it's in the middle of a `tick'?
+                                                   (mtk-executive:observe-event! kirk maybe-event)
+                                                   (setf schedule (append schedule (list (list maybe-event event-time))))))))))))
+
+          ;; let the user know which contingent events are expected to be observed
+          (when (plusp (length ctg-event-ids))
+            (format t "Contingent Events:~%")
+            (loop :for e :from 0 :to (- (length ctg-event-ids) 1)
+                  :do (format t "  ~d: ~a~%" e (nth e ctg-event-ids)))))
 
         ;; keep track of the time and keep the main thread alive while we schedule on one thread and
         ;; prompt for ctg events on another
         (loop :while (not donep)
               :do (progn
                     (when verbosep
-                      (format t "t=~d~%" (mtk-executive:seconds-elapsed start-timestamp
-                                                                        (mtk-executive:clock-timestamp clock))))
-                    (sleep 1)))))))
+                      (format t "t=~d~%"
+                              (mtk-executive:seconds-elapsed start-timestamp (mtk-executive:clock-timestamp clock))))
+                    (sleep 1)))
+
+        (term:table schedule :column-width (list 48 9))))))
 
 (defun serve-kirk (verbosep)
   "Open a communication channel with Kirk"

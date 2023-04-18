@@ -93,6 +93,9 @@
    Returns a list of (list string contingent-p)"
   (alex:hash-table-keys (sched:get-commitments (scheduler-of dispatcher))))
 
+(defmethod commitments ((dispatcher dynamic-dispatcher))
+  (sched:get-commitments (scheduler-of dispatcher)))
+
 (defstruct dispatch-status
   message
   next-rted)
@@ -153,14 +156,16 @@
                                 ;; FYI `execution-time' is a timestamp. the scheduler uses time
                                 ;; relative to the start event, hence `elapsed-time'
                                 (let ((elapsed-time (time:timestamp-difference execution-time start-stamp)))
-                                  (multiple-value-bind (recorded-p already-executed too-early too-late)
+                                  (multiple-value-bind (recorded-p already-executed too-early too-late inf-delay)
                                       (sched:update-schedule! scheduler event-id elapsed-time)
-                                    (when (not recorded-p)
+                                    (if (not recorded-p)
                                       ;; TODO also invalidate the history so we maybe try to schedule again?
-                                      (print-when-verbose dispatcher "~A Failed: ~A~%" event-id
-                                                          (cond (already-executed "Already executed")
-                                                                (too-early "Too early")
-                                                                (too-late "Too late"))))))))
+                                      (print-when-verbose dispatcher "~A not scheduled: ~A~%" event-id
+                                                          (cond (already-executed "already executed")
+                                                                (too-early "too early")
+                                                                (too-late "too late")
+                                                                (inf-delay "γ = ∞")))
+                                      (print-when-verbose dispatcher "~A execution confirmed at ~A" event-id elapsed-time))))))
 
              ;; invalidate next decision (if one exists) after updating the schedule
              (setf (dispatch-status-next-rted status) nil))))))
@@ -181,6 +186,8 @@
                              (sched:rted-events (dispatch-status-next-rted status)))
                         (sched:rted-time (dispatch-status-next-rted status)))
 
+    ;; (break "here")
+
     ;; double check we haven't already tried to dispatch this decision
     ;; TODO there might be a bug in the reduce loop. should it be an 'or' over all? and init with nil?
     (when (reduce #'(lambda (prev event-noop)
@@ -190,7 +197,7 @@
 
       ;; we need to wait for the driver to let us know these events have been executed. they should
       ;; (hopefully) be showing up in the messages momentarily
-      ;; (print-when-verbose dispatcher "We already tried to dispatch ~A~%" (dispatch-status-next-rted status))
+      (print-when-verbose dispatcher "We already tried to dispatch ~A~%" (dispatch-status-next-rted status))
       (return-from tick t))
 
     ;; try to send the decision to the driver.
@@ -203,12 +210,12 @@
       (if (not (<= (- event-time elapsed-time) (epsilon-of dispatcher)))
         ;; it's too early to dispatch the next decision, so run this loop again and hopefully enough
         ;; time passes
-        ;; (print-when-verbose dispatcher "Too early to dispatch ~A~%" event-noops)
+        (print-when-verbose dispatcher "Too early to dispatch ~{~a~^, ~}~%" event-noops)
         (return-from tick t))
 
       ;;; Step 3 - initiating execution
 
-      (print-when-verbose dispatcher "Dispatching ~A~%" event-noops)
+      (print-when-verbose dispatcher "Dispatching ~{~a~^, ~}~%" event-noops)
 
       ;; separate events that actually need to be executed vs noops
       (let* (real-events
@@ -247,6 +254,6 @@
            (start-stamp (start-timestamp-of dispatcher))
            (elapsed-time (time:timestamp-difference (exec:clock-timestamp clock)
                                                     start-stamp)))
-      (format t "t=~d: " (round elapsed-time))
+      (format t "DISP: t=~d: " (round elapsed-time))
       (apply 'format t message)
       (setf (last-message dispatcher) message))))

@@ -62,8 +62,9 @@
           (ecase controllability-type
             (:strong
              'temporal-controllability:strong-controllability-checker)
+            ;; delay controllability degenerates to dynamic controllability if no delay
             (:dynamic
-             'temporal-controllability:dynamic-controllability-checker)))
+             'temporal-controllability:delay-controllability-checker)))
     (multiple-value-bind (consistent conflict)
         (tn:temporal-network-consistent? network)
       (let (ss-conflict

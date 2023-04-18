@@ -13,6 +13,7 @@
            #:execute-now!
            #:confirm-execution!
            #:waiting?
-           #:all-events))
+           #:all-events
+           #:commitments))
 
 (in-package #:kirk-v2/dispatcher)

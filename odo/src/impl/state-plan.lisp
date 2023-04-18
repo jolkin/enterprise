@@ -86,6 +86,7 @@
 (defmethod odo:constraint-iterator ((self %state-plan))
   (odo:make-hash-table-value-iterator (constraint-ht self)))
 
+;; TODO does adding to state space need to fail gracefully if the event has already been added?
 (defun %add-episode-scope (state-plan e)
   (let ((start-event (odo:start-event e))
         (end-event (odo:end-event e)))

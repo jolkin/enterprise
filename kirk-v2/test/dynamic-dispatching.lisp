@@ -1,4 +1,16 @@
-(in-package #:kirk-v2-tests)
+(uiop:define-package #:kirk-v2-tests/dynamic-dispatching
+    (:use #:cl
+          #:alexandria
+          #:fiveam
+          #:kirk-v2
+          #:%kirk-v2/scheduler/dynamic
+          #:kirk-v2-tests)
+    (:local-nicknames (#:sched #:kirk-v2/scheduler)
+                      (#:disp #:kirk-v2/dispatcher)
+                      (#:exec #:mtk-executive))
+    (:import-from #:fiveam #:is #:is-true #:is-false))
+
+(in-package #:kirk-v2-tests/dynamic-dispatching)
 
 (fiveam:def-suite :kirk-v2/dynamic-dispatching :in :kirk-v2)
 (fiveam:in-suite :kirk-v2/dynamic-dispatching)
@@ -38,7 +50,7 @@
   ;; test that each iteration of the dispatcher is doing what it should
   ;; we'll be stepping through the entire schedule of the coffee example
 
-  (let* ((state-plan (make-coffee-state-plan "test morning coffee"))
+  (let* ((state-plan (kirk-v2-tests:make-coffee-state-plan "test morning coffee"))
          (clock (exec:make-clock :simulated-clock))
          (start-stamp (exec:clock-timestamp clock))
          (mailbox (safe-queue:make-mailbox))
@@ -169,7 +181,7 @@
 (fiveam:def-test dynamic-dispatcher-preempted-ctg-event ()
   ;; test that each iteration of the dispatcher is doing what it should
 
-  (let* ((state-plan (make-coffee-state-plan "test morning coffee"))
+  (let* ((state-plan (kirk-v2-tests:make-coffee-state-plan "test morning coffee"))
          (clock (exec:make-clock :simulated-clock))
          (start-stamp (exec:clock-timestamp clock))
          (mailbox (safe-queue:make-mailbox))
@@ -231,7 +243,7 @@
 (fiveam:def-test dynamic-dispatcher-early-ctg-event ()
   ;; test that each iteration of the dispatcher is doing what it should
 
-  (let* ((state-plan (make-coffee-state-plan "test morning coffee"))
+  (let* ((state-plan (kirk-v2-tests:make-coffee-state-plan "test morning coffee"))
          (clock (exec:make-clock :simulated-clock))
          (start-stamp (exec:clock-timestamp clock))
          (mailbox (safe-queue:make-mailbox))

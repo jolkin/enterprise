@@ -311,8 +311,6 @@
     ;; return an RTED
     (make-rted :time time :events events)))
 
-;; TODO do we ignore observations with infinite delay?
-
 (defmethod sched:update-schedule! ((scheduler sched:dynamic-scheduler) event-id execution-time)
   "Record the time when an event occurred. Update remaining commitments. May be free or contingent
    event. Mostly Figs 5 and 6. The outer function controls rescheduling logic. The inner function,
@@ -334,28 +332,32 @@
     - bool - already executed
     - bool - did not schedule because it was too early
     - bool - did not schedule because it was too late
-    - bool - scheduled, but the contingent event with observation delay arrived early"
+    - bool - scheduled, but the contingent event with observation delay arrived early
+    - bool - not scheduled because delay was infinite and we cannot trust the observation"
   (let ((strict-ctg-p (reschedulep scheduler)))
-    (multiple-value-bind (successp already-executed-p too-early-p too-late-p early-ctg-p)
+    (multiple-value-bind (successp already-executed-p too-early-p too-late-p early-ctg-p inf-delay-p)
         (%update-schedule! scheduler event-id execution-time :strict-ctg-p strict-ctg-p)
 
       (when successp
-        (return-from sched:update-schedule! (values successp already-executed-p too-early-p too-late-p early-ctg-p)))
+        (return-from sched:update-schedule! (values successp already-executed-p too-early-p too-late-p early-ctg-p inf-delay-p)))
 
-      (when (and early-ctg-p strict-ctg-p)
-        ;; a contingent event arrived before we were expecting it and we're allowed to reschedule
-        (print-when-verbose scheduler "Rescheduling allowed: trying to reschedule ~A at ~A~%" event-id execution-time)
-        (let ((rescheduled-p (sched:maybe-reschedule scheduler event-id execution-time)))
-          (print-when-verbose scheduler "~A rescheduling ~A~%" (if rescheduled-p "Success" "Failure") event-id))
+      (if (and early-ctg-p strict-ctg-p (sched:maybe-reschedule scheduler event-id execution-time))
+          ;; a contingent event arrived before we were expecting it and we're allowed to reschedule
+          (progn
+            (print-when-verbose scheduler "Rescheduled ~A at ~A~%" event-id execution-time)
+            ;; (print-when-verbose scheduler "~A rescheduling ~A~%" (if rescheduled-p "Success" "Failure") event-id)
+            ;; regardless of whether rescheduling worked, we need to actually schedule this ctg event.
+            ;; do it again, but don't set strict-ctg-p so, in the event the rescheduling was
+            ;; unsuccessful, it buffers the ctg event to its original lower bound
+            (%update-schedule! scheduler event-id execution-time))
 
-        ;; regardless of whether rescheduling worked, we need to actually schedule this ctg event.
-        ;; do it again, but don't set strict-ctg-p so, in the event the rescheduling was
-        ;; unsuccessful, it buffers the ctg event to its original lower bound
-        (%update-schedule! scheduler event-id execution-time)))))
+          ;; must have failed updating the schedule
+          (values successp already-executed-p too-early-p too-late-p early-ctg-p inf-delay-p)))))
 
 (defmethod %update-schedule! ((scheduler sched:dynamic-scheduler) event-id execution-time
                                    &key (strict-ctg-p nil))
   "See `sched:update-schedule!'"
+  (print-when-verbose scheduler "Trying to %update-schedule! ~A at ~A~%" event-id execution-time)
   (with-slots (distances edges stnu zero-point events executed-events gamma tolerance) scheduler
     (let* ((node (find-event scheduler event-id))
            ;; FYI the contingent-constraint only lives in the STNU, hence node-in-stnu
@@ -374,8 +376,6 @@
 
            (already-executed (not (null (gethash event-id executed-events))))
 
-           ;; TODO we need a little fudge factor here. the Z -> actual start event bounds of [0, 0] are too tight
-
            ;; enforce -D(X,Z) < T <= D(Z,X) for free events
            ;; enforce D(Z,X) - lower < T <= D(Z,X) for contingent events
            (too-early (if (not contingent-p)
@@ -383,6 +383,11 @@
                           (< recorded-execution-time (- D_ZX (slot-value contingent-constraint 'tn:lower-bound)))))
            (too-late (< D_ZX recorded-execution-time))
            (early-ctg-event nil))
+
+      ;; an observation with infinite delay arrived. we ignore it because we cannot back the
+      ;; observation out to a fixed time in the temporal constraint
+      (when (= fixed-delay utils:+double-inf+)
+        (return-from %update-schedule! (values nil already-executed too-early too-late early-ctg-event t)))
 
       ;; If a contingent event arrives too early, "buffer" it until the window from VDC, which is
       ;; its lower bound + observation delay
@@ -396,11 +401,11 @@
           ;; a contingent event with delay isn't respecting the lower bounds of its fixed-delay equivalent
           (when (< recorded-execution-time ctg-earliest-time)
             (setf early-ctg-event t)
-            (print-when-verbose scheduler "~A observed at ~A, earliest is ~A~%" event-id execution-time ctg-earliest-time)
+            (print-when-verbose scheduler "~A observed at ~A, earliest is ~A~%" event-id recorded-execution-time ctg-earliest-time)
 
             (when strict-ctg-p
               (print-when-verbose scheduler "strict-ctg-p is t - cannot buffer ~A~%" event-id)
-              (return-from %update-schedule! (values nil already-executed too-early too-late early-ctg-event)))
+              (return-from %update-schedule! (values nil already-executed too-early too-late early-ctg-event nil)))
 
             (setf recorded-execution-time ctg-earliest-time))))
 
@@ -414,7 +419,7 @@
                                   (too-early "Too early")
                                   (too-late "Too late"))
                             (- D_XZ) D_ZX)
-        (return-from %update-schedule! (values nil already-executed too-early too-late early-ctg-event)))
+        (return-from %update-schedule! (values nil already-executed too-early too-late early-ctg-event nil)))
 
       ;; mark the event executed
       (setf (gethash event-id executed-events) t)
@@ -478,9 +483,9 @@
             (sink-dijkstra scheduler)))
 
       (print-when-verbose scheduler "Success scheduling ~A~%" event-id)
-      ;; (t #'invoke-debugger)
+
       ;; execution was recorded
-      (values t already-executed too-early too-late early-ctg-event))))
+      (values t already-executed too-early too-late early-ctg-event nil))))
 
 (defmethod sched:get-commitments ((scheduler sched:dynamic-scheduler))
   "Get a hash table of time ranges when events may be scheduled.
@@ -546,6 +551,7 @@
          (vdc-stnu (vdc-stnu-of scheduler))
          (fixed-delay-stnu (tc:convert-variable-to-fixed-delay vdc-stnu))
          did-reschedule-p)
+
     (multiple-value-bind (controllable-p conflict orig-rev-graph gamma full-rev-graph)
         ;; check controllability. if controllable, reset scheduling for this new STNU
         (tc:delay-controllable? fixed-delay-stnu)
@@ -561,15 +567,41 @@
             ;; will overwrite the current progress in the STNU
             (set-slots! scheduler fixed-delay-stnu full-rev-graph gamma)
 
+            ;; (print "fast forwarding...")
             ;; fast-forward to this same point in the STNU
             (loop :for executed-event-id :being the hash-key :in original-executed-events
                   :unless (equal executed-event-id +ZERO-POINT+)
                     :do
                        (let ((original-time (gethash (list +ZERO-POINT+ executed-event-id) original-distances)))
+                         ;; (format t "scheduling ~A again~%" executed-event-id)
                          (%update-schedule! scheduler executed-event-id original-time)))
 
             (setf did-reschedule-p t)
-            (print-when-verbose scheduler "Rescheduled ~A and rebuilt FAST-EX vars~%" event-id))
+            (print-when-verbose scheduler "Rescheduled ~A and rebuilt FAST-EX vars~%" event-id)
+            (when (verbosep scheduler)
+              (format t "~%NEW VARIABLE-DELAY STNU:~%")
+              (tn:do-constraints (constraint vdc-stnu)
+                (format t "~A ~A ~A  [~A, ~A] ~A~%"
+                        (tn:name (tn:from-event constraint))
+                        (if (tn:controllable? (tn:to-event constraint)) "->" "=>")
+                        (tn:name (tn:to-event constraint))
+                        (tn:lower-bound constraint)
+                        (tn:upper-bound constraint)
+                        (if (tn:controllable? (tn:to-event constraint))
+                            " "
+                            (format nil "γ=[~A,~A]" (tn:min-observation-delay constraint) (tn:max-observation-delay constraint)))))
+
+              (format t "~%NEW FIXED-DELAY STNU:~%")
+              (tn:do-constraints (constraint fixed-delay-stnu)
+                (format t "~A ~A ~A  [~A, ~A] ~A~%"
+                        (tn:name (tn:from-event constraint))
+                        (if (tn:controllable? (tn:to-event constraint)) "->" "=>")
+                        (tn:name (tn:to-event constraint))
+                        (tn:lower-bound constraint)
+                        (tn:upper-bound constraint)
+                        (if (tn:controllable? (tn:to-event constraint))
+                            " "
+                            (format nil "γ=~A" (tn:min-observation-delay constraint)))))))
 
           ;; revert to the original STNU
           (progn
@@ -758,6 +790,7 @@
 
 (defmethod print-when-verbose ((scheduler sched:dynamic-scheduler) &rest message)
   (when (verbosep scheduler)
+    (format t "SCHED: ")
     (apply 'format t message)))
 
 (defun round-int (num)
@@ -765,4 +798,3 @@
         ((= num utils:+double-negative-inf+) utils:+double-negative-inf+)
         (t (round num))))
 
-;; TODO can we get event labels from RMPL?

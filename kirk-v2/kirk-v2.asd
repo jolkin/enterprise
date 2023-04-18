@@ -25,6 +25,7 @@
   :perform (test-op (op c) (symbol-call :fiveam :run! :kirk-v2))
   :depends-on ("40ants-doc"
                "alexandria"
+               "cl-ansi-term"
                "hunchentoot"
                "mtk-executive"
                "mtk-executive+hunchentoot"
