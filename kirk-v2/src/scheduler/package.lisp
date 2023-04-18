@@ -32,6 +32,7 @@
    #:update-schedule!
    #:freeze-ctg
    #:get-next-rted
+   #:get-commitments
    #:rted-events
    #:rted-time
    #:vdc-stnu-of

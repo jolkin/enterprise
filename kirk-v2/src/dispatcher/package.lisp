@@ -8,9 +8,11 @@
                     (#:time #:local-time))
   (:export #:dynamic-dispatcher
            #:simulated-dispatcher
+           #:run-dispatcher
            #:observe-event!
            #:execute-now!
            #:confirm-execution!
-           #:waiting?))
+           #:waiting?
+           #:all-events))
 
 (in-package #:kirk-v2/dispatcher)

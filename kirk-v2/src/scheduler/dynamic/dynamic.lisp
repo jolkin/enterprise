@@ -259,7 +259,7 @@
    Returns an RTED struct, else nil if no rted remains"
 
   (let ((enabled-events (get-enabled-events scheduler))
-        (commitments (get-commitments scheduler)))
+        (commitments (sched:get-commitments scheduler)))
     (collect-rted enabled-events commitments)))
 
 (defun collect-rted (enabled-events commitments)
@@ -482,7 +482,7 @@
       ;; execution was recorded
       (values t already-executed too-early too-late early-ctg-event))))
 
-(defmethod get-commitments ((scheduler sched:dynamic-scheduler))
+(defmethod sched:get-commitments ((scheduler sched:dynamic-scheduler))
   "Get a hash table of time ranges when events may be scheduled.
 
    Returns { `(event-id contingent-p) : `(lower upper) }"

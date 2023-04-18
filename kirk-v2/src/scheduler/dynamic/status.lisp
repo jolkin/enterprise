@@ -19,7 +19,7 @@
   "Returns a list of `pending-ctg' that we're waiting to observe"
 
   (let ((enabled-events (get-enabled-events scheduler))
-        (commitments (get-commitments scheduler)))
+        (commitments (sched:get-commitments scheduler)))
     (enabled-ctg-events enabled-events commitments)))
 
 (defun enabled-ctg-events (enabled-events commitments)

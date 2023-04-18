@@ -86,6 +86,13 @@
   (let ((scheduler (scheduler-of dispatcher)))
     (sched:waiting-for-ctg scheduler)))
 
+(defmethod all-events ((dispatcher dynamic-dispatcher))
+  "Get all the events in this temporal problem. Includes executed and unexecuted events. Events are
+   not guaranteed to be listed in ascending temporal order.
+
+   Returns a list of (list string contingent-p)"
+  (alex:hash-table-keys (sched:get-commitments (scheduler-of dispatcher))))
+
 (defstruct dispatch-status
   message
   next-rted)

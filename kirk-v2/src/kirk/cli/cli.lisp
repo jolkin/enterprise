@@ -219,34 +219,31 @@
 
         (mtk-executive:execute-plan! kirk-context kirk-plan)
 
+        ;; TODO map events to characters?
+
         ;; HACK we need to query the dispatcher to get pending ctg events. it takes a couple cycles
-        ;; for the executive to create the dispatcher on another thread
-        ;; (sleep 1)
+        ;; for the executive to create the dispatcher get ready to schedule on another thread
+        (sleep 1)
 
-        ;; (progn (unread-char (read-char)) (list (listen) (read-char)))
-
-        (let (;; (monitoring-thread
-              ;;   (bt:make-thread (lambda ()
-              ;;                     (loop :while (not donep)
-              ;;                           :do (let* ((outstanding-ctg-events (kirk-v2/executive:waiting-for-ctg? kirk))
-              ;;                                      (event-time (if (not (null outstanding-ctg-events))
-              ;;                                                      ;; (prompt (format nil "Press SPC when ~A is executed" (sched:pending-ctg-event-id (first outstanding-ctg-events))))
-              ;;                                                      (print (sched:pending-ctg-event-id (first outstanding-ctg-events)))
-              ;;                                                      (sleep 1))))
-              ;;                                 (when (not (null event-time))
-              ;;                                   (print event-time)))))))
-              (clock-thread
-                (bt:make-thread (lambda ()
-                                  (loop :while (not donep)
-                                        :do (let ((keyboard-event (read-event)))
-                                              (print (eq #\Space (keypress-character keyboard-event))))))))))
+        (let* ((ctg-event-ids (kirk-v2/executive:list-ctg-events kirk))
+               (monitoring-thread
+                 (bt:make-thread (lambda ()
+                                   (progn
+                                     (format t "Contingent Events: ~{~a~^, ~}~%" ctg-event-ids)
+                                     (loop :while (not donep)
+                                           :do (let* ((keyboard-event (read-event))
+                                                      (maybe-number (digit-char-p (keypress-character keyboard-event))))
+                                                 (when (not (null maybe-number))
+                                                   (format t "Observing: ~S~%" (nth maybe-number ctg-event-ids))
+                                                   (mtk-executive:observe-event! kirk (nth maybe-number ctg-event-ids)))))))))))
 
         ;; keep track of the time and keep the main thread alive while we schedule on one thread and
         ;; prompt for ctg events on another
         (loop :while (not donep)
               :do (progn
-                    (format t "t=~d~%" (mtk-executive:seconds-elapsed start-timestamp
-                                                                      (mtk-executive:clock-timestamp clock)))
+                    (when verbosep
+                      (format t "t=~d~%" (mtk-executive:seconds-elapsed start-timestamp
+                                                                        (mtk-executive:clock-timestamp clock))))
                     (sleep 1)))))))
 
 (defun serve-kirk (verbosep)

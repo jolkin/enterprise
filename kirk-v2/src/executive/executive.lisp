@@ -37,6 +37,10 @@
    (%verbose
     :initarg :verbose
     :reader verbose-p)
+   (ctg-event-ids
+    :accessor ctg-event-ids
+    :initform ()
+    :documentation "Track characters to use to represent events")
    (%dispatcher
     :accessor dispatcher-of
     :documentation "The component in charge of deciding when to act"))
@@ -55,7 +59,7 @@ gap."))
                                          :driver driver
                                          :plan (first plan))))
 
-    (dispatcher::run-dispatcher real-dispatcher)))
+    (dispatcher:run-dispatcher real-dispatcher)))
 
 (defclass dynamic-dispatch-bridge (dispatch-bridge)
   ())
@@ -69,15 +73,20 @@ gap."))
                                 :plan (first plan)
                                 :clock clock
                                 :mailbox mailbox))
-         (real-dispatcher (make-instance 'dispatcher::dynamic-dispatcher
+         (real-dynamic-dispatcher (make-instance 'dispatcher::dynamic-dispatcher
                                          :driver driver
                                          :clock clock
                                          :mailbox mailbox
                                          :plan (first plan)
                                          :verbose (verbose-p bridge))))
 
-    (setf (dispatcher-of bridge) real-dispatcher)
-    (dispatcher::run-dispatcher real-dispatcher)))
+    ;; track contingent event IDs so we can help the user monitor events
+    (setf (ctg-event-ids bridge)
+          (map 'list #'first (remove-if-not #'second
+                                            (dispatcher:all-events real-dynamic-dispatcher))))
+
+    (setf (dispatcher-of bridge) real-dynamic-dispatcher)
+    (dispatcher:run-dispatcher real-dynamic-dispatcher)))
 
 (defclass simulated-dispatch-bridge (dispatch-bridge)
   ()
@@ -100,8 +109,16 @@ gap."))
                                                  :plan (first plan)
                                                  :verbose (verbose-p bridge))))
 
+    ;; track contingent event IDs so we can help the user monitor events
+    (setf (ctg-event-ids bridge)
+          (map 'list #'first (remove-if-not #'second
+                                            (dispatcher:all-events real-dynamic-dispatcher))))
+
+    ;; keep a reference to the actual dispatcher
     (setf (dispatcher-of bridge) real-dynamic-dispatcher)
-    (dispatcher::run-dispatcher real-dynamic-dispatcher)))
+
+    ;; kick off dispatching
+    (dispatcher:run-dispatcher real-dynamic-dispatcher)))
 
 (defmethod exec:simple-executive-make-planner ((executive kirk-executive) context &key)
   (planner::make-planner (exec:goal-of context)))
@@ -132,5 +149,13 @@ gap."))
     (list (values event-name (list lower-bound upper-bound)))"
   (dispatcher:waiting? (dispatcher-of (dispatch-bridge-of executive))))
 
+(defmethod list-ctg-events ((executive kirk-executive))
+  "Get the contingent events that need to be monitored. Includes executed and unexecuted events.
+   Events are not guaranteed to be listed in ascending temporal order.
+
+   Returns a list of strings"
+  (ctg-event-ids (dispatch-bridge-of executive)))
+
 (defmethod exec:observe-event! ((executive kirk-executive) event-id)
-  "Observe a contingent event")
+  "Observe a (contingent) event at this moment"
+  (dispatcher:observe-event! (dispatcher-of (dispatch-bridge-of executive)) event-id))
