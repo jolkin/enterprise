@@ -567,13 +567,11 @@
             ;; will overwrite the current progress in the STNU
             (set-slots! scheduler fixed-delay-stnu full-rev-graph gamma)
 
-            ;; (print "fast forwarding...")
             ;; fast-forward to this same point in the STNU
             (loop :for executed-event-id :being the hash-key :in original-executed-events
                   :unless (equal executed-event-id +ZERO-POINT+)
                     :do
                        (let ((original-time (gethash (list +ZERO-POINT+ executed-event-id) original-distances)))
-                         ;; (format t "scheduling ~A again~%" executed-event-id)
                          (%update-schedule! scheduler executed-event-id original-time)))
 
             (setf did-reschedule-p t)
