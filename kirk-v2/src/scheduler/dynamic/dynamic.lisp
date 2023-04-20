@@ -342,14 +342,28 @@
         (return-from sched:update-schedule! (values successp already-executed-p too-early-p too-late-p early-ctg-p inf-delay-p)))
 
       (if (and early-ctg-p strict-ctg-p (sched:maybe-reschedule scheduler event-id execution-time))
-          ;; a contingent event arrived before we were expecting it and we're allowed to reschedule
-          (progn
+          ;; a contingent event arrived before we were expecting it and we're allowed to reschedule.
+          ;; we need to schedule both the event and the lower bound of its normalized form. the
+          ;; `++LOWER-...-REWOL++' naming scheme is found in the implemenation of the Morris n^4 DC
+          ;; check in the temporal-controllability system (which is what's used to generate the
+          ;; AllMax graph)
+          (let* ((normalized-lower-bound-event-id (format nil "++LOWER-~A-REWOL++" event-id))
+                 (normalized-lower-bound-lower-bound (first (gethash (list normalized-lower-bound-event-id nil) (sched:get-commitments scheduler)))))
+
             (print-when-verbose scheduler "Rescheduled ~A at ~A~%" event-id execution-time)
-            ;; (print-when-verbose scheduler "~A rescheduling ~A~%" (if rescheduled-p "Success" "Failure") event-id)
-            ;; regardless of whether rescheduling worked, we need to actually schedule this ctg event.
-            ;; do it again, but don't set strict-ctg-p so, in the event the rescheduling was
-            ;; unsuccessful, it buffers the ctg event to its original lower bound
-            (%update-schedule! scheduler event-id execution-time))
+            ;; schedule the lower bound of the normalized ctg constraint first. don't continue unless successful
+            (multiple-value-bind (successp already-executed-p too-early-p too-late-p early-ctg-p inf-delay-p)
+                (%update-schedule! scheduler normalized-lower-bound-event-id normalized-lower-bound-lower-bound)
+              (if successp
+                  ;; we can schedule the contingent event early! we need to actually schedule this
+                  ;; ctg event. do it again, but don't set strict-ctg-p so, in the event the
+                  ;; rescheduling was unsuccessful, it buffers the ctg event to its original lower
+                  ;; bound
+                  (%update-schedule! scheduler event-id execution-time)
+                  ;; we failed to reschedule the lower bound of the normalized ctg constraint for some reason
+                  (values successp already-executed-p too-early-p too-late-p early-ctg-p inf-delay-p)))
+            ;; (%update-schedule! scheduler normalized-lower-bound-event-id normalized-lower-bound-lower-bound)
+            )
 
           ;; must have failed updating the schedule
           (values successp already-executed-p too-early-p too-late-p early-ctg-p inf-delay-p)))))
@@ -375,28 +389,18 @@
            (recorded-execution-time (- execution-time fixed-delay))
 
            (already-executed (not (null (gethash event-id executed-events))))
-
-           ;; enforce -D(X,Z) < T <= D(Z,X) for free events
-           ;; enforce D(Z,X) - lower < T <= D(Z,X) for contingent events
-           (too-early (if (not contingent-p)
-                          (< recorded-execution-time (- D_XZ))
-                          (< recorded-execution-time (- D_ZX (slot-value contingent-constraint 'tn:lower-bound)))))
-           (too-late (< D_ZX recorded-execution-time))
-           (early-ctg-event nil))
-
-      ;; an observation with infinite delay arrived. we ignore it because we cannot back the
-      ;; observation out to a fixed time in the temporal constraint
-      (when (= fixed-delay utils:+double-inf+)
-        (return-from %update-schedule! (values nil already-executed too-early too-late early-ctg-event t)))
+           (early-ctg-event nil)
+           too-early
+           too-late)
 
       ;; If a contingent event arrives too early, "buffer" it until the window from VDC, which is
       ;; its lower bound + observation delay
       (when contingent-p
         (let* ((ctg-upper (slot-value contingent-constraint 'tn:upper-bound))
                (ctg-lower (slot-value contingent-constraint 'tn:lower-bound))
-               ;; TODO we actually do need to subtract observation delay it seems
                (ctg-range (- ctg-upper ctg-lower))
-               (ctg-earliest-time (- D_ZX ctg-range)))
+               ;; (ctg-earliest-time (- D_ZX ctg-range))
+               (ctg-earliest-time (- D_XZ)))
 
           ;; a contingent event with delay isn't respecting the lower bounds of its fixed-delay equivalent
           (when (< recorded-execution-time ctg-earliest-time)
@@ -410,6 +414,14 @@
             (setf recorded-execution-time ctg-earliest-time))))
 
       (print-when-verbose scheduler "Scheduling ~A (~A) at ~A~%" event-id (if contingent-p "ctg" "free") recorded-execution-time)
+
+      ;; enforce -D(X,Z) < T <= D(Z,X) for free events
+      ;; enforce D(Z,X) - lower < T <= D(Z,X) for contingent events
+      (setf too-early (if (not contingent-p)
+                          (< recorded-execution-time (- D_XZ))
+                          (< recorded-execution-time (- D_ZX
+                                                        (slot-value contingent-constraint 'tn:lower-bound)))))
+      (setf too-late (< D_ZX recorded-execution-time))
 
       (when (or already-executed too-early too-late)
         (print-when-verbose scheduler "Failed to schedule ~A at ~A: ~A. Execution window: [~A, ~A]~%"

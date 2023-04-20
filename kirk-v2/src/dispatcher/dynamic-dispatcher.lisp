@@ -172,6 +172,7 @@
 
     ;; a contingent event came in. we are forced to get a new decision
     (when (rted-invalidated-p dispatcher)
+      (print-when-verbose dispatcher "Invalidated RTED")
       (setf (dispatch-status-next-rted status) nil)
       (setf (rted-invalidated-p dispatcher) nil))
 

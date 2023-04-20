@@ -240,7 +240,7 @@
     (is-true (equal (gethash "GET-COFFEE" (history-of driver)) 47)
              "GET-COFFEE should have been executed at 47")))
 
-(fiveam:def-test dynamic-dispatcher-early-ctg-event ()
+(fiveam:def-test dynamic-dispatcher-buffer-early-ctg-event ()
   ;; test that each iteration of the dispatcher is doing what it should
 
   (let* ((state-plan (kirk-v2-tests:make-coffee-state-plan "test morning coffee"))
@@ -252,6 +252,77 @@
                                                              :epsilon 0 ; execute events at the exact RTED time
                                                              :driver driver
                                                              :clock clock
+                                                             :mailbox mailbox))
+                                                             ;; :verbose t
+         (status (disp::make-dispatch-status)))
+
+    (setf (disp::start-timestamp-of dispatcher) start-stamp)
+
+    ;; t=0
+    (is-true (disp::tick dispatcher status)
+             "The first tick should return that the dispatcher can continue")
+
+    ;; t=1
+    (exec:clock-sleep clock 1)
+
+    (is-true (disp::tick dispatcher status)
+             "The dispatcher should be able to continue")
+
+    ;; t=25
+    (exec:clock-sleep clock 24)
+
+    ;; preempt ++LOWER-COFFEE-READY-REWOL++ and COFFEE-READY with an early ctg event
+    (disp:observe-event! dispatcher "COFFEE-READY")
+
+    (is-true (disp::tick dispatcher status)
+             "The dispatcher should be able to continue")
+
+    (is-false (gethash "++LOWER-COFFEE-READY-REWOL++" (disp::history-of dispatcher))
+             "++LOWER-COFFEE-READY-REWOL++ should not have been executed")
+
+    ;; t=30
+    (exec:clock-sleep clock 5)
+
+    (is-true (disp::tick dispatcher status)
+             "The dispatcher should be able to continue")
+
+    (is-true (equal (gethash "++LOWER-COFFEE-READY-REWOL++" (disp::history-of dispatcher)) 30)
+             "++LOWER-COFFEE-READY-REWOL++ should have been executed")
+
+    ;; t=35
+    (exec:clock-sleep clock 5)
+
+    (is-true (disp::tick dispatcher status)
+             "The dispatcher should be able to continue")
+
+    (is-false (gethash "COFFEE-READY" (disp::history-of dispatcher))
+             "COFFEE-READY should not have been executed")
+
+    ;; t=45
+    (exec:clock-sleep clock 10)
+
+    (is-true (disp::tick dispatcher status)
+             "The dispatcher should be able to continue")
+
+    (is-true (equal (gethash "GET-COFFEE" (disp::history-of dispatcher)) 45)
+             "GET-COFFEE should have been dispatched at 45")
+
+    (is-true (equal (gethash "GET-COFFEE" (history-of driver)) 45)
+             "GET-COFFEE should have been executed at 45")))
+
+(fiveam:def-test dynamic-dispatcher-reschedule-early-ctg-event ()
+  ;; test that each iteration of the dispatcher is doing what it should when it tries to rewrite the STNU
+
+  (let* ((state-plan (kirk-v2-tests:make-coffee-state-plan "test morning coffee"))
+         (clock (exec:make-clock :simulated-clock))
+         (start-stamp (exec:clock-timestamp clock))
+         (mailbox (safe-queue:make-mailbox))
+         (driver (make-instance 'mock-driver :clock clock :mailbox mailbox))
+         (dispatcher (make-instance 'disp:dynamic-dispatcher :plan state-plan
+                                                             :epsilon 0 ; execute events at the exact RTED time
+                                                             :driver driver
+                                                             :clock clock
+                                                             :reschedule-early-ctg-p t
                                                              :mailbox mailbox))
                                                              ;; :verbose t
          (status (disp::make-dispatch-status)))
