@@ -186,8 +186,6 @@
                              (sched:rted-events (dispatch-status-next-rted status)))
                         (sched:rted-time (dispatch-status-next-rted status)))
 
-    ;; (break "here")
-
     ;; double check we haven't already tried to dispatch this decision
     ;; TODO there might be a bug in the reduce loop. should it be an 'or' over all? and init with nil?
     (when (reduce #'(lambda (prev event-noop)
@@ -207,7 +205,10 @@
           (event-time (sched:rted-time (dispatch-status-next-rted status)))
           (event-noops (sched:rted-events (dispatch-status-next-rted status))))
 
-      (if (not (<= (- event-time elapsed-time) (epsilon-of dispatcher)))
+      ;; (when (verbosep dispatcher)
+      ;;   (break (format nil "Elapsed time ~D, event-time ~D, epsilon ~D, stop ~A" elapsed-time event-time (epsilon-of dispatcher) (not (<= (- event-time elapsed-time) (epsilon-of dispatcher))))))
+
+      (when (not (<= (- event-time elapsed-time) (epsilon-of dispatcher)))
         ;; it's too early to dispatch the next decision, so run this loop again and hopefully enough
         ;; time passes
         (print-when-verbose dispatcher "Too early to dispatch ~{~a~^, ~}~%" event-noops)

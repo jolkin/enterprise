@@ -59,8 +59,8 @@
                                                              :epsilon 0 ; execute events at the exact RTED time
                                                              :driver driver
                                                              :clock clock
-                                                             :mailbox mailbox))
                                                              ;; :verbose t
+                                                             :mailbox mailbox))
                                                              
          ;; this is normally managed by `run-dispatcher', but making it here allows us to inspect
          ;; the behavior of `tick'
