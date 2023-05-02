@@ -19,11 +19,6 @@ RUN apt update && apt upgrade -y && \
     apt-get autoremove && \
     apt-get clean
 
-# apt-add-repository 'deb http://security.debian.org/debian-security stretch/updates main' && \
-# apt-get update && \
-# apt install \
-# openjdk-8-jdk && \
-
 RUN mkdir -p /common-lisp/enterprise
 
 WORKDIR /common-lisp
@@ -46,14 +41,11 @@ RUN wget https://common-lisp.net/project/asdf/archives/asdf.tar.gz && \
 
 # install CPLEX
 # steps mostly drawn from here: https://github.com/victorskl/docker-cplex
-
 COPY solvers/cplex/cos_installer_preview-22.1.1.0.R0-M08SWML-linux-x86-64.bin /cplex/cos_installer_preview-22.1.1.0.R0-M08SWML-linux-x86-64.bin
 COPY solvers/cplex/response.properties /cplex/response.properties
-
 RUN chmod u+x /cplex/cos_installer_preview-22.1.1.0.R0-M08SWML-linux-x86-64.bin && \
     /cplex/cos_installer_preview-22.1.1.0.R0-M08SWML-linux-x86-64.bin -f /cplex/response.properties && \
     rm -rf /cplex
-# python /opt/ibm/ILOG/CPLEX_Studio_Community2211/python/setup.py install
 
 WORKDIR /common-lisp/enterprise
 
