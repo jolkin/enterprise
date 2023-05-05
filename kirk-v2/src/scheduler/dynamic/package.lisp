@@ -18,6 +18,9 @@
            #:get-commitments
            #:get-enabled-events
            #:waiting-for-ctg
+           #:rewrite-stnu
+           #:is-delay-controllable
+           #:partial-assignments
 
            ;; RTEDs public API
            #:make-rted

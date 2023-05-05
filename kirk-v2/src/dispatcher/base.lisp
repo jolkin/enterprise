@@ -15,7 +15,7 @@ the dispatcher) to the main dispatch thread.")
     :initarg :driver
     :reader driver-of)
    (%scheduler
-    :reader scheduler-of))
+    :accessor scheduler-of))
   (:documentation
    "A dispatcher is responsible for receiving real-time execution decisions (RTEDs) from a scheduler
     and sending events to a `driver' to be performed in the real-world. An online (or dynamic)

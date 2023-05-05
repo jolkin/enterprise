@@ -77,7 +77,7 @@ gap."))
                                          :driver driver
                                          :clock clock
                                          :mailbox mailbox
-                                         :reschedule-early-ctg-p t
+                                         :optimistic t
                                          :plan (first plan)
                                          :verbose (verbose-p bridge))))
 
@@ -107,7 +107,7 @@ gap."))
                                                  :driver driver
                                                  :clock clock
                                                  :mailbox mailbox
-                                                 :reschedule-early-ctg-p t
+                                                 :optimistic t
                                                  :plan (first plan)
                                                  :verbose (verbose-p bridge))))
 

@@ -41,7 +41,10 @@
    #:pending-ctg-event-id
    #:pending-ctg-upper
    #:pending-ctg-lower
-   #:narrow-bounds)
+   #:narrow-bounds
+   #:rewrite-stnu
+   #:is-delay-controllable
+   #:partial-assignments)
   ;; provided by delay/
   (:export
    #:delay-scheduler

@@ -28,11 +28,6 @@
      driver to be executed when it's within epsilon time units of its lower bound. An epsilon of 0
      will execute events at the exact lower bounds. You may want a small epsilon to account for a
      lag in execution, eg. from sending a ROS message or an HTTP POST.")
-   (reschedule-early-ctg-p
-    :initarg :reschedule-early-ctg-p
-    :initform nil
-    :reader reschedulep
-    :documentation "See the eponymous slot on `sched:dynamic-scheduler'")
    (rted-invalidated-p
     :initform nil
     :accessor rted-invalidated-p
@@ -41,6 +36,14 @@
     :initform (make-hash-table :test #'equal)
     :accessor history-of
     :documentation "Maps events to the times at which they were dispatched to the driver")
+   (optimistic-p
+    :initarg :optimistic
+    :initform nil
+    :reader is-optimistic
+    :documentation
+    "Should the dispatcher try to rewrite the VDC STNU after receiving early contingent events, with the
+     goal of finding a new VDC STNU that is also controllable and has a shorter overall makespan.
+     Defaults to `nil'")
    (verbose
     :initarg :verbose
     :initform nil
@@ -63,20 +66,70 @@
 (defmethod init-scheduler ((dispatcher dynamic-dispatcher) plan)
   (setf (slot-value dispatcher '%scheduler)
         (make-instance 'sched:dynamic-scheduler :state-plan plan
-                                                :reschedule-early-ctg-p (reschedulep dispatcher)
                                                 :verbose (verbosep dispatcher))))
 
 (defmethod observe-event! ((dispatcher dynamic-dispatcher) event-id)
   "A exogenous event has been seen and we need to update the schedule accordingly. Mark the current
-   RTED invalidated"
+   RTED invalidated
+
+   Returns - bool success"
   (let* ((scheduler (scheduler-of dispatcher))
+         (optimistic-p (is-optimistic dispatcher))
          (clock (clock-of dispatcher))
          (elapsed-time (time:timestamp-difference (exec:clock-timestamp clock)
                                                   (start-timestamp-of dispatcher))))
 
-    (when (sched:update-schedule! scheduler event-id elapsed-time)
-      ;; force the dispatcher to ask for a new decision now that the schedule has been updated
-      (setf (rted-invalidated-p dispatcher) t))))
+    (multiple-value-bind (success-p already-executed early-ctg-event)
+        (update-schedule! dispatcher event-id elapsed-time)
+
+      (when (and (not success-p) (not early-ctg-event) (not optimistic-p))
+        ;; we couldn't make this observation
+        (return-from observe-event! nil))
+
+      ;; the user wants to try to rewrite the STNU
+      (when (and early-ctg-event optimistic-p)
+        ;; we'll try to create a new scheduler with the new STNU
+        (print-when-verbose dispatcher "Attempting optimistic update with ~A at ~A~%" event-id elapsed-time)
+        (let ((new-vdc-stnu (sched:rewrite-stnu scheduler event-id elapsed-time)))
+          (multiple-value-bind (controllable-p fdc-stnu full-rev-graph gamma)
+              (sched:is-delay-controllable scheduler new-vdc-stnu)
+
+            (if controllable-p
+                ;; the new STNU is controllable! it can't be any worse than the old one
+                (let ((assignments (sched:partial-assignments scheduler))
+                      (new-scheduler (make-instance 'sched:dynamic-scheduler
+                                                    :vdc-stnu new-vdc-stnu
+                                                    :verbose (verbosep dispatcher))))
+
+                  ;; get the new scheduler up to speed
+                  (maphash #'(lambda (event-id elapsed-time)
+                               (sched:update-schedule! new-scheduler event-id elapsed-time))
+                           assignments)
+
+                  ;; commit the new scheduler
+                  (setf (scheduler-of dispatcher) new-scheduler))))))
+
+      ;; force the dispatcher to ask for a new decision because the schedule has been updated
+      (setf (rted-invalidated-p dispatcher) t)
+
+      ;; let the caller know scheduling was successful
+      t)))
+
+(defmethod update-schedule! ((dispatcher dynamic-dispatcher) event-id elapsed-time)
+  "Try to schedule an event
+
+   Returns: (values recorded already-executed was-early)"
+  (let ((scheduler (scheduler-of dispatcher)))
+    (multiple-value-bind (recorded-p already-executed too-early too-late early-ctg-event inf-delay)
+        (sched:update-schedule! scheduler event-id elapsed-time)
+      (if (not recorded-p)
+          (print-when-verbose dispatcher "~A not scheduled: ~A~%" event-id
+                              (cond (already-executed "already executed")
+                                    (too-early "too early")
+                                    (too-late "too late")
+                                    (inf-delay "γ = ∞")))
+          (print-when-verbose dispatcher "~A execution confirmed at ~A~%" event-id elapsed-time))
+      (values recorded-p already-executed early-ctg-event))))
 
 (defmethod waiting? ((dispatcher dynamic-dispatcher))
   "Are we waiting for a contingent event to arrive? When can we expect them?
@@ -165,14 +218,14 @@
                                                                 (too-early "too early")
                                                                 (too-late "too late")
                                                                 (inf-delay "γ = ∞")))
-                                      (print-when-verbose dispatcher "~A execution confirmed at ~A" event-id elapsed-time))))))
+                                      (print-when-verbose dispatcher "~A execution confirmed at ~A~%" event-id elapsed-time))))))
 
              ;; invalidate next decision (if one exists) after updating the schedule
              (setf (dispatch-status-next-rted status) nil))))))
 
     ;; a contingent event came in. we are forced to get a new decision
     (when (rted-invalidated-p dispatcher)
-      (print-when-verbose dispatcher "Invalidated RTED")
+      (print-when-verbose dispatcher "Invalidated RTED~%")
       (setf (dispatch-status-next-rted status) nil)
       (setf (rted-invalidated-p dispatcher) nil))
 

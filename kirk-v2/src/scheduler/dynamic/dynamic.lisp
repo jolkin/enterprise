@@ -13,12 +13,14 @@
     :initform nil
     :accessor input-state-plan-of
     :documentation "Odo state plan given to scheduler from the dispatcher")
-   (input-stnu
+   (vdc-stnu
     :initform nil
+    :initarg :vdc-stnu
     :accessor vdc-stnu-of
     :documentation "Input STNU with variable observation delay")
-   (stnu
+   (fdc-stnu
     :initform nil
+    :accessor fdc-stnu-of
     :documentation "STNU with fixed observation delay that's being executed")
    (gamma
     :initform (make-hash-table :test #'equal)
@@ -45,16 +47,6 @@
    (zero-points
     :initform nil)
 
-   (reschedule-early-ctg-p
-    :initarg :reschedule-early-ctg-p
-    :initform nil
-    :reader reschedulep
-    :documentation
-    "Allow rescheduling when a ctg event arrives before its lower bound. This is a situation that can
-     happen when events with variable observation delay in the original STNU get tighter bounds in
-     the fixed-delay STNU that is actually dispatched. If nil, early ctg events will be buffered to
-     their fixed-delay equivalent lower bounds")
-
    (tolerance
     :initarg :tolerance
     :initform 0.1
@@ -78,20 +70,28 @@
 
 (defmethod initialize-instance :after ((scheduler sched:dynamic-scheduler) &key)
   "Initialize the scheduler's slots if possible"
-  (let ((state-plan (input-state-plan-of scheduler)))
-    (unless state-plan
-      (print-when-verbose scheduler "Scheduler is missing an input state-plan. Cannot continue scheduling~%")
+  (let* ((state-plan (input-state-plan-of scheduler))
+         (vdc-stnu (or (vdc-stnu-of scheduler)
+                       (if (not (null state-plan))
+                           (utils:state-plan-to-stnu state-plan)
+                           nil))))
+
+    (unless vdc-stnu
+      (print-when-verbose scheduler "Scheduler is missing an input state-plan or VDC STNU. Cannot continue scheduling~%")
       (return-from initialize-instance))
 
-    (let* ((variable-delay-stnu (utils:state-plan-to-stnu state-plan))
-           (fixed-delay-stnu (tc:convert-variable-to-fixed-delay variable-delay-stnu)))
+    (multiple-value-bind (controllable-p fdc-stnu full-rev-graph gamma)
+        (sched:is-delay-controllable scheduler vdc-stnu)
 
-      (setf (slot-value scheduler 'stnu) fixed-delay-stnu)
-      (setf (vdc-stnu-of scheduler) variable-delay-stnu)
+      ;; we're assuming the input STNU is VDC
+      (declare (ignore controllable-p))
+
+      (setf (vdc-stnu-of scheduler) vdc-stnu)
+      (setf (fdc-stnu-of scheduler) fdc-stnu)
 
       (when (verbosep scheduler)
         (format t "~%VARIABLE-DELAY STNU:~%")
-        (tn:do-constraints (constraint variable-delay-stnu)
+        (tn:do-constraints (constraint vdc-stnu)
           (format t "~A ~A ~A  [~A, ~A] ~A~%"
                   (tn:name (tn:from-event constraint))
                   (if (tn:controllable? (tn:to-event constraint)) "->" "=>")
@@ -103,7 +103,7 @@
                       (format nil "γ=[~A,~A]" (tn:min-observation-delay constraint) (tn:max-observation-delay constraint)))))
 
         (format t "~%FIXED-DELAY STNU:~%")
-        (tn:do-constraints (constraint fixed-delay-stnu)
+        (tn:do-constraints (constraint fdc-stnu)
           (format t "~A ~A ~A  [~A, ~A] ~A~%"
                   (tn:name (tn:from-event constraint))
                   (if (tn:controllable? (tn:to-event constraint)) "->" "=>")
@@ -114,15 +114,20 @@
                       " "
                       (format nil "γ=~A" (tn:min-observation-delay constraint))))))
 
-      (multiple-value-bind (controllable-p conflict orig-rev-graph gamma full-rev-graph normalized-stn)
-          ;; NOTE at this point in Kirk's lifecycle, we will have already run a DC check with opsat.
-          ;; This implies (1) the QSP is already known to be DC, and (2) it would be great to grab the
-          ;; d-graph from opsat when it returns DC instead of re-running the DC check here just to
-          ;; generate the d-graph again
-          (tc:delay-controllable? fixed-delay-stnu)
-        (declare (ignore controllable-p conflict orig-rev-graph normalized-stn))
+      (set-slots! scheduler fdc-stnu full-rev-graph gamma))))
 
-        (set-slots! scheduler fixed-delay-stnu full-rev-graph gamma)))))
+(defmethod sched:is-delay-controllable ((scheduler sched:dynamic-scheduler) vdc-stnu)
+  "Check delay controllability and return the FDC STNU, AllMax graph, and gamma"
+  (let ((fixed-delay-stnu (tc:convert-variable-to-fixed-delay vdc-stnu)))
+    (multiple-value-bind (controllable-p conflict orig-rev-graph gamma full-rev-graph normalized-stn)
+        ;; NOTE at this point in Kirk's lifecycle, we will have already run a DC check with opsat.
+        ;; This implies (1) the QSP is already known to be DC, and (2) it would be great to grab the
+        ;; d-graph from opsat when it returns DC instead of re-running the DC check here just to
+        ;; generate the d-graph again
+        (tc:delay-controllable? fixed-delay-stnu)
+      (declare (ignore conflict orig-rev-graph normalized-stn))
+
+      (values controllable-p fixed-delay-stnu full-rev-graph gamma))))
 
 (defmethod set-slots! ((scheduler sched:dynamic-scheduler) fixed-delay-stnu full-rev-graph gamma)
   "Prep for scheduling. This method needs to be called before any scheduling actually occurs"
@@ -334,48 +339,50 @@
     - bool - did not schedule because it was too late
     - bool - scheduled, but the contingent event with observation delay arrived early
     - bool - not scheduled because delay was infinite and we cannot trust the observation"
-  (let ((strict-ctg-p (reschedulep scheduler)))
-    (multiple-value-bind (successp already-executed-p too-early-p too-late-p early-ctg-p inf-delay-p)
-        (%update-schedule! scheduler event-id execution-time :strict-ctg-p strict-ctg-p)
+  (%update-schedule! scheduler event-id execution-time :strict-ctg-p nil)
+  ;; (let ((strict-ctg-p (reschedulep scheduler)))
+  ;;   (multiple-value-bind (successp already-executed-p too-early-p too-late-p early-ctg-p inf-delay-p)
+  ;;       (%update-schedule! scheduler event-id execution-time :strict-ctg-p strict-ctg-p)
 
-      (when successp
-        (return-from sched:update-schedule! (values successp already-executed-p too-early-p too-late-p early-ctg-p inf-delay-p)))
+  ;;     (when successp
+  ;;       (return-from sched:update-schedule! (values successp already-executed-p too-early-p too-late-p early-ctg-p inf-delay-p)))
 
-      (if (and early-ctg-p strict-ctg-p (sched:maybe-reschedule scheduler event-id execution-time))
-          ;; a contingent event arrived before we were expecting it and we're allowed to reschedule.
-          ;; we need to schedule both the event and the lower bound of its normalized form. the
-          ;; `++LOWER-...-REWOL++' naming scheme is found in the implemenation of the Morris n^4 DC
-          ;; check in the temporal-controllability system (which is what's used to generate the
-          ;; AllMax graph)
-          (let* ((normalized-lower-bound-event-id (format nil "++LOWER-~A-REWOL++" event-id))
-                 (normalized-lower-bound-lower-bound (first (gethash (list normalized-lower-bound-event-id nil) (sched:get-commitments scheduler)))))
+  ;;     (if (and early-ctg-p strict-ctg-p (sched:maybe-reschedule scheduler event-id execution-time))
+  ;;         ;; a contingent event arrived before we were expecting it and we're allowed to reschedule.
+  ;;         ;; we need to schedule both the event and the lower bound of its normalized form. the
+  ;;         ;; `++LOWER-...-REWOL++' naming scheme is found in the implemenation of the Morris n^4 DC
+  ;;         ;; check in the temporal-controllability system (which is what's used to generate the
+  ;;         ;; AllMax graph)
+  ;;         (let* ((normalized-lower-bound-event-id (format nil "++LOWER-~A-REWOL++" event-id))
+  ;;                (normalized-lower-bound-lower-bound (first (gethash (list normalized-lower-bound-event-id nil) (sched:get-commitments scheduler)))))
 
-            (print-when-verbose scheduler "Rescheduled ~A at ~A~%" event-id execution-time)
-            ;; schedule the lower bound of the normalized ctg constraint first. don't continue unless successful
-            (multiple-value-bind (successp already-executed-p too-early-p too-late-p early-ctg-p inf-delay-p)
-                (%update-schedule! scheduler normalized-lower-bound-event-id normalized-lower-bound-lower-bound)
-              (if successp
-                  ;; we can schedule the contingent event early! we need to actually schedule this
-                  ;; ctg event. do it again, but don't set strict-ctg-p so, in the event the
-                  ;; rescheduling was unsuccessful, it buffers the ctg event to its original lower
-                  ;; bound
-                  (%update-schedule! scheduler event-id execution-time)
-                  ;; we failed to reschedule the lower bound of the normalized ctg constraint for some reason
-                  (values successp already-executed-p too-early-p too-late-p early-ctg-p inf-delay-p)))
-            ;; (%update-schedule! scheduler normalized-lower-bound-event-id normalized-lower-bound-lower-bound)
-            )
+  ;;           (print-when-verbose scheduler "Rescheduled ~A at ~A~%" event-id execution-time)
+  ;;           ;; schedule the lower bound of the normalized ctg constraint first. don't continue unless successful
+  ;;           (multiple-value-bind (successp already-executed-p too-early-p too-late-p early-ctg-p inf-delay-p)
+  ;;               (%update-schedule! scheduler normalized-lower-bound-event-id normalized-lower-bound-lower-bound)
+  ;;             (if successp
+  ;;                 ;; we can schedule the contingent event early! we need to actually schedule this
+  ;;                 ;; ctg event. do it again, but don't set strict-ctg-p so, in the event the
+  ;;                 ;; rescheduling was unsuccessful, it buffers the ctg event to its original lower
+  ;;                 ;; bound
+  ;;                 (%update-schedule! scheduler event-id execution-time)
+  ;;                 ;; we failed to reschedule the lower bound of the normalized ctg constraint for some reason
+  ;;                 (values successp already-executed-p too-early-p too-late-p early-ctg-p inf-delay-p)))
+  ;;           ;; (%update-schedule! scheduler normalized-lower-bound-event-id normalized-lower-bound-lower-bound)
+  ;;           )
 
-          ;; must have failed updating the schedule
-          (values successp already-executed-p too-early-p too-late-p early-ctg-p inf-delay-p)))))
+  ;;         ;; must have failed updating the schedule
+  ;;         (values successp already-executed-p too-early-p too-late-p early-ctg-p inf-delay-p))))
+  )
 
 (defmethod %update-schedule! ((scheduler sched:dynamic-scheduler) event-id execution-time
                                    &key (strict-ctg-p nil))
   "See `sched:update-schedule!'"
   (print-when-verbose scheduler "Trying to %update-schedule! ~A at ~A~%" event-id execution-time)
-  (with-slots (distances edges stnu zero-point events executed-events gamma tolerance) scheduler
+  (with-slots (distances edges fdc-stnu zero-point events executed-events gamma tolerance) scheduler
     (let* ((node (find-event scheduler event-id))
            ;; FYI the contingent-constraint only lives in the STNU, hence node-in-stnu
-           (node-in-stnu (find-event-in-stnu (slot-value scheduler 'stnu) event-id))
+           (node-in-stnu (find-event-in-stnu (fdc-stnu-of scheduler) event-id))
            (contingent-constraint (slot-value (or node-in-stnu node) 'tn:contingent-constraint))
            (contingent-p (not (null contingent-constraint)))
            (fixed-delay (alex:ensure-gethash event-id gamma 0))
@@ -393,14 +400,21 @@
            too-early
            too-late)
 
+      ;; a contingent event arrived with infinite delay. ignore it
+      (when (eq fixed-delay utils:+double-inf+)
+        (print-when-verbose scheduler "~A observed at ~A, but has infinite delay. ignored~%" event-id execution-time)
+        ;; mark executed so we don't include it in another RTED
+        (setf (gethash event-id executed-events) t)
+        (return-from %update-schedule! (values nil already-executed too-early too-late early-ctg-event t)))
+
       ;; If a contingent event arrives too early, "buffer" it until the window from VDC, which is
       ;; its lower bound + observation delay
       (when contingent-p
         (let* ((ctg-upper (slot-value contingent-constraint 'tn:upper-bound))
                (ctg-lower (slot-value contingent-constraint 'tn:lower-bound))
                (ctg-range (- ctg-upper ctg-lower))
-               ;; (ctg-earliest-time (- D_ZX ctg-range))
-               (ctg-earliest-time (- D_XZ)))
+               (ctg-earliest-time (- D_ZX ctg-range)))
+               ;; (ctg-earliest-time (- D_XZ)))
 
           ;; a contingent event with delay isn't respecting the lower bounds of its fixed-delay equivalent
           (when (< recorded-execution-time ctg-earliest-time)
@@ -411,6 +425,7 @@
               (print-when-verbose scheduler "strict-ctg-p is t - cannot buffer ~A~%" event-id)
               (return-from %update-schedule! (values nil already-executed too-early too-late early-ctg-event nil)))
 
+            ;; actually buffer the contingent event to its earliest time
             (setf recorded-execution-time ctg-earliest-time))))
 
       (print-when-verbose scheduler "Scheduling ~A (~A) at ~A~%" event-id (if contingent-p "ctg" "free") recorded-execution-time)
@@ -504,12 +519,12 @@
 
    Returns { `(event-id contingent-p) : `(lower upper) }"
 
-  (with-slots (distances events zero-point executed-events stnu) scheduler
+  (with-slots (distances events zero-point executed-events fdc-stnu) scheduler
     (let ((commitments (make-hash-table :test #'equal)))
       (loop :for event-id :being the hash-keys :in events
             :do
                (let* ((node (find-event scheduler event-id))
-                      (node-in-stnu (find-event-in-stnu stnu event-id))
+                      (node-in-stnu (find-event-in-stnu fdc-stnu event-id))
                       (already-executed-p (not (null (gethash event-id executed-events))))
                       (contingent-constraint (slot-value (or node-in-stnu node) 'tn:contingent-constraint))
                       (contingent-p (not (null contingent-constraint)))
@@ -531,7 +546,7 @@
   "Returns enabled events. Similar to Fig 3 in Hunsberger 2013
 
    Returns (list (event-id contingent-p))"
-  (with-slots (distances events executed-events stnu) scheduler
+  (with-slots (distances events executed-events fdc-stnu) scheduler
     (let (enabled-events)
       (loop :for n1 :being the hash-keys :in events
             :when (not (gethash n1 executed-events))
@@ -544,7 +559,7 @@
                                 (setf enabled nil)))
                    (when enabled
                      (let* ((node (find-event scheduler n1))
-                            (node-in-stnu (find-event-in-stnu stnu n1))
+                            (node-in-stnu (find-event-in-stnu fdc-stnu n1))
                             (contingent-p (not (null (slot-value (or node-in-stnu node) 'tn:contingent-constraint))))
                             (event-contingent-pair (list n1 contingent-p)))
                        (setf enabled-events (cons event-contingent-pair enabled-events))))))
@@ -553,89 +568,142 @@
 (defmacro set-bound (bound constraint original-value)
   `(setf (funcall ,bound ,constraint) ,original-value))
 
+(defmethod sched:partial-assignments ((scheduler sched:dynamic-scheduler))
+  "Get all assignments to the schedule that have been made up to now
+
+   Returns hash-table {event-id : time}"
+  (let ((executed-events (alex:copy-hash-table (slot-value scheduler 'executed-events)))
+        (distances (alex:copy-hash-table (slot-value scheduler 'distances)))
+        (assignments (make-hash-table :test #'equal)))
+
+    (loop :for executed-event-id :being the hash-key :in executed-events
+          :unless (equal executed-event-id +ZERO-POINT+)
+            :do
+               (let ((original-time (gethash (list +ZERO-POINT+ executed-event-id) distances)))
+                 (setf (gethash executed-event-id assignments) original-time)))
+
+    assignments))
+
 (defmethod sched:maybe-reschedule ((scheduler sched:dynamic-scheduler) event-id execution-time)
   "Convert a ctg event to a free event in the original variable-delay STNU and recheck VDC. If
    controllable, future decisions will use this STNU. Else, we'll continue scheduling as normal
 
    Returns: did-reschedule-p"
 
-  (let* ((original-constraints (tighten-ctg-event! scheduler event-id execution-time))
-         (vdc-stnu (vdc-stnu-of scheduler))
-         (fixed-delay-stnu (tc:convert-variable-to-fixed-delay vdc-stnu))
-         did-reschedule-p)
+  ;; (let* ((original-constraints (tighten-ctg-event! scheduler event-id execution-time))
+  ;;        (vdc-stnu (vdc-stnu-of scheduler))
+  ;;        (fixed-delay-stnu (tc:convert-variable-to-fixed-delay vdc-stnu))
+  ;;        did-reschedule-p)
 
-    (multiple-value-bind (controllable-p conflict orig-rev-graph gamma full-rev-graph)
-        ;; check controllability. if controllable, reset scheduling for this new STNU
-        (tc:delay-controllable? fixed-delay-stnu)
-      (declare (ignore conflict orig-rev-graph))
+  ;;   (multiple-value-bind (controllable-p conflict orig-rev-graph gamma full-rev-graph)
+  ;;       ;; check controllability. if controllable, reset scheduling for this new STNU
+  ;;       (tc:delay-controllable? fixed-delay-stnu)
+  ;;     (declare (ignore conflict orig-rev-graph))
 
-      (if controllable-p
-          ;; we found a better schedule! update the scheduler accordingly
-          (let ((original-executed-events (alex:copy-hash-table (slot-value scheduler 'executed-events)))
-                (original-distances (alex:copy-hash-table (slot-value scheduler 'distances))))
+  ;;     (if controllable-p
+  ;;         ;; we found a better schedule! update the scheduler accordingly
+  ;;         (let ((original-executed-events (alex:copy-hash-table (slot-value scheduler 'executed-events)))
+  ;;               (original-distances (alex:copy-hash-table (slot-value scheduler 'distances))))
 
-            (setf (slot-value scheduler 'stnu) fixed-delay-stnu)
+  ;;           (setf (fdc-stnu-of scheduler) fixed-delay-stnu)
 
-            ;; will overwrite the current progress in the STNU
-            (set-slots! scheduler fixed-delay-stnu full-rev-graph gamma)
+  ;;           ;; will overwrite the current progress in the STNU
+  ;;           (set-slots! scheduler fixed-delay-stnu full-rev-graph gamma)
 
-            ;; fast-forward to this same point in the STNU
-            (loop :for executed-event-id :being the hash-key :in original-executed-events
-                  :unless (equal executed-event-id +ZERO-POINT+)
-                    :do
-                       (let ((original-time (gethash (list +ZERO-POINT+ executed-event-id) original-distances)))
-                         (%update-schedule! scheduler executed-event-id original-time)))
+  ;;           ;; fast-forward to this same point in the STNU
+  ;;           (loop :for executed-event-id :being the hash-key :in original-executed-events
+  ;;                 :unless (equal executed-event-id +ZERO-POINT+)
+  ;;                   :do
+  ;;                      (let ((original-time (gethash (list +ZERO-POINT+ executed-event-id) original-distances)))
+  ;;                        (%update-schedule! scheduler executed-event-id original-time)))
 
-            (setf did-reschedule-p t)
-            (print-when-verbose scheduler "Rescheduled ~A and rebuilt FAST-EX vars~%" event-id)
-            (when (verbosep scheduler)
-              (format t "~%NEW VARIABLE-DELAY STNU:~%")
-              (tn:do-constraints (constraint vdc-stnu)
-                (format t "~A ~A ~A  [~A, ~A] ~A~%"
-                        (tn:name (tn:from-event constraint))
-                        (if (tn:controllable? (tn:to-event constraint)) "->" "=>")
-                        (tn:name (tn:to-event constraint))
-                        (tn:lower-bound constraint)
-                        (tn:upper-bound constraint)
-                        (if (tn:controllable? (tn:to-event constraint))
-                            " "
-                            (format nil "γ=[~A,~A]" (tn:min-observation-delay constraint) (tn:max-observation-delay constraint)))))
+  ;;           (setf did-reschedule-p t)
+  ;;           (print-when-verbose scheduler "Rescheduled ~A and rebuilt FAST-EX vars~%" event-id)
+  ;;           (when (verbosep scheduler)
+  ;;             (format t "~%NEW VARIABLE-DELAY STNU:~%")
+  ;;             (tn:do-constraints (constraint vdc-stnu)
+  ;;               (format t "~A ~A ~A  [~A, ~A] ~A~%"
+  ;;                       (tn:name (tn:from-event constraint))
+  ;;                       (if (tn:controllable? (tn:to-event constraint)) "->" "=>")
+  ;;                       (tn:name (tn:to-event constraint))
+  ;;                       (tn:lower-bound constraint)
+  ;;                       (tn:upper-bound constraint)
+  ;;                       (if (tn:controllable? (tn:to-event constraint))
+  ;;                           " "
+  ;;                           (format nil "γ=[~A,~A]" (tn:min-observation-delay constraint) (tn:max-observation-delay constraint)))))
 
-              (format t "~%NEW FIXED-DELAY STNU:~%")
-              (tn:do-constraints (constraint fixed-delay-stnu)
-                (format t "~A ~A ~A  [~A, ~A] ~A~%"
-                        (tn:name (tn:from-event constraint))
-                        (if (tn:controllable? (tn:to-event constraint)) "->" "=>")
-                        (tn:name (tn:to-event constraint))
-                        (tn:lower-bound constraint)
-                        (tn:upper-bound constraint)
-                        (if (tn:controllable? (tn:to-event constraint))
-                            " "
-                            (format nil "γ=~A" (tn:min-observation-delay constraint)))))))
+  ;;             (format t "~%NEW FIXED-DELAY STNU:~%")
+  ;;             (tn:do-constraints (constraint fixed-delay-stnu)
+  ;;               (format t "~A ~A ~A  [~A, ~A] ~A~%"
+  ;;                       (tn:name (tn:from-event constraint))
+  ;;                       (if (tn:controllable? (tn:to-event constraint)) "->" "=>")
+  ;;                       (tn:name (tn:to-event constraint))
+  ;;                       (tn:lower-bound constraint)
+  ;;                       (tn:upper-bound constraint)
+  ;;                       (if (tn:controllable? (tn:to-event constraint))
+  ;;                           " "
+  ;;                           (format nil "γ=~A" (tn:min-observation-delay constraint)))))))
 
-          ;; revert to the original STNU
-          (progn
-            (tn:do-constraints (constraint vdc-stnu)
-              (let ((originals (gethash constraint original-constraints)))
-                (when (not (null originals))
-                  (loop :for (bound . original-value) :in originals
-                        :do (cond ((equal bound :lower) (setf (tn:lower-bound constraint) original-value))
-                                  ((equal bound :upper) (setf (tn:upper-bound constraint) original-value))
-                                  ((equal bound :gamma-) (setf (tn:min-observation-delay constraint) original-value))
-                                  ((equal bound :gamma+) (setf (tn:max-observation-delay constraint) original-value)))))))
-            (print-when-verbose scheduler "Cannot reschedule early ctg event ~A at ~A~%" event-id execution-time))))
+  ;;         ;; revert to the original STNU
+  ;;         (progn
+  ;;           (tn:do-constraints (constraint vdc-stnu)
+  ;;             (let ((originals (gethash constraint original-constraints)))
+  ;;               (when (not (null originals))
+  ;;                 (loop :for (bound . original-value) :in originals
+  ;;                       :do (cond ((equal bound :lower) (setf (tn:lower-bound constraint) original-value))
+  ;;                                 ((equal bound :upper) (setf (tn:upper-bound constraint) original-value))
+  ;;                                 ((equal bound :gamma-) (setf (tn:min-observation-delay constraint) original-value))
+  ;;                                 ((equal bound :gamma+) (setf (tn:max-observation-delay constraint) original-value)))))))
+  ;;           (print-when-verbose scheduler "Cannot reschedule early ctg event ~A at ~A~%" event-id execution-time))))
 
-    did-reschedule-p))
+  ;;   did-reschedule-p)
+  )
 
 (defmethod tighten-ctg-event! ((scheduler sched:dynamic-scheduler) event-id execution-time)
   "Modify the input variable delay STNU by narrowing the bounds on the delayed contingent event.
 
    Returns hash-table mapping constraints to alist of their original bounds"
-  (let* ((input-vdc-stnu (vdc-stnu-of scheduler))
-         (distances (slot-value scheduler 'distances))
-         (originals (make-hash-table :test #'equal)))
+  ;; (let* ((input-vdc-stnu (vdc-stnu-of scheduler))
+  ;;        (distances (slot-value scheduler 'distances))
+  ;;        (originals (make-hash-table :test #'equal))
+  ;;        (new-vdc-stnu (sched:rewrite-stnu scheduler event-id execution-time)))
 
-    (tn:do-constraints (constraint input-vdc-stnu)
+  ;;   (tn:do-constraints (constraint input-vdc-stnu)
+  ;;     (let ((to (tn:to-event constraint)))
+  ;;       (when (equal (tn:name to) event-id)
+  ;;         (let* ((from-id (tn:name (tn:from-event constraint)))
+  ;;                (original-lower (tn:lower-bound constraint))
+  ;;                (original-upper (tn:upper-bound constraint))
+  ;;                (original-gamma- (or (tn:min-observation-delay constraint) 0))
+  ;;                (original-gamma+ (or (tn:max-observation-delay constraint) 0))
+  ;;                (original-bounds (list (cons :lower original-lower)
+  ;;                                       (cons :upper original-upper)
+  ;;                                       (cons :gamma- original-gamma-)
+  ;;                                       (cons :gamma+ original-gamma+)))
+  ;;                (start-time (gethash (list +ZERO-POINT+ from-id) distances))
+  ;;                (elapsed-time (- execution-time start-time)))
+
+  ;;           ;; save the original constraints so they can be reset later
+  ;;           (setf (gethash constraint originals) original-bounds)
+
+  ;;           (destructuring-bind (lower upper gamma- gamma+)
+  ;;               (sched:narrow-bounds elapsed-time original-lower original-upper original-gamma- original-gamma+)
+  ;;             (print-when-verbose scheduler "~A at ~A turns into [~A,~A] gamma=[~A,~A]~%" event-id execution-time lower upper gamma- gamma+)
+  ;;             (setf (tn:lower-bound constraint) lower)
+  ;;             (setf (tn:upper-bound constraint) upper)
+  ;;             (setf (tn:min-observation-delay constraint) gamma-)
+  ;;             (setf (tn:max-observation-delay constraint) gamma+))))))
+
+  ;;   originals)
+  )
+
+(defmethod sched:rewrite-stnu ((scheduler sched:dynamic-scheduler) event-id execution-time)
+  "Return a new VDC STNU with constraints updated to reflect a given a contingent event observation"
+  (let* ((old-vdc-stnu (vdc-stnu-of scheduler))
+         (new-vdc-stnu (tn:copy old-vdc-stnu))
+         (distances (slot-value scheduler 'distances)))
+
+    (tn:do-constraints (constraint new-vdc-stnu)
       (let ((to (tn:to-event constraint)))
         (when (equal (tn:name to) event-id)
           (let* ((from-id (tn:name (tn:from-event constraint)))
@@ -643,25 +711,20 @@
                  (original-upper (tn:upper-bound constraint))
                  (original-gamma- (or (tn:min-observation-delay constraint) 0))
                  (original-gamma+ (or (tn:max-observation-delay constraint) 0))
-                 (original-bounds (list (cons :lower original-lower)
-                                        (cons :upper original-upper)
-                                        (cons :gamma- original-gamma-)
-                                        (cons :gamma+ original-gamma+)))
                  (start-time (gethash (list +ZERO-POINT+ from-id) distances))
                  (elapsed-time (- execution-time start-time)))
 
-            ;; save the original constraints so they can be reset later
-            (setf (gethash constraint originals) original-bounds)
+            (print-when-verbose scheduler "Before rewriting: starting with ~A [~A, ~A] gamma=[~A, ~A]~%" event-id original-lower original-upper original-gamma- original-gamma+)
 
             (destructuring-bind (lower upper gamma- gamma+)
                 (sched:narrow-bounds elapsed-time original-lower original-upper original-gamma- original-gamma+)
-              (print-when-verbose scheduler "~A at ~A turns into [~A,~A] gamma=[~A,~A]~%" event-id execution-time lower upper gamma- gamma+)
+              (print-when-verbose scheduler "~A at ~A turns into [~A, ~A] gamma=[~A, ~A]~%" event-id execution-time lower upper gamma- gamma+)
               (setf (tn:lower-bound constraint) lower)
               (setf (tn:upper-bound constraint) upper)
               (setf (tn:min-observation-delay constraint) gamma-)
               (setf (tn:max-observation-delay constraint) gamma+))))))
 
-    originals))
+    new-vdc-stnu))
 
 (defun sched:narrow-bounds (observation-time original-lower original-upper original-gamma- original-gamma+)
   "Given an observation time and the original ctg and delay bounds, find a new (tighter) set of bounds

@@ -277,3 +277,37 @@ Convenience method to construct a pSTN"
                 ,@body)))
        (maphash #',function-name (constraints-by-id ,network))
        ,resultform)))
+
+(defmethod copy ((old-stnu temporal-network))
+  "Return a copy of the temporal network"
+  (let ((new-stnu (make-instance 'temporal-network
+                                 :name (name old-stnu)
+                                 :features (features old-stnu))))
+    (do-events (event old-stnu)
+      (make-instance (type-of event)
+                     :id (id event)
+                     :name (name event)
+                     :network new-stnu))
+    (do-constraints (constraint old-stnu)
+      ;; contingent constraints may have observation delay
+      (if (eq (type-of constraint) 'simple-contingent-temporal-constraint)
+          (make-instance 'simple-contingent-temporal-constraint
+                         :id (id constraint)
+                         :name (name constraint)
+                         :from-event (find-event new-stnu (id (from-event constraint)))
+                         :to-event (find-event new-stnu (id (to-event constraint)))
+                         :lower-bound (lower-bound constraint)
+                         :upper-bound (upper-bound constraint)
+                         :min-observation-delay (min-observation-delay constraint)
+                         :max-observation-delay (max-observation-delay constraint)
+                         :network new-stnu)
+          ;; assume no other constraints have observation delay
+          (make-instance (type-of constraint)
+                         :id (id constraint)
+                         :name (name constraint)
+                         :from-event (find-event new-stnu (id (from-event constraint)))
+                         :to-event (find-event new-stnu (id (to-event constraint)))
+                         :lower-bound (lower-bound constraint)
+                         :upper-bound (upper-bound constraint)
+                         :network new-stnu)))
+    new-stnu))

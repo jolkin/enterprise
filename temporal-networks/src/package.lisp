@@ -40,6 +40,7 @@
    #:add-object-to-network!
    #:compute-candidate-bound
    #:compute-candidate-cost
+   #:copy
 
    ;;; Events
    #:temporal-event

@@ -243,108 +243,103 @@
 
 ;;; Freezing contingent events
 
-(fiveam:def-test freezing-contingent-events ()
-  (let* ((state-plan (make-coffee-state-plan "test morning coffee")))
+;; (fiveam:def-test freezing-contingent-events-buffering ()
+;;   (let* ((state-plan (make-coffee-state-plan "test morning coffee")))
 
-    (let ((scheduler (make-instance 'sched:dynamic-scheduler :state-plan state-plan)))
-      (is-true (sched:maybe-reschedule scheduler "COFFEE-READY" 20)
-               "The new STNU should still be controllable"))
+;;     (let ((scheduler (make-instance 'sched:dynamic-scheduler :state-plan state-plan)))
+;;       (is-true (sched:maybe-reschedule scheduler "COFFEE-READY" 20)
+;;                "The new STNU should still be controllable"))
 
-    ;; manually call maybe-reschedule, see if the new times show up
-    (let ((scheduler (make-instance 'sched:dynamic-scheduler :state-plan state-plan)))
-      (is-true (sched:update-schedule! scheduler "COFFEE-START" 0)
-               "COFFEE-START scheduled")
+;;     ;; manually call maybe-reschedule, see if the new times show up
+;;     (let ((scheduler (make-instance 'sched:dynamic-scheduler :state-plan state-plan)))
+;;       (is-true (sched:update-schedule! scheduler "COFFEE-START" 0)
+;;                "COFFEE-START scheduled")
 
-      (is-true (let ((next (sched:get-next-rted scheduler)))
-                 (and (equal (sched:rted-time next) 30)
-                      (equal (first (first (sched:rted-events next))) "++LOWER-COFFEE-READY-REWOL++")))
-               "The normalized lower bound of COFFEE-READY should initially be at 30")
+;;       (is-true (let ((next (sched:get-next-rted scheduler)))
+;;                  (and (equal (sched:rted-time next) 30)
+;;                       (equal (first (first (sched:rted-events next))) "++LOWER-COFFEE-READY-REWOL++")))
+;;                "The normalized lower bound of COFFEE-READY should initially be at 30")
 
-      (is-true (sched:maybe-reschedule scheduler "COFFEE-READY" 20)
-               "The new STNU should still be controllable")
+;;       (is-true (sched:maybe-reschedule scheduler "COFFEE-READY" 20)
+;;                "The new STNU should still be controllable")
 
-      ;; if COFFEE-READY is observed at 20, we're guaranteed it actually occurred at 15
-      (is-true (let ((next (sched:get-next-rted scheduler)))
-                 (and (equal (sched:rted-time next) 15)
-                      (equal (first (first (sched:rted-events next))) "++LOWER-COFFEE-READY-REWOL++")))
-               "The normalized lower bound of COFFEE-READY should drop to 15")
+;;       ;; if COFFEE-READY is observed at 20, we're guaranteed it actually occurred at 15
+;;       (is-true (let ((next (sched:get-next-rted scheduler)))
+;;                  (and (equal (sched:rted-time next) 15)
+;;                       (equal (first (first (sched:rted-events next))) "++LOWER-COFFEE-READY-REWOL++")))
+;;                "The normalized lower bound of COFFEE-READY should drop to 15")
 
-      ;; kinda looks like we're scheduling this in the past, but we know for sure that the coffee
-      ;; was ready at t=15 as well
-      (is-true (sched:update-schedule! scheduler "++LOWER-COFFEE-READY-REWOL++" 15)
-               "++LOWER-COFFEE-READY-REWOL++ scheduled"))
+;;       ;; kinda looks like we're scheduling this in the past, but we know for sure that the coffee
+;;       ;; was ready at t=15 as well
+;;       (is-true (sched:update-schedule! scheduler "++LOWER-COFFEE-READY-REWOL++" 15)
+;;                "++LOWER-COFFEE-READY-REWOL++ scheduled"))))
 
-    ;; make sure reschedulep is doing what it should during update-schedule!
-    (let ((scheduler (make-instance 'sched:dynamic-scheduler :state-plan state-plan :reschedule-early-ctg-p t)))
-      (is-true (sched:update-schedule! scheduler "COFFEE-START" 0)
-               "COFFEE-START scheduled")
+;; (fiveam:def-test freezing-contingent-events-rescheduling ()
+;;   (let* ((state-plan (make-coffee-state-plan "test morning coffee")))
 
-      (is-true (let ((next (sched:get-next-rted scheduler)))
-                 (and (equal (sched:rted-time next) 30)
-                      (equal (first (first (sched:rted-events next))) "++LOWER-COFFEE-READY-REWOL++")))
-               "The normalized lower bound of COFFEE-READY should initially be at 30")
+;;     ;; make sure reschedulep is doing what it should during update-schedule!
+;;     (let ((scheduler (make-instance 'sched:dynamic-scheduler :state-plan state-plan :reschedule-early-ctg-p t)))
+;;       (is-true (sched:update-schedule! scheduler "COFFEE-START" 0)
+;;                "COFFEE-START scheduled")
 
-      (is-true (sched:update-schedule! scheduler "COFFEE-READY" 20)
-               "The new STNU should still be controllable and we should succeed in scheduling the ctg event")
+;;       (is-true (let ((next (sched:get-next-rted scheduler)))
+;;                  (and (equal (sched:rted-time next) 30)
+;;                       (equal (first (first (sched:rted-events next))) "++LOWER-COFFEE-READY-REWOL++")))
+;;                "The normalized lower bound of COFFEE-READY should initially be at 30")
 
-      (is-true (let ((next (sched:get-next-rted scheduler)))
-                 (and (equal (sched:rted-time next) 15)
-                      (equal (first (first (sched:rted-events next))) "++LOWER-COFFEE-READY-REWOL++")))
-               "The normalized lower bound of COFFEE-READY should drop to 15")
+;;       (is-true (sched:update-schedule! scheduler "COFFEE-READY" 20)
+;;                "The new STNU should still be controllable and we should succeed in scheduling the ctg event and its normalized lower bound")
 
-      (is-true (sched:update-schedule! scheduler "++LOWER-COFFEE-READY-REWOL++" 15)
-               "++LOWER-COFFEE-READY-REWOL++ scheduled")
+;;       (is-true (let ((next (sched:get-next-rted scheduler)))
+;;                  (and (equal (sched:rted-time next) 35)
+;;                       (equal (length (sched:rted-events next)) 1)
+;;                       (equal (first (first (sched:rted-events next))) "GET-COFFEE")))
+;;                "We should be getting coffee next"))
 
-      (is-true (let ((next (sched:get-next-rted scheduler)))
-                 (and (equal (sched:rted-time next) 35)
-                      (equal (length (sched:rted-events next)) 1)
-                      (equal (first (first (sched:rted-events next))) "GET-COFFEE")))
-               "We should be getting coffee next"))
+;;     ;; make sure we revert when the new constraints are bad
+;;     (let ((scheduler (make-instance 'sched:dynamic-scheduler :state-plan state-plan :reschedule-early-ctg-p t)))
+;;       (is-true (sched:update-schedule! scheduler "COFFEE-START" 0)
+;;                "COFFEE-START scheduled")
 
-    ;; make sure we revert when the new constraints are bad
-    (let ((scheduler (make-instance 'sched:dynamic-scheduler :state-plan state-plan :reschedule-early-ctg-p t)))
-      (is-true (sched:update-schedule! scheduler "COFFEE-START" 0)
-               "COFFEE-START scheduled")
+;;       (is-false (sched:maybe-reschedule scheduler "COFFEE-READY" 50)
+;;                 "We should not be able to reschedule COFFEE-READY so late")
 
-      (is-false (sched:maybe-reschedule scheduler "COFFEE-READY" 50)
-                "We should not be able to reschedule COFFEE-READY so late")
+;;       (is-true (let ((next (sched:get-next-rted scheduler)))
+;;                  (and (equal (sched:rted-time next) 30)
+;;                       (equal (first (first (sched:rted-events next))) "++LOWER-COFFEE-READY-REWOL++")))
+;;                "The normalized lower bound of COFFEE-READY should be unchanged")
 
-      (is-true (let ((next (sched:get-next-rted scheduler)))
-                 (and (equal (sched:rted-time next) 30)
-                      (equal (first (first (sched:rted-events next))) "++LOWER-COFFEE-READY-REWOL++")))
-               "The normalized lower bound of COFFEE-READY should be unchanged")
+;;       (is-true (sched:update-schedule! scheduler "++LOWER-COFFEE-READY-REWOL++" 30)
+;;                "++LOWER-COFFEE-READY-REWOL++ scheduled")
 
-      (is-true (sched:update-schedule! scheduler "++LOWER-COFFEE-READY-REWOL++" 30)
-               "++LOWER-COFFEE-READY-REWOL++ scheduled")
+;;       (is-true (sched:update-schedule! scheduler "COFFEE-READY" 34)
+;;                "COFFEE-READY scheduled")
 
-      (is-true (sched:update-schedule! scheduler "COFFEE-READY" 34)
-               "COFFEE-READY scheduled")
+;;       (is-true (let ((next (sched:get-next-rted scheduler)))
+;;                  (and (equal (sched:rted-time next) 49)
+;;                       (equal (first (first (sched:rted-events next))) "GET-COFFEE")))
+;;                "GET-COFFEE 15 mins after COFFEE-READY like usual"))
 
-      (is-true (let ((next (sched:get-next-rted scheduler)))
-                 (and (equal (sched:rted-time next) 49)
-                      (equal (first (first (sched:rted-events next))) "GET-COFFEE")))
-               "GET-COFFEE 15 mins after COFFEE-READY like usual"))
+;;     ;; if reschedule-early-p is not set, we shouldn't be trying to reschedule
+;;     (let ((scheduler (make-instance 'sched:dynamic-scheduler :state-plan state-plan :reschedule-early-ctg-p nil)))
+;;       (is-true (sched:update-schedule! scheduler "COFFEE-START" 0)
+;;                "COFFEE-START scheduled")
 
-    ;; if reschedule-early-p is not set, we shouldn't be trying to reschedule
-    (let ((scheduler (make-instance 'sched:dynamic-scheduler :state-plan state-plan :reschedule-early-ctg-p nil)))
-      (is-true (sched:update-schedule! scheduler "COFFEE-START" 0)
-               "COFFEE-START scheduled")
+;;       (is-true (sched:update-schedule! scheduler "COFFEE-READY" 20)
+;;                "We should still be updating the schedule even if we don't reschedule")
 
-      (is-true (sched:update-schedule! scheduler "COFFEE-READY" 20)
-               "We should still be updating the schedule even if we don't reschedule")
+;;       (is-true (let ((next (sched:get-next-rted scheduler)))
+;;                  (and (equal (sched:rted-time next) 30)
+;;                       (equal (first (first (sched:rted-events next))) "++LOWER-COFFEE-READY-REWOL++")))
+;;                "The normalized lower bound of COFFEE-READY should be unchanged")
 
-      (is-true (let ((next (sched:get-next-rted scheduler)))
-                 (and (equal (sched:rted-time next) 30)
-                      (equal (first (first (sched:rted-events next))) "++LOWER-COFFEE-READY-REWOL++")))
-               "The normalized lower bound of COFFEE-READY should be unchanged")
+;;       (is-true (sched:update-schedule! scheduler "++LOWER-COFFEE-READY-REWOL++" 30)
+;;                "++LOWER-COFFEE-READY-REWOL++ scheduled")
 
-      (is-true (sched:update-schedule! scheduler "++LOWER-COFFEE-READY-REWOL++" 30)
-               "++LOWER-COFFEE-READY-REWOL++ scheduled")
-
-      (is-true (let ((next (sched:get-next-rted scheduler)))
-                 (and (equal (sched:rted-time next) 45)
-                      (equal (first (first (sched:rted-events next))) "GET-COFFEE")))
-               "GET-COFFEE 15 mins after COFFEE-READY like usual"))))
+;;       (is-true (let ((next (sched:get-next-rted scheduler)))
+;;                  (and (equal (sched:rted-time next) 45)
+;;                       (equal (first (first (sched:rted-events next))) "GET-COFFEE")))
+;;                "GET-COFFEE 15 mins after COFFEE-READY like usual"))))
 
 (fiveam:def-test pending-ctg ()
   (let* ((state-plan (make-coffee-state-plan "test morning coffee")))
