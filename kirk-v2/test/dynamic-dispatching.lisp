@@ -323,8 +323,8 @@
                                                              :driver driver
                                                              :clock clock
                                                              :optimistic t
-                                                             :mailbox mailbox
-                                                             :verbose t))
+                                                             :mailbox mailbox))
+                                                             ;; :verbose t))
          (status (disp::make-dispatch-status)))
 
     (setf (disp::start-timestamp-of dispatcher) start-stamp)
@@ -351,9 +351,6 @@
     (is-true (gethash "++LOWER-COFFEE-READY-REWOL++" (disp::history-of dispatcher))
              "++LOWER-COFFEE-READY-REWOL++ should have been caught by the dispatcher")
 
-    ;; (is-true (equal (gethash "COFFEE-READY" (disp::history-of dispatcher)) 24)
-    ;;          "COFFEE-READY should have been dispatched at 24")
-
     ;; t=30
     (exec:clock-sleep clock 5)
 
@@ -376,7 +373,7 @@
              "The dispatcher should be able to continue")
 
     (is-true (equal (gethash "GET-COFFEE" (disp::history-of dispatcher)) 40)
-             "GET-COFFEE should have been dispatched at 45")
+             "GET-COFFEE should have been dispatched at 40")
 
     (is-true (equal (gethash "GET-COFFEE" (history-of driver)) 40)
-             "GET-COFFEE should have been executed at 45")))
+             "GET-COFFEE should have been executed at 40")))

@@ -20,6 +20,11 @@
     :accessor simulate-p
     :initform nil
     :documentation "If T, automatically update a simulated clock")
+   (optimistic-p
+    :initarg :optimistic
+    :accessor is-optimistic
+    :initform nil
+    :documentation "If T, try to rework the STNU if contingent events arrive early")
    (dispatch-bridge
     :accessor dispatch-bridge-of
     :documentation "Connection to the dispatcher"))
@@ -37,6 +42,9 @@
    (%verbose
     :initarg :verbose
     :reader verbose-p)
+   (%optimistic
+    :initarg :optimistic
+    :reader is-optimistic)
    (ctg-event-ids
     :accessor ctg-event-ids
     :initform ()
@@ -77,7 +85,7 @@ gap."))
                                          :driver driver
                                          :clock clock
                                          :mailbox mailbox
-                                         :optimistic t
+                                         :optimistic (is-optimistic bridge)
                                          :plan (first plan)
                                          :verbose (verbose-p bridge))))
 
@@ -107,7 +115,7 @@ gap."))
                                                  :driver driver
                                                  :clock clock
                                                  :mailbox mailbox
-                                                 :optimistic t
+                                                 :optimistic (is-optimistic bridge)
                                                  :plan (first plan)
                                                  :verbose (verbose-p bridge))))
 
@@ -139,6 +147,7 @@ gap."))
                                :clock (exec:clock-of executive)
                                :child-executive (slot-value executive 'child-executive)
                                :context context
+                               :optimistic (is-optimistic executive)
                                :verbose (slot-value executive 'mtk-executive::verbose))))
 
     (setf (dispatch-bridge-of executive) bridge)

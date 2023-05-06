@@ -397,7 +397,7 @@
         (expected-gamma- 10)
         (expected-gamma+ 15))
 
-    (destructuring-bind (lower upper gamma- gamma+)
+    (destructuring-bind (lower upper gamma- gamma+ failed)
         (sched:narrow-bounds observation-time original-lower original-upper original-gamma- original-gamma+)
 
       (is-true (equal lower expected-lower)
@@ -420,7 +420,7 @@
         (expected-gamma- 5)
         (expected-gamma+ 15))
 
-    (destructuring-bind (lower upper gamma- gamma+)
+    (destructuring-bind (lower upper gamma- gamma+ failed)
         (sched:narrow-bounds observation-time original-lower original-upper original-gamma- original-gamma+)
 
       (is-true (equal lower expected-lower)
@@ -443,7 +443,7 @@
         (expected-gamma- 5)
         (expected-gamma+ 15))
 
-    (destructuring-bind (lower upper gamma- gamma+)
+    (destructuring-bind (lower upper gamma- gamma+ failed)
         (sched:narrow-bounds observation-time original-lower original-upper original-gamma- original-gamma+)
 
       (is-true (equal lower expected-lower)
@@ -466,7 +466,7 @@
         (expected-gamma- 5)
         (expected-gamma+ 10))
 
-    (destructuring-bind (lower upper gamma- gamma+)
+    (destructuring-bind (lower upper gamma- gamma+ failed)
         (sched:narrow-bounds observation-time original-lower original-upper original-gamma- original-gamma+)
 
       (is-true (equal lower expected-lower)
@@ -489,7 +489,7 @@
         (expected-gamma- 5)
         (expected-gamma+ 5))
 
-    (destructuring-bind (lower upper gamma- gamma+)
+    (destructuring-bind (lower upper gamma- gamma+ failed)
         (sched:narrow-bounds observation-time original-lower original-upper original-gamma- original-gamma+)
 
       (is-true (equal lower expected-lower)
@@ -512,7 +512,7 @@
         (expected-gamma- 5)
         (expected-gamma+ 15))
 
-    (destructuring-bind (lower upper gamma- gamma+)
+    (destructuring-bind (lower upper gamma- gamma+ failed)
         (sched:narrow-bounds observation-time original-lower original-upper original-gamma- original-gamma+)
 
       (is-true (equal lower expected-lower)
@@ -536,7 +536,7 @@
         (expected-gamma- 0)
         (expected-gamma+ 0))
 
-    (destructuring-bind (lower upper gamma- gamma+)
+    (destructuring-bind (lower upper gamma- gamma+ failed)
         (sched:narrow-bounds observation-time original-lower original-upper original-gamma- original-gamma+)
 
       (is-true (equal lower expected-lower)
@@ -546,4 +546,16 @@
       (is-true (equal gamma- expected-gamma-)
                (format nil "gamma- should be ~A at T = ~A. Saw: ~A" expected-gamma- observation-time gamma-))
       (is-true (equal gamma+ expected-gamma+)
-               (format nil "gamma+ should be ~A at T = ~A. Saw: ~A" expected-gamma+ observation-time gamma+)))))
+               (format nil "gamma+ should be ~A at T = ~A. Saw: ~A" expected-gamma+ observation-time gamma+))))
+
+  ;; check that we report failures
+  (let ((observation-time 14)
+        (original-lower 15)
+        (original-upper 30)
+        (original-gamma- 5)
+        (original-gamma+ 15))
+
+    (destructuring-bind (lower upper gamma- gamma+ failed)
+        (sched:narrow-bounds observation-time original-lower original-upper original-gamma- original-gamma+)
+
+      (is-true failed (format nil "We should have failed to tighten bounds when an observation arrives too early")))))

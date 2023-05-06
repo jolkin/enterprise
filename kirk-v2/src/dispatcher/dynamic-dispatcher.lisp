@@ -69,11 +69,12 @@
                                                 :verbose (verbosep dispatcher))))
 
 (defmethod observe-event! ((dispatcher dynamic-dispatcher) event-id)
-  "A exogenous event has been seen and we need to update the schedule accordingly. Mark the current
-   RTED invalidated
+  "A contingent event has been seen and we need to update the schedule accordingly. Mark the
+   current RTED invalidated
 
    Returns - bool success"
   (let* ((scheduler (scheduler-of dispatcher))
+         (assignments (sched:partial-assignments scheduler))
          (optimistic-p (is-optimistic dispatcher))
          (clock (clock-of dispatcher))
          (elapsed-time (time:timestamp-difference (exec:clock-timestamp clock)
@@ -82,7 +83,9 @@
     (multiple-value-bind (success-p already-executed early-ctg-event)
         (update-schedule! dispatcher event-id elapsed-time)
 
-      (when (and (not success-p) (not early-ctg-event) (not optimistic-p))
+      (when (and (not success-p)
+                 (not early-ctg-event)
+                 (not optimistic-p))
         ;; we couldn't make this observation
         (return-from observe-event! nil))
 
@@ -91,23 +94,34 @@
         ;; we'll try to create a new scheduler with the new STNU
         (print-when-verbose dispatcher "Attempting optimistic update with ~A at ~A~%" event-id elapsed-time)
         (let ((new-vdc-stnu (sched:rewrite-stnu scheduler event-id elapsed-time)))
-          (multiple-value-bind (controllable-p fdc-stnu full-rev-graph gamma)
-              (sched:is-delay-controllable scheduler new-vdc-stnu)
+          (if (not (null new-vdc-stnu))
+              (multiple-value-bind (controllable-p fdc-stnu full-rev-graph gamma)
+                  (sched:is-delay-controllable scheduler new-vdc-stnu)
 
-            (if controllable-p
-                ;; the new STNU is controllable! it can't be any worse than the old one
-                (let ((assignments (sched:partial-assignments scheduler))
-                      (new-scheduler (make-instance 'sched:dynamic-scheduler
-                                                    :vdc-stnu new-vdc-stnu
-                                                    :verbose (verbosep dispatcher))))
+                (declare (ignore full-rev-graph gamma))
+                (if controllable-p
+                    ;; the new STNU is controllable! let's use it because it can't be any worse than the
+                    ;; old one
+                    (let ((new-scheduler (make-instance 'sched:dynamic-scheduler
+                                                        :vdc-stnu new-vdc-stnu
+                                                        :verbose (verbosep dispatcher))))
 
-                  ;; get the new scheduler up to speed
-                  (maphash #'(lambda (event-id elapsed-time)
-                               (sched:update-schedule! new-scheduler event-id elapsed-time))
-                           assignments)
+                      ;; get the new scheduler up to speed. this h-t of partial assignments won't
+                      ;; include the ctg event that was just observed
+                      (maphash #'(lambda (past-event-id time)
+                                   (sched:update-schedule! new-scheduler past-event-id time))
+                               assignments)
 
-                  ;; commit the new scheduler
-                  (setf (scheduler-of dispatcher) new-scheduler))))))
+                      ;; in case the assignment to the old scheduler was buffered, update the
+                      ;; schedule again for both the contingent event and its normalized lower bound
+                      (sched:update-schedule! new-scheduler (format nil "++LOWER-~A-REWOL++" event-id) elapsed-time)
+                      (sched:update-schedule! new-scheduler event-id elapsed-time)
+
+                      ;; commit the new scheduler
+                      (setf (scheduler-of dispatcher) new-scheduler))
+
+                    (print-when-verbose dispatcher "Optimistic update failed: not controllable~%")))
+              (print-when-verbose dispatcher "Optimistic update failed: could not rewrite STNU~%"))))
 
       ;; force the dispatcher to ask for a new decision because the schedule has been updated
       (setf (rted-invalidated-p dispatcher) t)
@@ -128,7 +142,7 @@
                                     (too-early "too early")
                                     (too-late "too late")
                                     (inf-delay "γ = ∞")))
-          (print-when-verbose dispatcher "~A execution confirmed at ~A~%" event-id elapsed-time))
+          (print-when-verbose dispatcher "~A execution confirmed~%" event-id))
       (values recorded-p already-executed early-ctg-event))))
 
 (defmethod waiting? ((dispatcher dynamic-dispatcher))
@@ -223,22 +237,19 @@
              ;; invalidate next decision (if one exists) after updating the schedule
              (setf (dispatch-status-next-rted status) nil))))))
 
-    ;; a contingent event came in. we are forced to get a new decision
-    (when (rted-invalidated-p dispatcher)
-      (print-when-verbose dispatcher "Invalidated RTED~%")
-      (setf (dispatch-status-next-rted status) nil)
-      (setf (rted-invalidated-p dispatcher) nil))
-
     ;; Step 2 - getting the next decision
 
-    ;; get the next decision if we don't have one
-    (when (null (dispatch-status-next-rted status))
-      (setf (dispatch-status-next-rted status) (sched:get-next-rted scheduler)))
-
-    (print-when-verbose dispatcher "Next Decision: ~{~a~^, ~} at ~d~%"
-                        (map 'list #'(lambda (event-noop) (first event-noop))
-                             (sched:rted-events (dispatch-status-next-rted status)))
-                        (sched:rted-time (dispatch-status-next-rted status)))
+    ;; a contingent event came in or we don't have an execution decision, so get one
+    (when (or (rted-invalidated-p dispatcher)
+              (null (dispatch-status-next-rted status)))
+      (print-when-verbose dispatcher "Missing RTED~%")
+      (let ((next-rted (sched:get-next-rted scheduler)))
+        (setf (dispatch-status-next-rted status) next-rted)
+        (setf (rted-invalidated-p dispatcher) nil)
+        (print-when-verbose dispatcher "Next Decision: ~{~a~^, ~} at ~d~%"
+                            (map 'list #'(lambda (event-noop) (first event-noop))
+                                 (sched:rted-events next-rted))
+                            (sched:rted-time next-rted))))
 
     ;; double check we haven't already tried to dispatch this decision
     ;; TODO there might be a bug in the reduce loop. should it be an 'or' over all? and init with nil?
@@ -265,7 +276,7 @@
       (when (not (<= (- event-time elapsed-time) (epsilon-of dispatcher)))
         ;; it's too early to dispatch the next decision, so run this loop again and hopefully enough
         ;; time passes
-        (print-when-verbose dispatcher "Too early to dispatch ~{~a~^, ~}~%" event-noops)
+        ;; (print-when-verbose dispatcher "Too early to dispatch ~{~a~^, ~}~%" event-noops)
         (return-from tick t))
 
       ;;; Step 3 - initiating execution

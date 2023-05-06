@@ -105,7 +105,8 @@
 (defun run/handler (cmd)
   "Handle `run' commands"
   (let ((path-to-rmpl (first (clingon:command-arguments cmd))))
-    (run-kirk path-to-rmpl :package-name (clingon:getopt cmd :package-name)
+    (run-kirk path-to-rmpl :optimistic-p (clingon:getopt cmd :optimistic)
+                           :package-name (clingon:getopt cmd :package-name)
                            :child-url (clingon:getopt cmd :child-url)
                            :simulate-p (clingon:getopt cmd :simulate)
                            :timestamp-p (clingon:getopt cmd :timestamp)
@@ -122,6 +123,13 @@
     :description "Use a simulated clock. If not set, we use a wall (real-time) clock"
     :initial-value nil
     :key :simulate)
+   (clingon:make-option
+    :boolean/true
+    :long-name "optimistic"
+    :short-name #\o
+    :description "Optimistically try to rewrite constraints if contingent events arrive early"
+    :initial-value nil
+    :key :optimistic)
    (clingon:make-option
     :boolean/true
     :long-name "timestamp"
@@ -157,7 +165,7 @@
       (ignore-errors (read-line))
     (format t "~%")))
 
-(defun run-kirk (path-to-rmpl &key package-name child-url as-json simulate-p timestamp-p verbosep)
+(defun run-kirk (path-to-rmpl &key optimistic-p package-name child-url as-json simulate-p timestamp-p verbosep)
   "One shot `kirk'. Launch Kirk and immediately execute a schedule"
 
   (declare (ignore child-url))
@@ -199,6 +207,7 @@
              (kirk (make-instance 'kirk-v2:kirk-executive
                                   :child-executive child-executive
                                   :clock clock
+                                  :optimistic optimistic-p
                                   :dynamic-p t
                                   :simulate-p simulate-p
                                   :verbose verbosep))
