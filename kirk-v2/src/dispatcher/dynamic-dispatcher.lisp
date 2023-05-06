@@ -102,9 +102,12 @@
                 (if controllable-p
                     ;; the new STNU is controllable! let's use it because it can't be any worse than the
                     ;; old one
-                    (let ((new-scheduler (make-instance 'sched:dynamic-scheduler
-                                                        :vdc-stnu new-vdc-stnu
-                                                        :verbose (verbosep dispatcher))))
+                    (let* ((new-scheduler (make-instance 'sched:dynamic-scheduler
+                                                         :vdc-stnu new-vdc-stnu
+                                                         :verbose (verbosep dispatcher)))
+                           (commitments (sched:get-commitments new-scheduler))
+                           (normalized-lower-bound-event-id (format nil "++LOWER-~A-REWOL++" event-id))
+                           (normalized-lower-bound-event-time (first (gethash (list normalized-lower-bound-event-id nil) commitments))))
 
                       ;; get the new scheduler up to speed. this h-t of partial assignments won't
                       ;; include the ctg event that was just observed
@@ -113,8 +116,9 @@
                                assignments)
 
                       ;; in case the assignment to the old scheduler was buffered, update the
-                      ;; schedule again for both the contingent event and its normalized lower bound
-                      (sched:update-schedule! new-scheduler (format nil "++LOWER-~A-REWOL++" event-id) elapsed-time)
+                      ;; schedule again for both the contingent event and its normalized lower bound.
+                      ;; set the normalized lower bound to its lower bound
+                      (sched:update-schedule! new-scheduler normalized-lower-bound-event-id normalized-lower-bound-event-time)
                       (sched:update-schedule! new-scheduler event-id elapsed-time)
 
                       ;; commit the new scheduler
@@ -124,6 +128,7 @@
               (print-when-verbose dispatcher "Optimistic update failed: could not rewrite STNU~%"))))
 
       ;; force the dispatcher to ask for a new decision because the schedule has been updated
+      ;; TODO why does this not actually invalidate the RTED? or why do we get a bad RTED on the next tick?
       (setf (rted-invalidated-p dispatcher) t)
 
       ;; let the caller know scheduling was successful
