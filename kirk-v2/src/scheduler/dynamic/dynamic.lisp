@@ -367,7 +367,7 @@
 
       ;; a contingent event arrived with infinite delay. ignore it
       (when (eq fixed-delay utils:+double-inf+)
-        (print-when-verbose scheduler "~A observed at ~A, but has infinite delay. ignored~%" event-id execution-time)
+        (print-when-verbose scheduler "~A observed at ~A, but has infinite delay. not assigned but marked executed~%" event-id execution-time)
         ;; mark executed so we don't include it in another RTED
         (setf (gethash event-id executed-events) t)
         (return-from %update-schedule! (values nil already-executed too-early too-late early-ctg-event t)))
@@ -382,6 +382,7 @@
                ;; (ctg-earliest-time (- D_XZ)))
 
           ;; a contingent event with delay isn't respecting the lower bounds of its fixed-delay equivalent
+          ;; TODO do we need to check this against the VDC STNU too?
           (when (< recorded-execution-time ctg-earliest-time)
             (setf early-ctg-event t)
             (print-when-verbose scheduler "~A observed at ~A, earliest is ~A~%" event-id recorded-execution-time ctg-earliest-time)

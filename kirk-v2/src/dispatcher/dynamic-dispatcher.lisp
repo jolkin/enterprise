@@ -35,7 +35,9 @@
    (history
     :initform (make-hash-table :test #'equal)
     :accessor history-of
-    :documentation "Maps events to the times at which they were dispatched to the driver")
+    :documentation
+    "Maps events to the times at which they were dispatched to the driver. This is not the same as
+     scheduler assignments!")
    (optimistic-p
     :initarg :optimistic
     :initform nil
@@ -115,21 +117,27 @@
                                    (sched:update-schedule! new-scheduler past-event-id time))
                                assignments)
 
-                      ;; in case the assignment to the old scheduler was buffered, update the
-                      ;; schedule again for both the contingent event and its normalized lower bound.
-                      ;; set the normalized lower bound to its lower bound
-                      (sched:update-schedule! new-scheduler normalized-lower-bound-event-id normalized-lower-bound-event-time)
-                      (sched:update-schedule! new-scheduler event-id elapsed-time)
+                      ;; now that we're sure the new scheduler is good and up to speed, commit it
+                      (setf (scheduler-of dispatcher) new-scheduler)
 
-                      ;; commit the new scheduler
-                      (setf (scheduler-of dispatcher) new-scheduler))
+                      ;; in case the assignment to the old scheduler was buffered, update the
+                      ;; schedule again for both the contingent event and its normalized lower
+                      ;; bound. set the normalized lower bound to its lower bound. we aren't using
+                      ;; the dispatcher method for `update-schedule!' because we want to be sure the
+                      ;; new scheduler
+                      (update-schedule! dispatcher normalized-lower-bound-event-id normalized-lower-bound-event-time)
+                      (update-schedule! dispatcher event-id elapsed-time))
+
+                    ;; (setf (gethash normalized-lower-bound-event-id (history-of dispatcher))
+                    ;;       normalized-lower-bound-event-time)
+                    ;; (setf (gethash event-id (history-of dispatcher)) elapsed-time)
 
                     (print-when-verbose dispatcher "Optimistic update failed: not controllable~%")))
               (print-when-verbose dispatcher "Optimistic update failed: could not rewrite STNU~%"))))
 
       ;; force the dispatcher to ask for a new decision because the schedule has been updated
       ;; TODO why does this not actually invalidate the RTED? or why do we get a bad RTED on the next tick?
-      (setf (rted-invalidated-p dispatcher) t)
+      ;; (setf (rted-invalidated-p dispatcher) t)
 
       ;; let the caller know scheduling was successful
       t)))
@@ -147,7 +155,9 @@
                                     (too-early "too early")
                                     (too-late "too late")
                                     (inf-delay "γ = ∞")))
-          (print-when-verbose dispatcher "~A execution confirmed~%" event-id))
+          (progn
+            (setf (gethash event-id (history-of dispatcher)) elapsed-time)
+            (print-when-verbose dispatcher "~A execution confirmed~%" event-id)))
       (values recorded-p already-executed early-ctg-event))))
 
 (defmethod waiting? ((dispatcher dynamic-dispatcher))

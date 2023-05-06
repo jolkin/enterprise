@@ -280,6 +280,9 @@
     (is-false (gethash "++LOWER-COFFEE-READY-REWOL++" (disp::history-of dispatcher))
              "++LOWER-COFFEE-READY-REWOL++ should not have been executed")
 
+    (is-true (equal (gethash "COFFEE-READY" (disp::history-of dispatcher)) 25)
+             "COFFEE-READY should have been observed at 25")
+
     ;; t=30
     (exec:clock-sleep clock 5)
 
@@ -287,16 +290,13 @@
              "The dispatcher should be able to continue")
 
     (is-true (equal (gethash "++LOWER-COFFEE-READY-REWOL++" (disp::history-of dispatcher)) 30)
-             "++LOWER-COFFEE-READY-REWOL++ should have been executed")
+             "++LOWER-COFFEE-READY-REWOL++ should have been scheduled at 30")
 
     ;; t=35
     (exec:clock-sleep clock 5)
 
     (is-true (disp::tick dispatcher status)
              "The dispatcher should be able to continue")
-
-    (is-false (gethash "COFFEE-READY" (disp::history-of dispatcher))
-             "COFFEE-READY should not have been executed")
 
     ;; t=45
     (exec:clock-sleep clock 10)
@@ -348,8 +348,11 @@
     (is-true (disp::tick dispatcher status)
              "The dispatcher should be able to continue")
 
-    (is-true (gethash "++LOWER-COFFEE-READY-REWOL++" (disp::history-of dispatcher))
-             "++LOWER-COFFEE-READY-REWOL++ should have been caught by the dispatcher")
+    (is-true (equal (gethash "++LOWER-COFFEE-READY-REWOL++" (disp::history-of dispatcher)) 15)
+             "++LOWER-COFFEE-READY-REWOL++ should have been scheduled at its lower bound")
+
+    (is-true (equal (gethash "COFFEE-READY" (disp::history-of dispatcher)) 25)
+             "COFFEE-READY should have been recorded at 25")
 
     ;; t=30
     (exec:clock-sleep clock 5)
@@ -362,9 +365,6 @@
 
     (is-true (disp::tick dispatcher status)
              "The dispatcher should be able to continue")
-
-    (is-false (gethash "COFFEE-READY" (disp::history-of dispatcher))
-             "COFFEE-READY should not have been executed")
 
     ;; t=40
     (exec:clock-sleep clock 5)
