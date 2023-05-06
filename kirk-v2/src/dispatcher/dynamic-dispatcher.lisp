@@ -210,7 +210,7 @@
       ;; nothing left to do!
       (return-from tick nil))
 
-    ;;; Step 1 - updating schedule after execution
+    ;;; Step 1 - updating schedule after confirming execution from the driver
 
     ;; check the mailbox for messages from the driver
     (let ((new-message (safe-queue:mailbox-receive-message (mailbox-of dispatcher) :timeout 1f-2)))
@@ -244,13 +244,15 @@
 
     ;; Step 2 - getting the next decision
 
-    ;; a contingent event came in or we don't have an execution decision, so get one
-    (when (or (rted-invalidated-p dispatcher)
-              (null (dispatch-status-next-rted status)))
-      (print-when-verbose dispatcher "Missing RTED~%")
-      (let ((next-rted (sched:get-next-rted scheduler)))
-        (setf (dispatch-status-next-rted status) next-rted)
-        (setf (rted-invalidated-p dispatcher) nil)
+    ;; always ask for a new execution decision. a new contingent event may have come in.
+    ;; automatically asking for a new one is safer than using a flag to indicate we need one when
+    ;; we're running the dispatcher threaded. eg. if setting the flag happens at the wrong point in
+    ;; the loop, the dispatch-status may not get updated
+    (let ((last-rted (dispatch-status-next-rted status))
+          (next-rted (sched:get-next-rted scheduler)))
+      (setf (dispatch-status-next-rted status) next-rted)
+
+      (when (not (equal last-rted next-rted))
         (print-when-verbose dispatcher "Next Decision: ~{~a~^, ~} at ~d~%"
                             (map 'list #'(lambda (event-noop) (first event-noop))
                                  (sched:rted-events next-rted))
@@ -275,13 +277,9 @@
           (event-time (sched:rted-time (dispatch-status-next-rted status)))
           (event-noops (sched:rted-events (dispatch-status-next-rted status))))
 
-      ;; (when (verbosep dispatcher)
-      ;;   (break (format nil "Elapsed time ~D, event-time ~D, epsilon ~D, stop ~A" elapsed-time event-time (epsilon-of dispatcher) (not (<= (- event-time elapsed-time) (epsilon-of dispatcher))))))
-
       (when (not (<= (- event-time elapsed-time) (epsilon-of dispatcher)))
         ;; it's too early to dispatch the next decision, so run this loop again and hopefully enough
         ;; time passes
-        ;; (print-when-verbose dispatcher "Too early to dispatch ~{~a~^, ~}~%" event-noops)
         (return-from tick t))
 
       ;;; Step 3 - initiating execution

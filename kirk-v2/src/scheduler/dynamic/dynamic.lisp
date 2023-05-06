@@ -162,7 +162,7 @@
       ;; (loop :for pair :being the hash-keys :in distances :using (hash-value distance)
       ;;       do (format t "~A to ~A: ~A~%" (first pair) (second pair) distance))
 
-      (format t "READY!~%"))))
+      (format t "READY!~%~%"))))
 
 (defun get-events (edges)
   (let ((events (make-hash-table :test #'equal)))
