@@ -379,7 +379,6 @@
                (ctg-lower (slot-value contingent-constraint 'tn:lower-bound))
                (ctg-range (- ctg-upper ctg-lower))
                (ctg-earliest-time (- D_ZX ctg-range)))
-               ;; (ctg-earliest-time (- D_XZ)))
 
           ;; a contingent event with delay isn't respecting the lower bounds of its fixed-delay equivalent
           ;; TODO do we need to check this against the VDC STNU too?

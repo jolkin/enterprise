@@ -99,6 +99,7 @@
    #:state-plan-goal
    #:state-plan-of
    #:stop-planning!
+   #:subprocess-executive
    #:time-of
    #:wall-clock
    #:with-histogram.time))

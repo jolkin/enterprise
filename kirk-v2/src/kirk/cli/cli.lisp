@@ -197,13 +197,14 @@
                     (elapsed-time (mtk-executive:seconds-elapsed start-timestamp event-timestamp))
                     (event-time (if timestamp-p event-timestamp elapsed-time)))
                (setf schedule (append schedule (list (list event-name (format nil "~d" event-time)))))
-               ;; (when should-output-p
-               ;;   (format t "Execute ~A at t=~A~%" event-name event-time))
+               (when verbosep
+                 (format t "CLI: Executed ~A at t=~A~%" event-name event-time))
                (when (equal event-name "+End-Execution+")
                  (setf donep t))
                )))
 
-      (let* ((child-executive (make-instance 'echo-executive))
+      ;; (let* ((child-executive (make-instance 'echo-executive))
+      (let* ((child-executive (make-instance 'subprocess-executive))
              (kirk (make-instance 'kirk-v2:kirk-executive
                                   :child-executive child-executive
                                   :clock clock

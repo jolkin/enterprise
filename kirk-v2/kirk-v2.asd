@@ -71,7 +71,7 @@
   :defsystem-depends-on ((:version #:mtk-asdf "0.1.1"))
   :pathname "src/dispatcher"
   :depends-on ("40ants-doc"
-               "bordeaux-threads" "odo" "safe-queue"
+               "bordeaux-threads" "odo" "safe-queue" "temporal-networks"
                "kirk-v2/scheduler")
   :components ((:file "package")
                (:file "base" :depends-on ("package"))

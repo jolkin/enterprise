@@ -8,14 +8,16 @@
     :initarg :child-executive
     :reader child-executive-of)
    (%child-contexts-ht
-    :initform (make-hash-table)
+    :initform (make-hash-table :test #'equal)
     :reader child-contexts-ht-of)))
 
 (defclass child-context ()
   ((%state-plan
     :initarg :state-plan
     :reader state-plan-of)
+   ;; TODO what is this supposed to be doing? initializing the context?
    (%thunk
+    :initform #'(lambda (&key time events) (format t "Default thunk. Time: ~A, Events: ~A~%" time events))
     :accessor thunk-of)
    (%context
     :initarg :context
@@ -25,7 +27,9 @@
   (gethash event (child-contexts-ht-of driver)))
 
 (defun (setf child-context-of) (value driver event)
-  (setf (gethash event (child-contexts-ht-of driver))
+  "Params:
+    - event is an odo:event"
+  (setf (gethash (odo:name event) (child-contexts-ht-of driver))
         value))
 
 (defun make-event-state-plan (start-or-end name args)
@@ -106,6 +110,7 @@
               (exec:send-message (context-of driver) msg-to-parent)
               (push event immediately-executed-events))
             (exec:execute-plan! (context-of child-context)
-                                (state-plan-of child-context)))))
+                                (state-plan-of child-context)
+                                :callback #'(lambda (&key event-id) (confirm-execution! driver event-id))))))
     (unless (null immediately-executed-events)
       (confirm-execution! driver immediately-executed-events))))

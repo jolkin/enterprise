@@ -5,6 +5,7 @@
                     (#:exec #:mtk-executive)
                     (#:queue #:safe-queue)
                     (#:sched #:kirk-v2/scheduler)
+                    (#:tn #:temporal-networks)
                     (#:time #:local-time))
   (:export #:dynamic-dispatcher
            #:simulated-dispatcher

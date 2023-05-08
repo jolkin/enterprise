@@ -128,7 +128,7 @@
                  ;; (format t "~%~A dispatched at ~A seconds~%" (mtk-executive:event-name-of message) elapsed-time)
                  (setf (gethash (mtk-executive:event-name-of message) history) elapsed-time)))))
 
-      (let* ((child-executive (make-instance 'echo-executive))
+      (let* ((child-executive (make-instance 'subprocess-executive))
              (kirk (make-instance 'kirk-v2:kirk-executive
                                   :child-executive child-executive
                                   :clock clock

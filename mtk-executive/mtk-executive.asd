@@ -49,6 +49,7 @@
     :components ((:file "join-thread-callback")
                  (:file "prometheus")))
    (:file "simple-executive" :depends-on ("api" "clock" "executive-mixins"))
+   (:file "subprocess-executive" :depends-on ("api" "goals" "registry" "simple-executive"))
    (:file "echo-executive" :depends-on ("api" "goals" "simple-executive" "registry"))
    (:module "wrappers"
     :depends-on ("api")
