@@ -27,8 +27,7 @@
    :license "BSD 2-Clause"
    :options (kirk/options)
    :handler #'kirk/handler
-   :sub-commands (list (serve/command)
-                       (run/command))))
+   :sub-commands (list (run/command))))
 
 (defun kirk/handler (cmd)
   "Handler for the `kirk' command"
@@ -56,31 +55,6 @@
     :initial-value nil
     :persistent t
     :key :verbose)))
-
-(defun serve/command ()
-  "Open a port and respond to the Enterprise API"
-  (clingon:make-command
-   :name "serve"
-   :description "Open a port and respond to HTTP requests following the Enterprise API"
-   :usage "[options]"
-   :options (serve/options)
-   :handler #'serve/handler))
-
-(defun serve/handler (cmd)
-  "Handle `serve' commands"
-  (let ((port (clingon:getopt cmd :port)))
-    (format t "Listening on port ~A!~%" port)))
-
-(defun serve/options ()
-  "Options for `serve'"
-  (list
-   (clingon:make-option
-    :integer
-    :long-name "port"
-    :short-name #\p
-    :description "Port number to open"
-    :initial-value 8000
-    :key :port)))
 
 (defun run/command ()
   "Run Kirk and immediately dispatch a plan"
@@ -112,15 +86,22 @@
                            :tolerance (clingon:getopt cmd :tolerance)
                            :epsilon (clingon:getopt cmd :epsilon)
                            :package-name (clingon:getopt cmd :package-name)
-                           :child-url (clingon:getopt cmd :child-url)
                            :simulate-p (clingon:getopt cmd :simulate)
                            :timestamp-p (clingon:getopt cmd :timestamp)
                            :as-json (clingon:getopt cmd :as-json)
+                           :port (clingon:getopt cmd :port)
                            :verbosep (clingon:getopt cmd :verbose))))
 
 (defun run/options ()
   "Options for `run'"
   (list
+   (clingon:make-option
+    :integer
+    :long-name "port"
+    :short-name #\P
+    :description "Port to listen for contingent event observations on. If not set, contingent events are manually observed by pressing number keys."
+    :initial-value 0
+    :key :port)
    (clingon:make-option
     :boolean/true
     :long-name "simulate"
@@ -152,7 +133,6 @@
    (clingon:make-option
     :string
     :long-name "pre-schedule"
-    :short-name #\P
     :description "Amount of time, in seconds, to dispatch free events early. If there is unavoidable delay in executing a command, you should consider increasing this value."
     :initial-value "0.1"
     :key :epsilon)
@@ -160,16 +140,9 @@
     :boolean/true
     :long-name "timestamp"
     :short-name #\T
-    :description "Use datetime timestamps to represent times. Otherwise, represent times as elapsed time from the start of execution."
+    :description "Use datetime timestamps to represent times. Otherwise, we represent times as elapsed time from the start of execution."
     :initial-value nil
     :key :timestamp)
-   (clingon:make-option
-    :string
-    :long-name "child-url"
-    :short-name #\c
-    :description "URL to a child executive that responds to the Enterprise API."
-    :initial-value ""
-    :key :child-url)
    (clingon:make-option
     :string
     :long-name "package-name"
@@ -191,11 +164,9 @@
       (ignore-errors (read-line))
     (format t "~%")))
 
-(defun run-kirk (path-to-rmpl &key optimistic-p driver tolerance epsilon package-name child-url as-json simulate-p timestamp-p verbosep)
+(defun run-kirk (path-to-rmpl &key optimistic-p driver tolerance epsilon package-name as-json simulate-p timestamp-p port verbosep)
   "One shot `kirk'. Launch Kirk and immediately execute a schedule"
-
-  (declare (ignore child-url))
-  ;; we're safe to call this because the pre-run hook checked its existence
+  ;; we're safe to load RMPL because the pre-run hook checked the file's existence
   (rmpl:load-rmpl path-to-rmpl)
 
   (let* ((rmpl:*environment* (rmpl:make-environment))
@@ -205,14 +176,20 @@
          ;; (should-output-p (not as-json))
          (progress 0)
          (schedule (list '("What" "When (s)")))
+         ;; can't serve if we're simulating
+         (should-serve-p (and (not (equal port 0)) (not simulate-p)))
+         (server (if should-serve-p
+                     (make-instance 'easy-routes:routes-acceptor :port port)
+                     nil))
          donep)
 
     (when (not (rmpl/package:find-package rmpl-package-name))
       (format t "Error: no such package: '~A'~%Kirk needs to know the package name of the RMPL you want to run~%" package-name)
       (clingon:exit 1))
 
-    ;; TODO we may need to use the callback to kill the run when we receive the execution-completed (name?) event
     (flet ((context-callback (context message)
+             ;; logging events that are dispatched. not all child executives are guaranteed to send
+             ;; event-executed-message
              (declare (ignore context))
              (let* ((event-name (cond ((typep message 'mtk-executive:execution-started-message)
                                        "+Start-Execution+")
@@ -223,15 +200,25 @@
                     (event-timestamp (mtk-executive:time-of message))
                     (elapsed-time (mtk-executive:seconds-elapsed start-timestamp event-timestamp))
                     (event-time (if timestamp-p event-timestamp elapsed-time)))
+               ;; note this schedule is not the true schedule in the scheduler. it only includes
+               ;; events that happen to go through the child executive (ie. definitely no noops and
+               ;; no unobserved contingent events. free events will only show up if the child
+               ;; executive supports sending event-executed-messages)
                (setf schedule (append schedule (list (list event-name (format nil "~d" event-time)))))
+
                (when verbosep
                  (format t "CLI: Executed ~A at t=~A~%" event-name event-time))
+
+               ;; this is what actually kills execution and all the threads that are created below
                (when (equal event-name "+End-Execution+")
                  (setf donep t))))
+
            (subprocess-command (&key event-id)
+             ;; use a template string create to the subprocess command to run based on the event being
+             ;; dispatched
              (cons "sh" (list "-c" (format nil driver event-id)))))
 
-      (let* ((child-executive (if (not (equal driver ""))
+      (let* ((child-executive (if (and (not (equal driver "")) (not simulate-p))
                                   (make-instance 'subprocess-executive
                                                  :command #'subprocess-command)
                                   (make-instance 'echo-executive)))
@@ -270,20 +257,28 @@
         (let* ((ctg-event-ids (kirk-v2/executive:list-ctg-events kirk))
                (monitoring-thread
                  (bt:make-thread (lambda ()
-                                   (progn
-                                     (loop :while (not donep)
-                                           :do (let* ((keyboard-event (read-event))
-                                                      (maybe-number (digit-char-p (keypress-character keyboard-event)))
-                                                      (maybe-event (if (not (null maybe-number))
-                                                                       (nth maybe-number ctg-event-ids)
-                                                                       nil))
-                                                      (event-time (format nil "~d"
-                                                                          (mtk-executive:seconds-elapsed start-timestamp (mtk-executive:clock-timestamp clock)))))
-                                                 (when (not (null maybe-event))
-                                                   ;; (format t "Observing: ~S~%" (nth maybe-number ctg-event-ids))
-                                                   ;; TODO can we run this in the same thread as the dispatcher? there could be a race condition. what if we update the schedule and invalidate the rted while it's in the middle of a `tick'?
-                                                   (mtk-executive:observe-event! kirk maybe-event)
-                                                   (setf schedule (append schedule (list (list maybe-event event-time))))))))))))
+                                   (if should-serve-p
+                                       ;; spin up the server
+                                       (progn
+                                         (easy-routes:defroute receive-observation ("/" :method :post) ()
+                                           (let* ((data-string (hunchentoot:raw-post-data :force-text t))
+                                                  (json-obj (jsown:parse data-string)))
+                                             (format t "RECEIVED DATA: ~A~%" json-obj)
+                                             (format nil "OK")))
+                                         (hunchentoot:start server))
+
+                                       ;; allow users to press a number to observe a ctg event
+                                       (loop :while (not donep)
+                                             :do (let* ((keyboard-event (read-event))
+                                                        (maybe-number (digit-char-p (keypress-character keyboard-event)))
+                                                        (maybe-event (if (not (null maybe-number))
+                                                                         (nth maybe-number ctg-event-ids)
+                                                                         nil))
+                                                        (event-time (format nil "~d"
+                                                                            (mtk-executive:seconds-elapsed start-timestamp (mtk-executive:clock-timestamp clock)))))
+                                                   (when (not (null maybe-event))
+                                                     (mtk-executive:observe-event! kirk maybe-event)
+                                                     (setf schedule (append schedule (list (list maybe-event event-time))))))))))))
 
           ;; let the user know which contingent events are expected to be observed
           (when (plusp (length ctg-event-ids))
@@ -300,66 +295,11 @@
                               (mtk-executive:seconds-elapsed start-timestamp (mtk-executive:clock-timestamp clock))))
                     (sleep 1)))
 
+        (hunchentoot:stop server)
+
+        ;; where did these numbers come from? trial and error trying to make the table look decent
         (term:table schedule :column-width (list 48 9))))))
 
-(defun serve-kirk (verbosep)
-  "Open a communication channel with Kirk"
-  (declare (ignore verbosep))
-  ;; (flet ((kirk-callback (context message)
-  ;;          (progn
-  ;;            (print "Message received:")
-  ;;            (if (typep message 'mtk-executive:event-executed-message)
-  ;;                (print (mtk-executive:event-name-of message))
-  ;;                (print message))
-  ;;            (print (mtk-executive:time-of message)))))
-
-  ;;   (let* ((child-executive (make-instance 'echo-executive))
-  ;;          (kirk (make-instance 'kirk-v2:kirk-executive
-  ;;                               :child-executive child-executive
-  ;;                               :clock (mtk-executive:make-clock :wall-clock)
-  ;;                               :dynamic-p t
-  ;;                               :verbose nil))
-  ;;          (kirk-goal (make-instance 'mtk-executive:rmpl-control-program-goal
-  ;;                                    :env rmpl:*environment*
-  ;;                                    :function-args ()
-  ;;                                    :function-designator (find-symbol (string :main)
-  ;;                                                                      (rmpl/package:find-package :morning-lecture))))
-  ;;          (kirk-model (make-instance 'mtk-executive::rmpl-model
-  ;;                                     :env rmpl:*environment*
-  ;;                                     :model (find-symbol (string :test-model)
-  ;;                                                         (rmpl/package:find-package :morning-lecture))))
-
-  ;;          (kirk-init (make-instance 'mtk-executive:rmpl-initial-state
-  ;;                                    :env rmpl:*environment*
-  ;;                                    :initial-state ()))
-  ;;          (kirk-context (mtk-executive:make-execution-context
-  ;;                         kirk kirk-model kirk-goal kirk-init #'kirk-callback))
-  ;;          (kirk-planner (mtk-executive:simple-executive-make-planner kirk kirk-context))
-  ;;          (kirk-plan (mtk-executive:simple-executive-planner-next-plans kirk-planner))
-  ;;          (acceptor (make-instance 'mtk-executive-hunchentoot:executive-acceptor
-  ;;                                   :executive kirk
-  ;;                                   :prefix "/"
-  ;;                                   :port 8888)))
-
-  ;;     (hunchentoot:start acceptor)
-
-  ;;     ;; Opening a REPL to keep the server thread alive...
-  ;;     ;; see https://stackoverflow.com/a/74378878
-  ;;     (sb-impl::toplevel-init)))
-  )
-
-;; (defclass my-model-executive (mtk-executive:echo-executive)
-;;   ((events
-;;     :initform (safe-queue:make-queue))))
-
-;; (defclass my-model-dispatcher ()
-;;   ((executive
-;;     :initarg :executive)
-;;    (context
-;;     :initarg :context
-;;     :reader context-of)))
-
-;; (defmethod mtk-executive:simple-executive-make-dispatcher ((executive my-model-executive) context)
-;;   (make-instance 'my-model-dispatcher
-;;                  :executive executive
-;;                  :context context))
+(defun @json (next)
+  (setf (hunchentoot:content-type*) "application/json")
+  (funcall next))

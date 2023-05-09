@@ -21,6 +21,7 @@
                           :concrete-syntax-tree
                           :deploy
                           :drakma
+                          :easy-routes
                           :eclector
                           :esrap
                           :fiveam
