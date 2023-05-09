@@ -69,7 +69,6 @@
                                   :temporal-network-solver :stnu-dynamic-controllability
                                   :model-modification-callback
                                   (lambda (csp cost)
-                                    (format t "~S~%" cost)
                                     (model-modification-callback planner csp cost)))))
 
 ;; (defun dist (from to)
