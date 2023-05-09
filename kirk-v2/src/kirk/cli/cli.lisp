@@ -46,6 +46,7 @@
     :short-name #\e
     :description "Path to .env file"
     :initial-value "./.env"
+    :persistent t
     :key :env)
    (clingon:make-option
     :boolean/true
@@ -53,6 +54,7 @@
     :short-name #\v
     :description "Show verbose output"
     :initial-value nil
+    :persistent t
     :key :verbose)))
 
 (defun serve/command ()
@@ -107,6 +109,8 @@
   (let ((path-to-rmpl (first (clingon:command-arguments cmd))))
     (run-kirk path-to-rmpl :optimistic-p (clingon:getopt cmd :optimistic)
                            :driver (clingon:getopt cmd :driver)
+                           :tolerance (clingon:getopt cmd :tolerance)
+                           :epsilon (clingon:getopt cmd :epsilon)
                            :package-name (clingon:getopt cmd :package-name)
                            :child-url (clingon:getopt cmd :child-url)
                            :simulate-p (clingon:getopt cmd :simulate)
@@ -139,9 +143,23 @@
     :initial-value ""
     :key :driver)
    (clingon:make-option
+    :string
+    :long-name "tolerance"
+    :short-name #\t
+    :description "Amount of wiggle room, in seconds, for events to arrive around their expected time. For instance, a tolerance of 0.5 means that a free event that should have an assignment of 25 can be assigned anywhere in [24.5, 25.5]. If dispatched events have uncertainty around their execution (eg. due to network requests), you may want higher tolerances."
+    :initial-value "0.1"
+    :key :tolerance)
+   (clingon:make-option
+    :string
+    :long-name "pre-schedule"
+    :short-name #\P
+    :description "Amount of time, in seconds, to dispatch free events early. If there is unavoidable delay in executing a command, you should consider increasing this value."
+    :initial-value "0.1"
+    :key :epsilon)
+   (clingon:make-option
     :boolean/true
     :long-name "timestamp"
-    :short-name #\t
+    :short-name #\T
     :description "Use datetime timestamps to represent times. Otherwise, represent times as elapsed time from the start of execution."
     :initial-value nil
     :key :timestamp)
@@ -173,7 +191,7 @@
       (ignore-errors (read-line))
     (format t "~%")))
 
-(defun run-kirk (path-to-rmpl &key optimistic-p driver package-name child-url as-json simulate-p timestamp-p verbosep)
+(defun run-kirk (path-to-rmpl &key optimistic-p driver tolerance epsilon package-name child-url as-json simulate-p timestamp-p verbosep)
   "One shot `kirk'. Launch Kirk and immediately execute a schedule"
 
   (declare (ignore child-url))
@@ -223,6 +241,8 @@
                                   :optimistic optimistic-p
                                   :dynamic-p t
                                   :simulate-p simulate-p
+                                  :tolerance (parse-number:parse-number tolerance)
+                                  :epsilon (parse-number:parse-number epsilon)
                                   :verbose verbosep))
              (kirk-goal (make-instance 'mtk-executive:rmpl-control-program-goal
                                        :env rmpl:*environment*

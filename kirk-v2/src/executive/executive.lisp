@@ -20,6 +20,16 @@
     :accessor simulate-p
     :initform nil
     :documentation "If T, automatically update a simulated clock")
+   (tolerance
+    :initarg :tolerance
+    :accessor tolerance-of
+    :initform 0
+    :documentation "Tolerance for the scheduler in checking assignments")
+   (epsilon
+    :initarg :epsilon
+    :accessor epsilon-of
+    :initform 0
+    :documentation "Early execution time")
    (optimistic-p
     :initarg :optimistic
     :accessor is-optimistic
@@ -51,7 +61,13 @@
     :documentation "Track characters to use to represent events")
    (%dispatcher
     :accessor dispatcher-of
-    :documentation "The component in charge of deciding when to act"))
+    :documentation "The component in charge of deciding when to act")
+   (tolerance
+    :initarg :tolerance
+    :accessor tolerance-of)
+   (epsilon
+    :initarg :epsilon
+    :accessor epsilon-of))
   (:documentation
    "The dispatcher implemented by KIRK-V2/DISPATCHER is tied to a specific
 plan. The dispatcher needed by MTK-EXECUTIVE is not. This class bridges the
@@ -86,6 +102,8 @@ gap."))
                                          :clock clock
                                          :mailbox mailbox
                                          :optimistic (is-optimistic bridge)
+                                         :tolerance (tolerance-of bridge)
+                                         :epsilon (epsilon-of bridge)
                                          :plan (first plan)
                                          :verbose (verbose-p bridge))))
 
@@ -116,6 +134,8 @@ gap."))
                                                  :clock clock
                                                  :mailbox mailbox
                                                  :optimistic (is-optimistic bridge)
+                                                 :tolerance (tolerance-of bridge)
+                                                 :epsilon (epsilon-of bridge)
                                                  :plan (first plan)
                                                  :verbose (verbose-p bridge))))
 
@@ -148,6 +168,8 @@ gap."))
                                :child-executive (slot-value executive 'child-executive)
                                :context context
                                :optimistic (is-optimistic executive)
+                               :tolerance (tolerance-of executive)
+                               :epsilon (epsilon-of executive)
                                :verbose (slot-value executive 'mtk-executive::verbose))))
 
     (setf (dispatch-bridge-of executive) bridge)

@@ -20,14 +20,19 @@
     :accessor start-timestamp-of
     :documentation "Track the start time of dispatching")
    (epsilon
-    :initform 0.001
     :initarg :epsilon
+    :initform 0.01
     :reader epsilon-of
     :documentation
     "Used to compare current time with execution time for an event. We'll send a free event to the
      driver to be executed when it's within epsilon time units of its lower bound. An epsilon of 0
      will execute events at the exact lower bounds. You may want a small epsilon to account for a
      lag in execution, eg. from sending a ROS message or an HTTP POST.")
+   (tolerance
+    :initarg :tolerance
+    :initform 0.1
+    :reader tolerance-of
+    :documentation "Will give this tolerance to the scheduler")
    (rted-invalidated-p
     :initform nil
     :accessor rted-invalidated-p
@@ -68,6 +73,7 @@
 (defmethod init-scheduler ((dispatcher dynamic-dispatcher) plan)
   (setf (slot-value dispatcher '%scheduler)
         (make-instance 'sched:dynamic-scheduler :state-plan plan
+                                                :tolerance (tolerance-of dispatcher)
                                                 :verbose (verbosep dispatcher))))
 
 (defmethod observe-event! ((dispatcher dynamic-dispatcher) event-id)
@@ -106,6 +112,7 @@
                     ;; old one
                     (let* ((new-scheduler (make-instance 'sched:dynamic-scheduler
                                                          :vdc-stnu new-vdc-stnu
+                                                         :tolerance (tolerance-of dispatcher)
                                                          :verbose (verbosep dispatcher)))
                            (commitments (sched:get-commitments new-scheduler))
                            (normalized-lower-bound-event-id (format nil "++LOWER-~A-REWOL++" event-id))
