@@ -96,7 +96,7 @@
       (funcall thunk :events immediately-executed-events :time time))))
 
 (defmethod execute-now! ((driver mtk-executive-event-driver) (item batch-dispatch-events))
-  "Should only ever be called with real events"
+  "Send an event to a child executive. Should only ever be called with real events"
   (let ((immediately-executed-events ())
         (time (exec:clock-timestamp (clock-of driver))))
     (dolist (event (events-of item))
@@ -113,6 +113,7 @@
                                 ;; can be trusted
                                 (state-plan-of child-context)
                                 :event-name event
-                                :callback #'(lambda (&key event-id) (confirm-execution! driver event-id))))))
+                                :callback #'(lambda (&key event-id)
+                                              (confirm-execution! driver (list event-id)))))))
     (unless (null immediately-executed-events)
       (confirm-execution! driver immediately-executed-events))))

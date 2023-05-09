@@ -45,10 +45,14 @@ immediately reports success."
                  :context context))
 
 (defmethod execute-plan! ((dispatcher echo-dispatcher) plan &key event-name callback)
-  (declare (ignore event-name callback))
+  ;; `plan' is untrustworthy if coming from `kirk-v2/dispatcher:mtk-executive-driver'
+  (declare (ignore plan))
   (let ((context (slot-value dispatcher 'context)))
     (send-message context
                   (make-instance 'event-executed-message
-                                 :event-name (odo:name (odo:start-event plan))
-                                 :time (clock-timestamp (clock-of (executive-of context))))))
+                                 :event-name event-name
+                                 :time (clock-timestamp (clock-of (executive-of context)))))
+
+    ;; confirm the execution
+    (funcall callback :event-id event-name))
   t)

@@ -34,7 +34,6 @@
 (fiveam:def-test morning-lecture-rmpl ()
   ;; confirm that Kirk can parse the morning lecture RMPL and dispatch events at reasonable times
   (let* ((rmpl:*environment* (rmpl:make-environment))
-         ;; TODO switch to a simulated clock?
          (clock (mtk-executive:make-clock :simulated-clock))
          (start-timestamp (mtk-executive:clock-timestamp clock))
          (history (make-hash-table :test 'equal)))
@@ -106,8 +105,7 @@
                         (gethash "+BIKE-TO-LECTURE::START+" history))
                  "Head out after finished packing")
         (is-true (in-bounds? (gethash "+BIKE-TO-LECTURE::END+" history) 45 46)
-                 "15 mins to bike to lecture")
-        ))))
+                 "15 mins to bike to lecture")))))
 
 (fiveam:def-test office-coffee-rmpl ()
   ;; confirm that Kirk can parse RMPL with contingent events

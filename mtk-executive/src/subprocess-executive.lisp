@@ -35,12 +35,8 @@
                                  :time (clock-timestamp (clock-of (executive-of context))))))
   t)
 
-(defclass subprocess-context (execution-context)
-  ((executive
-    :initarg :executive
-    :reader executive-of
-    :documentation "The executive to which the context belongs.")
-   (command
+(defclass subprocess-context (simple-execution-context)
+  ((command
     :initarg :command
     :initform nil
     :accessor command-of)
@@ -52,6 +48,11 @@
 (defmethod make-execution-context ((executive subprocess-executive)
                                    model goal exogenous-plan callback &key)
   (make-instance 'subprocess-context
+                 :executive executive
+                 :model model
+                 :goal goal
+                 :exogenous-plan exogenous-plan
+                 :callback callback
                  :command (command-of executive)
                  :output (output-of executive)))
 
@@ -65,6 +66,14 @@
 
     ;; execute the subprocess synchronously
     (sb-ext:run-program (car command-parts) (cdr command-parts) :search t :wait t :output output)
+
     ;; confirm the execution
-    (funcall callback :event-id (list event-name)))
+    (funcall callback :event-id event-name)
+
+    ;; optionally inform the execution context that this event was executed
+    (send-message context
+                (make-instance 'event-executed-message
+                               :event-name event-name
+                               :time (clock-timestamp (clock-of (executive-of context))))))
+
   (values))

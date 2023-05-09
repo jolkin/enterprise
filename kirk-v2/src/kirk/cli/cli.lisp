@@ -106,6 +106,7 @@
   "Handle `run' commands"
   (let ((path-to-rmpl (first (clingon:command-arguments cmd))))
     (run-kirk path-to-rmpl :optimistic-p (clingon:getopt cmd :optimistic)
+                           :driver (clingon:getopt cmd :driver)
                            :package-name (clingon:getopt cmd :package-name)
                            :child-url (clingon:getopt cmd :child-url)
                            :simulate-p (clingon:getopt cmd :simulate)
@@ -120,42 +121,49 @@
     :boolean/true
     :long-name "simulate"
     :short-name #\s
-    :description "Use a simulated clock. If not set, we use a wall (real-time) clock"
+    :description "Use a simulated clock. If not set, we use a wall (real-time) clock."
     :initial-value nil
     :key :simulate)
    (clingon:make-option
     :boolean/true
     :long-name "optimistic"
     :short-name #\o
-    :description "Optimistically try to rewrite constraints if contingent events arrive early"
+    :description "Optimistically try to rewrite constraints if contingent events arrive early."
     :initial-value nil
     :key :optimistic)
+   (clingon:make-option
+    :string
+    :long-name "driver-command"
+    :short-name #\d
+    :description "Command to run as the driver. Use a lisp format string that gets filled in with the event name, eg. echo 'This event was dispatched: ~A'. The '~A' will become the event name in your command when it is run."
+    :initial-value ""
+    :key :driver)
    (clingon:make-option
     :boolean/true
     :long-name "timestamp"
     :short-name #\t
-    :description "Use datetime timestamps to represent times. Otherwise, represent times as elapsed time from the start of execution"
+    :description "Use datetime timestamps to represent times. Otherwise, represent times as elapsed time from the start of execution."
     :initial-value nil
     :key :timestamp)
    (clingon:make-option
     :string
     :long-name "child-url"
     :short-name #\c
-    :description "URL to a child executive that responds to the Enterprise API"
+    :description "URL to a child executive that responds to the Enterprise API."
     :initial-value ""
     :key :child-url)
    (clingon:make-option
     :string
     :long-name "package-name"
     :short-name #\p
-    :description "Package name within RMPL script to call"
+    :description "Package name within RMPL script to call."
     :initial-value "main"
     :key :package-name)
    (clingon:make-option
     :boolean/true
     :long-name "json"
     :short-name #\j
-    :description "Output the schedule as JSON to STDOUT. Only works for strongly controllable schedules. This option will override --verbose"
+    :description "Output the schedule as JSON to STDOUT. Only works for strongly controllable schedules. This option will override --verbose."
     :initial-value nil
     :key :as-json)))
 
@@ -165,11 +173,11 @@
       (ignore-errors (read-line))
     (format t "~%")))
 
-(defun run-kirk (path-to-rmpl &key optimistic-p package-name child-url as-json simulate-p timestamp-p verbosep)
+(defun run-kirk (path-to-rmpl &key optimistic-p driver package-name child-url as-json simulate-p timestamp-p verbosep)
   "One shot `kirk'. Launch Kirk and immediately execute a schedule"
 
   (declare (ignore child-url))
-  ;; TODO put this in a try catch
+  ;; we're safe to call this because the pre-run hook checked its existence
   (rmpl:load-rmpl path-to-rmpl)
 
   (let* ((rmpl:*environment* (rmpl:make-environment))
@@ -181,11 +189,12 @@
          (schedule (list '("What" "When (s)")))
          donep)
 
-    ;; TODO put this in a try catch to make sure the package name is correct
-    ;; (find-symbol (string :main) (rmpl/package:find-package rmpl-package-name))
+    (when (not (rmpl/package:find-package rmpl-package-name))
+      (format t "Error: no such package: '~A'~%Kirk needs to know the package name of the RMPL you want to run~%" package-name)
+      (clingon:exit 1))
 
     ;; TODO we may need to use the callback to kill the run when we receive the execution-completed (name?) event
-    (flet ((driver-callback (context message)
+    (flet ((context-callback (context message)
              (declare (ignore context))
              (let* ((event-name (cond ((typep message 'mtk-executive:execution-started-message)
                                        "+Start-Execution+")
@@ -200,11 +209,14 @@
                (when verbosep
                  (format t "CLI: Executed ~A at t=~A~%" event-name event-time))
                (when (equal event-name "+End-Execution+")
-                 (setf donep t))
-               )))
+                 (setf donep t))))
+           (subprocess-command (&key event-id)
+             (cons "sh" (list "-c" (format nil driver event-id)))))
 
-      ;; (let* ((child-executive (make-instance 'echo-executive))
-      (let* ((child-executive (make-instance 'subprocess-executive))
+      (let* ((child-executive (if (not (equal driver ""))
+                                  (make-instance 'subprocess-executive
+                                                 :command #'subprocess-command)
+                                  (make-instance 'echo-executive)))
              (kirk (make-instance 'kirk-v2:kirk-executive
                                   :child-executive child-executive
                                   :clock clock
@@ -225,13 +237,11 @@
                                        :env rmpl:*environment*
                                        :initial-state ()))
              (kirk-context (mtk-executive:make-execution-context
-                            kirk kirk-model kirk-goal kirk-init #'driver-callback))
+                            kirk kirk-model kirk-goal kirk-init #'context-callback))
              (kirk-planner (mtk-executive:simple-executive-make-planner kirk kirk-context))
              (kirk-plan (mtk-executive:simple-executive-planner-next-plans kirk-planner)))
 
         (mtk-executive:execute-plan! kirk-context kirk-plan)
-
-        ;; TODO map events to characters?
 
         ;; HACK we need to query the dispatcher to get pending ctg events. it takes a couple cycles
         ;; for the executive to create the dispatcher get ready to schedule on another thread
@@ -241,7 +251,6 @@
                (monitoring-thread
                  (bt:make-thread (lambda ()
                                    (progn
-                                     ;; (format t "Contingent Events: ~{~a~^, ~}~%" ctg-event-ids)
                                      (loop :while (not donep)
                                            :do (let* ((keyboard-event (read-event))
                                                       (maybe-number (digit-char-p (keypress-character keyboard-event)))
