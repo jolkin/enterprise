@@ -69,7 +69,7 @@
               (end-event (odo:end-event ep))
               (start-plan (make-event-state-plan :start activity-name activity-args))
               (end-plan (make-event-state-plan :end activity-name activity-args)))
-          ;; HACK? This only works if each event is attached to at most one
+          ;; FIXME: This only works if each event is attached to at most one
           ;; episode.
           (setf (child-context-of driver start-event)
                 (make-child-context driver start-plan start-event))
@@ -95,8 +95,6 @@
     (unless (null immediately-executed-events)
       (funcall thunk :events immediately-executed-events :time time))))
 
-;; TODO use the driver as a callback for ticking the simulated clock?
-
 (defmethod execute-now! ((driver mtk-executive-event-driver) (item batch-dispatch-events))
   "Should only ever be called with real events"
   (let ((immediately-executed-events ())
@@ -110,7 +108,11 @@
               (exec:send-message (context-of driver) msg-to-parent)
               (push event immediately-executed-events))
             (exec:execute-plan! (context-of child-context)
+                                ;; NOTE state-plan is untrustworthy. see the FIXME comment above in
+                                ;; `initialize-instance'. hence the extra `event-name' key, which
+                                ;; can be trusted
                                 (state-plan-of child-context)
+                                :event-name event
                                 :callback #'(lambda (&key event-id) (confirm-execution! driver event-id))))))
     (unless (null immediately-executed-events)
       (confirm-execution! driver immediately-executed-events))))

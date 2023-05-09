@@ -44,7 +44,8 @@ immediately reports success."
   (make-instance 'echo-dispatcher
                  :context context))
 
-(defmethod execute-plan! ((dispatcher echo-dispatcher) plan &key)
+(defmethod execute-plan! ((dispatcher echo-dispatcher) plan &key event-name callback)
+  (declare (ignore event-name callback))
   (let ((context (slot-value dispatcher 'context)))
     (send-message context
                   (make-instance 'event-executed-message

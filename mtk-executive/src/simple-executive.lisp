@@ -295,7 +295,8 @@ sure to set the context slot if you want Prometheus metrics."))
   (:documentation "Make a dispatcher instance that provides a blocking
 implementation of EXECUTE-PLAN!"))
 
-(defmethod execute-plan! ((context simple-execution-context) plan &rest args &key)
+(defmethod execute-plan! ((context simple-execution-context) plan &rest args &key event-name callback)
+  (declare (ignore event-name callback))
   (with-slots (dispatcher dispatcher-thread) context
     (setf dispatcher-thread
           (bt:make-thread (lambda ()

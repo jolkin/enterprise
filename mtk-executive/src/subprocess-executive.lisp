@@ -55,31 +55,16 @@
                  :command (command-of executive)
                  :output (output-of executive)))
 
-(defmethod execute-plan! ((context subprocess-context) plan &key callback)
+(defmethod execute-plan! ((context subprocess-context) plan &key event-name callback)
   "Execute a subprocess with the event name synchronously"
-  (let* ((event-name (odo:name (odo:start-event plan)))
-         ;; separate other odo state-plan stuff from the event name
-         (start-or-end (string (car event-name)))
-         (event-id (string (caadr event-name)))
-         ;; the name the kirk scheduler expects to receive
-         (kirk-event-id (format nil "+~A::~A+" event-id start-or-end))
-         (command-parts (funcall (command-of context)
-                                 :event-id kirk-event-id))
+  ;; `plan' is untrustworthy if coming from `kirk-v2/dispatcher:mtk-executive-driver'
+  (declare (ignore plan))
+  (let* ((command-parts (funcall (command-of context)
+                                 :event-id event-name))
          (output (output-of context)))
-
-    (format t "SUBPROCESS: actually executing: ~A~%" kirk-event-id)
-    ;; TODO apparently we don't always get the events we need here :(
-    ;; for free events following contingent events, the free events aren't in the state plan?
-    ;; it's like created with the wrong state plan
-    (format t "SUBPROCESS: events: ~A~%" (odo:event-list plan))
 
     ;; execute the subprocess synchronously
     (sb-ext:run-program (car command-parts) (cdr command-parts) :search t :wait t :output output)
-    ;; (funcall callback :event-id event-id)
-    (funcall callback :event-id (list kirk-event-id))
-    ;; (send-message parent-context
-    ;;               (make-instance 'event-executed-message
-    ;;                              :event-name "+BREW-COFFEE::START+"
-    ;;                              :time (clock-timestamp (clock-of (executive-of parent-context)))))
-    )
+    ;; confirm the execution
+    (funcall callback :event-id (list event-name)))
   (values))
