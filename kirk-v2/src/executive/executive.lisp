@@ -192,5 +192,22 @@ gap."))
 (defmethod current-commitments ())
 
 (defmethod exec:observe-event! ((executive kirk-executive) event-id)
-  "Observe a (contingent) event at this moment"
+  "Observe a (contingent) event at this moment
+
+   Returns bool success"
   (dispatcher:observe-event! (dispatcher-of (dispatch-bridge-of executive)) event-id))
+
+(defmethod history-of ((executive kirk-executive))
+  (dispatcher::history-of (dispatcher-of (dispatch-bridge-of executive))))
+
+(defmethod history-list-of ((executive kirk-executive))
+  "Convenience method to get the history of executed events in a format that can be passed to `cl-ansi-term'
+   Returns: (list (list event-name time))"
+  (let ((history (history-of executive))
+        (result (list '("What" "When (s)"))))
+    (alexandria:maphash-keys #'(lambda (key)
+                                 (setf result
+                                       (append result
+                                               (list (list key (round (gethash key history))))))) history)
+    ;; TODO wouldn't be a bad idea to sort this in ascending order
+    result))

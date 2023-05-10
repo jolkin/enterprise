@@ -99,7 +99,7 @@
     :integer
     :long-name "port"
     :short-name #\P
-    :description "Port to listen for contingent event observations on. If not set, contingent events are manually observed by pressing number keys."
+    :description "Port to listen for contingent event observations on. Expects to receive POST messages to / with the POST body set to {'event-id': 'ACTUAL-EVENT-ID'}. If not set, contingent events are manually observed by pressing number keys."
     :initial-value 0
     :key :port)
    (clingon:make-option
@@ -175,7 +175,6 @@
          (start-timestamp (mtk-executive:clock-timestamp clock))
          ;; (should-output-p (not as-json))
          (progress 0)
-         (schedule (list '("What" "When (s)")))
          ;; can't serve if we're simulating
          (should-serve-p (and (not (equal port 0)) (not simulate-p)))
          (server (if should-serve-p
@@ -200,11 +199,6 @@
                     (event-timestamp (mtk-executive:time-of message))
                     (elapsed-time (mtk-executive:seconds-elapsed start-timestamp event-timestamp))
                     (event-time (if timestamp-p event-timestamp elapsed-time)))
-               ;; note this schedule is not the true schedule in the scheduler. it only includes
-               ;; events that happen to go through the child executive (ie. definitely no noops and
-               ;; no unobserved contingent events. free events will only show up if the child
-               ;; executive supports sending event-executed-messages)
-               (setf schedule (append schedule (list (list event-name (format nil "~d" event-time)))))
 
                (when verbosep
                  (format t "CLI: Executed ~A at t=~A~%" event-name event-time))
@@ -254,17 +248,35 @@
         ;; for the executive to create the dispatcher get ready to schedule on another thread
         (sleep 1)
 
+        ;; figure out how we get contingent events monitored. either we spin up a server or we
+        ;; listen for keypresses
         (let* ((ctg-event-ids (kirk-v2/executive:list-ctg-events kirk))
-               (monitoring-thread
+               (ctg-monitoring-thread
                  (bt:make-thread (lambda ()
                                    (if should-serve-p
                                        ;; spin up the server
                                        (progn
                                          (easy-routes:defroute receive-observation ("/" :method :post) ()
                                            (let* ((data-string (hunchentoot:raw-post-data :force-text t))
-                                                  (json-obj (jsown:parse data-string)))
-                                             (format t "RECEIVED DATA: ~A~%" json-obj)
-                                             (format nil "OK")))
+                                                  (json-obj (jsown:parse data-string))
+                                                  maybe-event-id
+                                                  recorded)
+
+                                             ;; JSON should be in the form of {"event-id": "+FOO::START+"}
+                                             (jsown:do-json-keys (keyword value)
+                                                                 json-obj
+                                               (when (equal keyword "event-id")
+                                                 (setf maybe-event-id value)))
+
+                                             (when verbosep
+                                               (format t "OBSERVED: ~A~%" maybe-event-id))
+
+                                             (setf recorded (mtk-executive:observe-event! kirk maybe-event-id))
+
+                                             (format nil (jsown:to-json
+                                                          (jsown:new-js
+                                                            ("recorded" recorded))))))
+
                                          (hunchentoot:start server))
 
                                        ;; allow users to press a number to observe a ctg event
@@ -277,8 +289,7 @@
                                                         (event-time (format nil "~d"
                                                                             (mtk-executive:seconds-elapsed start-timestamp (mtk-executive:clock-timestamp clock)))))
                                                    (when (not (null maybe-event))
-                                                     (mtk-executive:observe-event! kirk maybe-event)
-                                                     (setf schedule (append schedule (list (list maybe-event event-time))))))))))))
+                                                     (mtk-executive:observe-event! kirk maybe-event)))))))))
 
           ;; let the user know which contingent events are expected to be observed
           (when (plusp (length ctg-event-ids))
@@ -298,7 +309,7 @@
         (hunchentoot:stop server)
 
         ;; where did these numbers come from? trial and error trying to make the table look decent
-        (term:table schedule :column-width (list 48 9))))))
+        (term:table (kirk-v2/executive::history-list-of kirk) :column-width (list 48 9))))))
 
 (defun @json (next)
   (setf (hunchentoot:content-type*) "application/json")
