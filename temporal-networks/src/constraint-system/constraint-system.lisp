@@ -258,7 +258,8 @@ constraint system."))
 (defmethod cs:extract-conflict ((self temporal-network-constraint-system) &key (hybrid-conflict? nil)  &allow-other-keys)
 
   ;; for dynamic-controllability-checker, conflict is a conjuction of negative cycles.
-  (if (equalp (consistency-checker-class self) 'temporal-controllability:dynamic-controllability-checker)
+  (if (or (equalp (consistency-checker-class self) 'temporal-controllability:dynamic-controllability-checker)
+          (equalp (consistency-checker-class self) 'temporal-controllability:delay-controllability-checker))
       (let ((negative-cycles (temporal-controllability:temporal-conflict-cycles (last-conflict self)))
             (total-conflict (list)))
         (loop for negative-cycle in negative-cycles
