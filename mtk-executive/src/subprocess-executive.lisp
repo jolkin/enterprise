@@ -81,17 +81,20 @@
                  :output (output-of executive)))
 
 (defmethod execute-plan! ((context subprocess-context) plan &key event-id callback)
-  "Execute a subprocess synchronously for a given event. The start and end events of the episode
+  "Execute a subprocess synchronously for a given free event. The start and end events of the episode
    associated with the event will be passed to the `COMMAND' lambda of the executive. Will raise an
    error if the exit code of the subprocess is not 0.
 
-   The reason we include episode end events is for the case that executing a free event is followed
-   up by receiving a contingent event. We need to tell the agent the name of the contingent event,
-   so it can return an unambiguous observation. For example, imagine the driver is sending commands
+   The `event-id' and the start event of the episode in the state-plan should (likely) be the same.
+
+   The reason we include an episode with end events is for the case that executing a free event is
+   followed up by receiving a contingent event. We not only need to tell the agent what free event
+   to execute to start the episode, we also need to include the name of the contingent event so it
+   knows how to tell us when the episode ends. For example, imagine the driver is sending commands
    to a manipulator. The free start event would trigger the start of a motion, while the end
-   contingent event would be the end of the motion. With RMPL, there's no guarantee that the names
-   of the events are related, so we need to tell the driver the name of the event we're expecting to
-   observer that signals the end of the motion."
+   contingent event would signal the end of the motion. With RMPL, there's no guarantee that the
+   names of the start and end events in this episode are related, so we need to explicitly tell the
+   driver the name of the event we're expecting to observe when the motion is complete."
   (let* ((ep (first (odo:goal-episode-list plan)))
          (start-event-id (odo:name (odo:start-event ep)))
          (end-event-id (odo:name (odo:end-event ep)))
