@@ -37,6 +37,17 @@ def send_kirk_observation(event_id):
     response = conn.getresponse()
     data = response.read()
     print data
+    ###from urllib import urlencode
+    # import urllib2
+    # def http_post(url, data):
+    #     post = urlencode(data)
+    #     req = urllib2.Request(url, post)
+    #     response = urllib2.urlopen(req)
+    #     return response.read()
+
+
+    ### OR
+    ###
 
 def goal_callback(data):
     goal_id = data.goal_id.id
@@ -47,6 +58,7 @@ def result_callback(data):
     # TODO this is where we would POST a message back to kirk telling it that we're done
     goal_id = data.status.goal_id.id
     # TODO parse this into the ::END+ form
+    # TODO Can we give the goal ID both the start of the episode and the end event?
     rospy.loginfo(rospy.get_caller_id() + " RESULT %s. GOAL ID %s", data.result, data.status.goal_id.id)
     send_kirk_observation(goal_id)
 
