@@ -1,9 +1,10 @@
 (in-package #:mtk-executive)
 
-(define-executive-class subprocess-executive (echo-executive)
+(define-executive-class subprocess-executive (simple-executive)
   ((command
     :initarg :command
-    :initform #'(lambda (&key event-id) (cons "echo" (list (format nil "I would have run a command with: ~A" event-id))))
+    :initform #'(lambda (&key start-event-id end-event-id)
+                  (cons "echo" (list (format nil "I would have run a command with: ~A, ~A" start-event-id end-event-id))))
     :accessor command-of
     :documentation
     "Lambda that takes the `event-id' as the only argument and returns (cons `main-command' (list `other'
@@ -15,9 +16,32 @@
     :documentation "Path to write subprocess output. Defaults to `stdout'"))
   (:documentation "Use dispatched events to trigger a subprocess"))
 
-(defmethod format-command ((executive subprocess-executive) event-name)
-  "Create the command to send to the subprocess"
-  (format nil (command-of executive) event-name))
+(defmethod make-execution-context :before ((executive subprocess-executive)
+                                           model goal exogenous-plan callback &key)
+  (unless (typep goal 'state-plan-goal)
+    (error "SUBPROCESS-EXECUTIVE can only handle state plan goals."))
+  (unless (null model)
+    (error "SUBPROCESS-EXECUTIVE cannot handle models."))
+  (unless (null exogenous-plan)
+    (error "SUBPROCESS-EXECUTIVE cannot handle exogenous plans."))
+  (let ((state-plan (state-plan-of goal)))
+    (unless (= 1 (length (odo:goal-episode-list state-plan)))
+      (error "SUBPROCESS-EXECUTIVE cannot handle state plans with more than one episode."))))
+
+(defclass subprocess-planner ()
+  ((state-plan
+    :initarg :state-plan)
+   (donep
+    :initform nil)))
+
+(defmethod simple-executive-make-planner ((executive subprocess-executive) context &key)
+  (make-instance 'subprocess-planner :state-plan (state-plan-of (goal-of context))))
+
+(defmethod simple-executive-planner-next-plans ((planner subprocess-planner) &key)
+  (if (slot-value planner 'donep)
+      nil
+      (prog1 (list (slot-value planner 'state-plan))
+        (setf (slot-value planner 'donep) t))))
 
 (defclass subprocess-dispatcher ()
   ((context
@@ -56,24 +80,41 @@
                  :command (command-of executive)
                  :output (output-of executive)))
 
-(defmethod execute-plan! ((context subprocess-context) plan &key event-name callback)
-  "Execute a subprocess with the event name synchronously"
-  ;; `plan' is untrustworthy if coming from `kirk-v2/dispatcher:mtk-executive-driver'
-  (declare (ignore plan))
-  (let* ((command-parts (funcall (command-of context)
-                                 :event-id event-name))
-         (output (output-of context)))
+(defmethod execute-plan! ((context subprocess-context) plan &key event-id callback)
+  "Execute a subprocess synchronously for a given event. The start and end events of the episode
+   associated with the event will be passed to the `COMMAND' lambda of the executive. Will raise an
+   error if the exit code of the subprocess is not 0.
 
-    ;; execute the subprocess synchronously
-    (sb-ext:run-program (car command-parts) (cdr command-parts) :search t :wait t :output output)
+   The reason we include episode end events is for the case that executing a free event is followed
+   up by receiving a contingent event. We need to tell the agent the name of the contingent event,
+   so it can return an unambiguous observation. For example, imagine the driver is sending commands
+   to a manipulator. The free start event would trigger the start of a motion, while the end
+   contingent event would be the end of the motion. With RMPL, there's no guarantee that the names
+   of the events are related, so we need to tell the driver the name of the event we're expecting to
+   observer that signals the end of the motion."
+  (let* ((ep (first (odo:goal-episode-list plan)))
+         (start-event-id (odo:name (odo:start-event ep)))
+         (end-event-id (odo:name (odo:end-event ep)))
+
+         (command-parts (funcall (command-of context)
+                                 :start-event-id start-event-id
+                                 :end-event-id end-event-id))
+
+         ;; execute the subprocess synchronously
+         (process-result (sb-ext:run-program (car command-parts) (cdr command-parts)
+                                             :search t :wait t :output (output-of context)))
+         (success-p (equal (sb-ext:process-exit-code process-result) 0)))
+
+    (unless success-p
+      (error (format nil "Subprocess error ~A from '~A'~%" (sb-ext:process-exit-code process-result) command-parts)))
 
     ;; confirm the execution
-    (funcall callback :event-id event-name)
+    (funcall callback :event-id event-id)
 
     ;; optionally inform the execution context that this event was executed
     (send-message context
                 (make-instance 'event-executed-message
-                               :event-name event-name
+                               :event-name event-id
                                :time (clock-timestamp (clock-of (executive-of context))))))
 
   (values))

@@ -77,27 +77,27 @@
       (:start
        ;; If this is an at start, we remove the episode's events from possible
        ;; support and threats
-       (setf possible-supports (remove (odo:episode-start-event ep)
-                                       (remove (odo:episode-end-event ep)
+       (setf possible-supports (remove (odo:start-event ep)
+                                       (remove (odo:end-event ep)
                                                possible-supports)
                                        :key #'car))
-       (setf possible-threats (remove (odo:episode-start-event ep)
-                                      (remove (odo:episode-end-event ep)
+       (setf possible-threats (remove (odo:start-event ep)
+                                      (remove (odo:end-event ep)
                                               possible-threats)
                                       :key #'car)))
       (:all
        ;; The end cannot provide support.
-       (setf possible-supports (remove (odo:episode-end-event ep) possible-supports
+       (setf possible-supports (remove (odo:end-event ep) possible-supports
                                        :key #'car))
        ;; If the start event can support, it MUST be the support.
-       (when (member (odo:episode-start-event ep) possible-supports :key #'car)
-         (setf possible-supports (list (find (odo:episode-start-event ep)
+       (when (member (odo:start-event ep) possible-supports :key #'car)
+         (setf possible-supports (list (find (odo:start-event ep)
                                              possible-supports :key #'car))))
        ;; The end of this episode cannot threaten itself
-       (setf possible-threats (remove (odo:episode-end-event ep) possible-threats
+       (setf possible-threats (remove (odo:end-event ep) possible-threats
                                       :key #'car))
        ;; The start of the episode cannot threaten itself
-       (setf possible-threats (remove (odo:episode-start-event ep) possible-threats
+       (setf possible-threats (remove (odo:start-event ep) possible-threats
                                       :key #'car))))
     (assert possible-supports)
     ;;(break "THREATS: ~S" possible-threats)
@@ -108,7 +108,7 @@
           (progn
             (setf producer-event (car (first possible-supports)))
             (setf producer-guard (coalesce-req-guards (cdr (first possible-supports))))
-            (unless (eql producer-event (odo:episode-start-event ep))
+            (unless (eql producer-event (odo:start-event ep))
               ;; If this is the only producer, we need to ensure its guard is
               ;; active when our guard is active!
               (cond
@@ -126,7 +126,7 @@
                  (odo:simple-temporal producer-event
                                       (ecase point
                                         ((:start :all)
-                                         (odo:episode-start-event ep)))
+                                         (odo:start-event ep)))
                                       :lower-bound 1d-3)
                  producer-guard (req-guard req))
                 :annotations (list :causal-link t)))))
@@ -166,7 +166,7 @@
                                               (odo:simple-temporal support-event
                                                                    (ecase point
                                                                      ((:start :all)
-                                                                      (odo:episode-start-event ep)))
+                                                                      (odo:start-event ep)))
                                                                    :lower-bound 1d-3))
                                       :annotations (list :causal-link t)))))))
       (dolist (threat possible-threats)
@@ -175,17 +175,17 @@
             ;; Each threatening event has to come before or after this episode.
             (cond
               ;; ((and producer-event
-              ;;       (equal (odo:name threat-event) (odo:name (odo:episode-start-event ep)))
-              ;;       (eql (odo:name producer-event) (odo:name (odo:episode-end-event ep))))
+              ;;       (equal (odo:name threat-event) (odo:name (odo:start-event ep)))
+              ;;       (eql (odo:name producer-event) (odo:name (odo:end-event ep))))
               ;;  (break))
               ;; ((and (eql point :all)
-              ;;       (eql producer-event (odo:episode-start-event ep)))
+              ;;       (eql producer-event (odo:start-event ep)))
               ;;  ;; The start is the supporting event. The threatening event must come
               ;;  ;; after the end of this episode.
               ;;  (odo:add-constraint! csp
               ;;                       (odo:make-constraint
               ;;                        (odo:simple-temporal
-              ;;                         (odo:episode-end-event ep)
+              ;;                         (odo:end-event ep)
               ;;                         threat-event
               ;;                         :lower-bound 1d-3)
               ;;                        :annotations (list :threat t))))
@@ -194,7 +194,7 @@
                ;; come after the consuming event or before the producer. But
                ;; first, check to make sure it doesn't trivially come after.
                (unless (and (eql point :start)
-                            (eql threat-event (odo:episode-end-event ep)))
+                            (eql threat-event (odo:end-event ep)))
                  (let ((threat-var (odo:make-variable `(member ,@(when (or threat-guard (req-guard req))
                                                                    (list nil))
                                                                :after :before))))
@@ -236,15 +236,15 @@
                                                  (odo:simple-temporal
                                                   (ecase point
                                                     (:start
-                                                     (odo:episode-start-event ep))
+                                                     (odo:start-event ep))
                                                     (:all
-                                                     (odo:episode-end-event ep)))
+                                                     (odo:end-event ep)))
                                                   threat-event
                                                   :lower-bound (if (eql point :start) 9d-3 8d-3)))
                                          :annotations (list :threat t))))))
               (t
                (unless (and (eql point :start)
-                            (eql threat-event (odo:episode-end-event ep)))
+                            (eql threat-event (odo:end-event ep)))
                  ;; Otherwise, we need to iterate over all possible producers... this
                  ;; is the expensive case...
                  (let ((threat-var (odo:make-variable `(member ,@(when (or threat-guard (req-guard req))
@@ -275,9 +275,9 @@
                                                  (odo:simple-temporal
                                                   (ecase point
                                                     (:start
-                                                     (odo:episode-start-event ep))
+                                                     (odo:start-event ep))
                                                     (:all
-                                                     (odo:episode-end-event ep)))
+                                                     (odo:end-event ep)))
                                                   threat-event
                                                   :lower-bound 7d-3))
                                          :annotations (list :threat t)))

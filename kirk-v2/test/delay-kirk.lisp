@@ -38,7 +38,7 @@
          (start-timestamp (mtk-executive:clock-timestamp clock))
          (history (make-hash-table :test 'equal)))
 
-    (rmpl:load-rmpl (asdf:system-relative-pathname :kirk-v2 "examples/morning-lecture/script.rmpl"))
+    (rmpl:load-rmpl (asdf:system-relative-pathname :kirk-v2 "examples/evas/hw-demo1.rmpl"))
 
     ;; use the callback to track when events were dispatched
     (flet ((kirk-callback (context message)
@@ -61,11 +61,11 @@
                                        :env rmpl:*environment*
                                        :function-args ()
                                        :function-designator (find-symbol (string :main)
-                                                                         (rmpl/package:find-package :morning-lecture))))
+                                                                         (rmpl/package:find-package :hw-demo))))
              (kirk-model (make-instance 'mtk-executive::rmpl-model
                                         :env rmpl:*environment*
                                         :model (find-symbol (string :test-model)
-                                                            (rmpl/package:find-package :morning-lecture))))
+                                                            (rmpl/package:find-package :hw-demo))))
 
              (kirk-init (make-instance 'mtk-executive:rmpl-initial-state
                                        :env rmpl:*environment*

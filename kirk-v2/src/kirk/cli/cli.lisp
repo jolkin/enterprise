@@ -207,10 +207,10 @@
                (when (equal event-name "+End-Execution+")
                  (setf donep t))))
 
-           (subprocess-command (&key event-id)
+           (subprocess-command (&key start-event-id (end-event-id ""))
              ;; use a template string create to the subprocess command to run based on the event being
              ;; dispatched
-             (cons "sh" (list "-c" (format nil driver event-id)))))
+             (cons "sh" (list "-c" (format nil driver start-event-id end-event-id)))))
 
       (let* ((child-executive (if (and (not (equal driver "")) (not simulate-p))
                                   (make-instance 'subprocess-executive
@@ -306,7 +306,8 @@
                               (mtk-executive:seconds-elapsed start-timestamp (mtk-executive:clock-timestamp clock))))
                     (sleep 1)))
 
-        (hunchentoot:stop server)
+        (unless (null server)
+          (hunchentoot:stop server))
 
         ;; where did these numbers come from? trial and error trying to make the table look decent
         (term:table (kirk-v2/executive::history-list-of kirk) :column-width (list 48 9))))))

@@ -91,8 +91,8 @@
     ;; fine in the general case.
     (dolist (ep (odo:goal-episode-list state-plan))
       (let* ((tc (odo:episode-temporal-constraint ep))
-             (from (gethash (odo:episode-start-event ep) event-to-index-ht))
-             (to (gethash (odo:episode-end-event ep) event-to-index-ht)))
+             (from (gethash (odo:start-event ep) event-to-index-ht))
+             (to (gethash (odo:end-event ep) event-to-index-ht)))
         (add-edge! edges from to)
         (add-edge! edges to from)
         (if tc

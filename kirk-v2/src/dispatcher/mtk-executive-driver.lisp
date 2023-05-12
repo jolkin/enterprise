@@ -17,7 +17,7 @@
     :reader state-plan-of)
    ;; TODO what is this supposed to be doing? initializing the context?
    (%thunk
-    :initform #'(lambda (&key time events) (format t "Default thunk. Time: ~A, Events: ~A~%" time events))
+    :initform #'(lambda (&key time events) (declare (ignore time events)))
     :accessor thunk-of)
    (%context
     :initarg :context
@@ -34,6 +34,9 @@
 
 (defun make-event-state-plan (start-or-end name args)
   (odo:make-state-plan :start-event (odo:make-event :name (list start-or-end (list* name args)))))
+
+(defun make-episode-state-plan (episode)
+  (odo:make-state-plan :goal-episodes (list episode)))
 
 (defun make-child-context (driver state-plan event)
   (let* ((child-context (make-instance 'child-context
@@ -67,14 +70,14 @@
       (unless (null activity-name)
         (let ((start-event (odo:start-event ep))
               (end-event (odo:end-event ep))
-              (start-plan (make-event-state-plan :start activity-name activity-args))
-              (end-plan (make-event-state-plan :end activity-name activity-args)))
+              (state-plan (make-episode-state-plan ep)))
           ;; FIXME: This only works if each event is attached to at most one
           ;; episode.
+
           (setf (child-context-of driver start-event)
-                (make-child-context driver start-plan start-event))
+                (make-child-context driver state-plan start-event))
           (setf (child-context-of driver end-event)
-                (make-child-context driver end-plan end-event)))))))
+                (make-child-context driver state-plan end-event)))))))
 
 (defmethod dispatch! ((driver mtk-executive-event-driver) (item batch-dispatch-events)
                       time thunk)
@@ -107,12 +110,15 @@
                                                 :event-name event)))
               (exec:send-message (context-of driver) msg-to-parent)
               (push event immediately-executed-events))
+            ;; TODO can we actually get the end event of the episode here too? I think so? we need
+            ;; to send it to the driver to give agents info on how to signal to us they have
+            ;; completed a contingent event
             (exec:execute-plan! (context-of child-context)
                                 ;; NOTE state-plan is untrustworthy. see the FIXME comment above in
                                 ;; `initialize-instance'. hence the extra `event-name' key, which
                                 ;; can be trusted
                                 (state-plan-of child-context)
-                                :event-name event
+                                :event-id event
                                 :callback #'(lambda (&key event-id)
                                               (confirm-execution! driver (list event-id)))))))
     (unless (null immediately-executed-events)

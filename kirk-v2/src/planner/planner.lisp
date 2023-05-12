@@ -126,8 +126,8 @@
                       (odo:add-constraint! csp (odo:make-constraint
                                                 (odo:->
                                                  new-var
-                                                 (odo:simple-temporal (odo:episode-start-event episode)
-                                                                      (odo:episode-end-event episode)
+                                                 (odo:simple-temporal (odo:start-event episode)
+                                                                      (odo:end-event episode)
                                                                       :lower-bound lb
                                                                       :upper-bound ub))
                                                 :contingent-p t))
