@@ -83,6 +83,7 @@
   (let ((path-to-rmpl (first (clingon:command-arguments cmd))))
     (run-kirk path-to-rmpl :optimistic-p (clingon:getopt cmd :optimistic)
                            :driver (clingon:getopt cmd :driver)
+                           :peer-addresses (clingon:getopt cmd :peers)
                            :tolerance (clingon:getopt cmd :tolerance)
                            :epsilon (clingon:getopt cmd :epsilon)
                            :package-name (clingon:getopt cmd :package-name)
@@ -98,7 +99,7 @@
    (clingon:make-option
     :integer
     :long-name "port"
-    :short-name #\P
+    :short-name #\p
     :description "Port to listen for contingent event observations on. Expects to receive POST messages to / with the POST body set to {'event-id': 'ACTUAL-EVENT-ID'}. If not set, contingent events are manually observed by pressing number keys."
     :initial-value 0
     :key :port)
@@ -124,6 +125,12 @@
     :initial-value ""
     :key :driver)
    (clingon:make-option
+    :list
+    :long-name "peer"
+    :short-name #\a
+    :description "An IP:PORT address of executives that should receive messages when this agent executes a free (and real) event. Use this option multiple times if there are multiple peers."
+    :key :peers)
+   (clingon:make-option
     :string
     :long-name "tolerance"
     :short-name #\t
@@ -146,7 +153,7 @@
    (clingon:make-option
     :string
     :long-name "package-name"
-    :short-name #\p
+    :short-name #\P
     :description "Package name within RMPL script to call."
     :initial-value "main"
     :key :package-name)
@@ -164,7 +171,17 @@
       (ignore-errors (read-line))
     (format t "~%")))
 
-(defun run-kirk (path-to-rmpl &key optimistic-p driver tolerance epsilon package-name as-json simulate-p timestamp-p port verbosep)
+(defun run-kirk (path-to-rmpl &key optimistic-p
+                                driver
+                                peer-addresses
+                                tolerance
+                                epsilon
+                                package-name
+                                as-json
+                                simulate-p
+                                timestamp-p
+                                port
+                                verbosep)
   "One shot `kirk'. Launch Kirk and immediately execute a schedule"
   ;; we're safe to load RMPL because the pre-run hook checked the file's existence
   (rmpl:load-rmpl path-to-rmpl)
@@ -218,6 +235,7 @@
                                   (make-instance 'echo-executive)))
              (kirk (make-instance 'kirk-v2:kirk-executive
                                   :child-executive child-executive
+                                  :peer-addresses peer-addresses
                                   :clock clock
                                   :optimistic optimistic-p
                                   :dynamic-p t

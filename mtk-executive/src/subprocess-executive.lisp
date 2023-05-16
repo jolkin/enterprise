@@ -94,7 +94,9 @@
    to a manipulator. The free start event would trigger the start of a motion, while the end
    contingent event would signal the end of the motion. With RMPL, there's no guarantee that the
    names of the start and end events in this episode are related, so we need to explicitly tell the
-   driver the name of the event we're expecting to observe when the motion is complete."
+   driver the name of the event we're expecting to observe when the motion is complete.
+
+   Returns `t' when execution is successful, else it should raise an error if the subprocess fails."
   (let* ((ep (first (odo:goal-episode-list plan)))
          (start-event-id (odo:name (odo:start-event ep)))
          (end-event-id (odo:name (odo:end-event ep)))
@@ -116,8 +118,8 @@
 
     ;; optionally inform the execution context that this event was executed
     (send-message context
-                (make-instance 'event-executed-message
-                               :event-name event-id
-                               :time (clock-timestamp (clock-of (executive-of context))))))
+                  (make-instance 'event-executed-message
+                                 :event-name event-id
+                                 :time (clock-timestamp (clock-of (executive-of context))))))
 
-  (values))
+  t)

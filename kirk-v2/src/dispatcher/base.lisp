@@ -28,6 +28,12 @@ the dispatcher) to the main dispatch thread.")
 
 (defgeneric observe-event! (dispatcher event-id))
 
+(defgeneric update-schedule! (dispatcher event-id elapsed-time)
+  (:documentation
+   "Try to schedule an event
+
+    Returns: (values recorded already-executed was-early)"))
+
 (defgeneric tick-callback (dispatcher status)
   (:documentation "Run arbitrary code after each tick of the dispatcher")
   (:method (dispatcher status)))

@@ -98,9 +98,15 @@
     (unless (null immediately-executed-events)
       (funcall thunk :events immediately-executed-events :time time))))
 
+(defmethod confirm-execution! :after ((driver mtk-executive-event-driver) events)
+  ())
+
 (defmethod execute-now! ((driver mtk-executive-event-driver) (item batch-dispatch-events))
-  "Send an event to a child executive. Should only ever be called with real events"
+  "Send 1+ events to a child executive to be executed.
+
+   Returns the events that were actually executed by the child executive"
   (let ((immediately-executed-events ())
+        (child-executed-events ())
         (time (exec:clock-timestamp (clock-of driver))))
     (dolist (event (events-of item))
       (let ((child-context (child-context-of driver event)))
@@ -110,16 +116,23 @@
                                                 :event-name event)))
               (exec:send-message (context-of driver) msg-to-parent)
               (push event immediately-executed-events))
-            ;; TODO can we actually get the end event of the episode here too? I think so? we need
-            ;; to send it to the driver to give agents info on how to signal to us they have
-            ;; completed a contingent event
-            (exec:execute-plan! (context-of child-context)
-                                ;; NOTE state-plan is untrustworthy. see the FIXME comment above in
-                                ;; `initialize-instance'. hence the extra `event-name' key, which
-                                ;; can be trusted
-                                (state-plan-of child-context)
-                                :event-id event
-                                :callback #'(lambda (&key event-id)
-                                              (confirm-execution! driver (list event-id)))))))
+            (let ((execution-success-p
+                    (exec:execute-plan! (context-of child-context)
+                                        (state-plan-of child-context)
+                                        :event-id event
+                                        :callback #'(lambda (&key event-id)
+                                                      (confirm-execution! driver (list event-id))))))
+              (when execution-success-p
+                (push event child-executed-events))))))
     (unless (null immediately-executed-events)
-      (confirm-execution! driver immediately-executed-events))))
+      (confirm-execution! driver immediately-executed-events))
+
+    child-executed-events))
+
+(defmethod execute-now! :around ((driver mtk-executive-event-driver) (item batch-dispatch-events))
+  "If this Kirk has peer agents, let them know when free (and real) events were executed"
+  (let ((executed-events (call-next-method))
+        (peer-addresses (peer-addresses-of driver)))
+    (unless (or (null executed-events) (null peer-addresses))
+      ;; we successfully executed 1+ events and peers want to know about them
+      (format t "DRIVER: ~A let ~A know~%" executed-events peer-addresses))))

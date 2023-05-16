@@ -1,11 +1,5 @@
 (in-package #:kirk-v2/executive)
 
-;; (defsection @kirk-v2/executive (:title "Kirk Executive")
-;;   "This section provides an implementation of the Kirk executive. This
-;;   executive ties together Kirk's planning and dispatching capabilities and
-;;   exposes them via the @KIRK-V2/EXECUTIVE-API."
-;;   (kirk-executive class))
-
 (exec:define-executive-class kirk-executive (exec:simple-executive)
   ((child-executive
     :type executive
@@ -35,6 +29,13 @@
     :accessor is-optimistic
     :initform nil
     :documentation "If T, try to rework the STNU if contingent events arrive early")
+   (peer-addresses
+    :initarg :peer-addresses
+    :initform ()
+    :accessor peer-addresses-of
+    :documentation
+    "List of ip:port addresses of other Kirks to which we should be sending messages when we have
+     completed free (and real) events")
    (dispatch-bridge
     :accessor dispatch-bridge-of
     :documentation "Connection to the dispatcher"))
@@ -55,6 +56,10 @@
    (%optimistic
     :initarg :optimistic
     :reader is-optimistic)
+   (peer-addresses
+    :initarg :peer-addresses
+    :initform ()
+    :accessor peer-addresses-of)
    (ctg-event-ids
     :accessor ctg-event-ids
     :initform ()
@@ -93,6 +98,7 @@ gap."))
          (mailbox (safe-queue:make-mailbox))
          (driver (make-instance 'dispatcher::mtk-executive-event-driver
                                 :child-executive (slot-value bridge '%child-executive)
+                                :peer-addresses (peer-addresses-of bridge)
                                 :context (slot-value bridge '%context)
                                 :plan (first plan)
                                 :clock clock
@@ -170,6 +176,7 @@ gap."))
                                :optimistic (is-optimistic executive)
                                :tolerance (tolerance-of executive)
                                :epsilon (epsilon-of executive)
+                               :peer-addresses (peer-addresses-of executive)
                                :verbose (slot-value executive 'mtk-executive::verbose))))
 
     (setf (dispatch-bridge-of executive) bridge)

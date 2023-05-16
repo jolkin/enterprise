@@ -245,16 +245,7 @@
                                 ;; FYI `execution-time' is a timestamp. the scheduler uses time
                                 ;; relative to the start event, hence `elapsed-time'
                                 (let ((elapsed-time (time:timestamp-difference execution-time start-stamp)))
-                                  (multiple-value-bind (recorded-p already-executed too-early too-late inf-delay)
-                                      (sched:update-schedule! scheduler event-id elapsed-time)
-                                    (if (not recorded-p)
-                                      ;; TODO also invalidate the history so we maybe try to schedule again?
-                                      (print-when-verbose dispatcher "~A not scheduled: ~A~%" event-id
-                                                          (cond (already-executed "already executed")
-                                                                (too-early "too early")
-                                                                (too-late "too late")
-                                                                (inf-delay "γ = ∞")))
-                                      (print-when-verbose dispatcher "~A execution confirmed at ~A~%" event-id elapsed-time))))))
+                                  (update-schedule! dispatcher event-id elapsed-time))))
 
              ;; invalidate next decision (if one exists) after updating the schedule
              (setf (dispatch-status-next-rted status) nil))))))

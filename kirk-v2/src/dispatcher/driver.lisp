@@ -1,7 +1,14 @@
 (in-package #:kirk-v2/dispatcher)
 
 (defclass dispatch-driver ()
-  ((%clock
+  ((peer-addresses
+    :initarg :peer-addresses
+    :initform ()
+    :accessor peer-addresses-of
+    :documentation
+    "List of ip:port addresses of other Kirks to which we should be sending messages when we have
+     completed free (and real) events")
+   (%clock
     :initarg :clock
     :reader clock-of)
    (%mailbox
