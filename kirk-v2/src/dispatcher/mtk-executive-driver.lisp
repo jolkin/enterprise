@@ -76,8 +76,9 @@
 
           (setf (child-context-of driver start-event)
                 (make-child-context driver state-plan start-event))
-          (setf (child-context-of driver end-event)
-                (make-child-context driver state-plan end-event)))))))
+          ;; (setf (child-context-of driver end-event)
+          ;;       (make-child-context driver state-plan end-event))
+          )))))
 
 (defmethod dispatch! ((driver mtk-executive-event-driver) (item batch-dispatch-events)
                       time thunk)
@@ -153,8 +154,8 @@
 
                       (when (> status-code 299)
                         (cl-ansi-text:with-color (:yellow :effect :bright)
-                          (format t "Received status code ~A sending events ~A to ~A (ignored)~%" status-code executed-events peer-address))))
+                          (format t "Received status code ~A sending events ~A to peer ~A (ignored)~%" status-code executed-events peer-address))))
 
                   (error (e)
                     (cl-ansi-text:with-color (:yellow :effect :bright)
-                      (format t "Error sending events ~A to ~A: ~A (ignored)~%" executed-events peer-address e))))))))
+                      (format t "Error sending events ~A to peer ~A: ~A (ignored)~%" executed-events peer-address e))))))))
