@@ -102,9 +102,10 @@
   ())
 
 (defmethod execute-now! ((driver mtk-executive-event-driver) (item batch-dispatch-events))
-  "Send 1+ events to a child executive to be executed.
+  "Send 1+ events to a child executive to be executed. We assume that any events being executed by
+   the child executive are real events.
 
-   Returns the events that were actually executed by the child executive"
+   Returns a list of events that were actually executed by the child executive."
   (let ((immediately-executed-events ())
         (child-executed-events ())
         (time (exec:clock-timestamp (clock-of driver))))
@@ -130,9 +131,30 @@
     child-executed-events))
 
 (defmethod execute-now! :around ((driver mtk-executive-event-driver) (item batch-dispatch-events))
-  "If this Kirk has peer agents, let them know when free (and real) events were executed"
+  "If this Kirk has peer agents, let them know when free (and real) events were executed. Connection
+   errors are logged but ignored"
   (let ((executed-events (call-next-method))
         (peer-addresses (peer-addresses-of driver)))
     (unless (or (null executed-events) (null peer-addresses))
       ;; we successfully executed 1+ events and peers want to know about them
-      (format t "DRIVER: ~A let ~A know~%" executed-events peer-addresses))))
+      (loop :for peer-address :in peer-addresses
+            :do (handler-case
+                    (multiple-value-bind (body status-code headers uri stream must-close reason-phrase)
+                        (drakma:http-request peer-address
+                                             :method :post
+                                             :content-type "application/json"
+                                             :content (jsown:to-json
+                                                       (jsown:new-js
+                                                        ("event-ids" executed-events)))
+                                             :redirect t
+                                             :want-stream nil)
+
+                      (declare (ignore body headers uri stream must-close reason-phrase))
+
+                      (when (> status-code 299)
+                        (cl-ansi-text:with-color (:yellow :effect :bright)
+                          (format t "Received status code ~A sending events ~A to ~A (ignored)~%" status-code executed-events peer-address))))
+
+                  (error (e)
+                    (cl-ansi-text:with-color (:yellow :effect :bright)
+                      (format t "Error sending events ~A to ~A: ~A (ignored)~%" executed-events peer-address e))))))))
