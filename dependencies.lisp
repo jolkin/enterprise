@@ -8,6 +8,7 @@
                           :bordeaux-threads
                           :cffi
                           :cl-ansi-term
+                          :cl-ansi-text
                           :cl-dot
                           :cl-fad
                           :cl-heap

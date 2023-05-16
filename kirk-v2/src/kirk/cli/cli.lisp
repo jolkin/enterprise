@@ -128,7 +128,7 @@
     :list
     :long-name "peer"
     :short-name #\a
-    :description "An IP:PORT address of executives that should receive messages when this agent executes a free (and real) event. Use this option multiple times if there are multiple peers."
+    :description "PROTOCOL://IP:PORT address of an executive that should receive messages when this agent executes a free (and real) event. Use this option multiple times if there are multiple peers."
     :key :peers)
    (clingon:make-option
     :string
@@ -217,8 +217,9 @@
                     (elapsed-time (mtk-executive:seconds-elapsed start-timestamp event-timestamp))
                     (event-time (if timestamp-p event-timestamp elapsed-time)))
 
-               (when verbosep
-                 (format t "CLI: Executed ~A at t=~A~%" event-name event-time))
+
+               (cl-ansi-text:with-color (:green :effect :bright)
+                 (format t "Confirmed execution: ~A at t=~A~%" event-name event-time))
 
                ;; this is what actually kills execution and all the threads that are created below
                (when (equal event-name "+End-Execution+")
@@ -277,23 +278,26 @@
                                          (easy-routes:defroute receive-observation ("/" :method :post) ()
                                            (let* ((data-string (hunchentoot:raw-post-data :force-text t))
                                                   (json-obj (jsown:parse data-string))
-                                                  maybe-event-id
-                                                  recorded)
+                                                  (recorded ())
+                                                  maybe-event-ids)
 
                                              ;; JSON should be in the form of {"event-id": "+FOO::START+"}
                                              (jsown:do-json-keys (keyword value)
-                                                                 json-obj
-                                               (when (equal keyword "event-id")
-                                                 (setf maybe-event-id value)))
+                                               json-obj
+                                               (when (equal keyword "event-ids")
+                                                 (setf maybe-event-ids value)))
 
                                              (when verbosep
-                                               (format t "OBSERVED: ~A~%" maybe-event-id))
+                                               (cl-ansi-text:with-color (:blue :effect :bright)
+                                                 (format t "CLI: received observation ~A~%" maybe-event-ids)))
 
-                                             (setf recorded (mtk-executive:observe-event! kirk maybe-event-id))
+                                             (loop :for maybe-event-id :in maybe-event-ids
+                                                   :do (when (mtk-executive:observe-event! kirk maybe-event-id)
+                                                         (push maybe-event-id recorded)))
 
                                              (format nil (jsown:to-json
                                                           (jsown:new-js
-                                                            ("recorded" recorded))))))
+                                                           ("recorded" recorded))))))
 
                                          (hunchentoot:start server))
 
@@ -301,13 +305,16 @@
                                        (loop :while (not donep)
                                              :do (let* ((keyboard-event (read-event))
                                                         (maybe-number (digit-char-p (keypress-character keyboard-event)))
-                                                        (maybe-event (if (not (null maybe-number))
-                                                                         (nth maybe-number ctg-event-ids)
-                                                                         nil))
+                                                        (maybe-event-id (if (not (null maybe-number))
+                                                                            (nth maybe-number ctg-event-ids)
+                                                                            nil))
                                                         (event-time (format nil "~d"
                                                                             (mtk-executive:seconds-elapsed start-timestamp (mtk-executive:clock-timestamp clock)))))
-                                                   (when (not (null maybe-event))
-                                                     (mtk-executive:observe-event! kirk maybe-event)))))))))
+                                                   (when (not (null maybe-event-id))
+                                                     (when verbosep
+                                                       (cl-ansi-text:with-color (:blue :effect :bright)
+                                                         (format t "CLI: received observation ~A~%" maybe-event-id)))
+                                                     (mtk-executive:observe-event! kirk maybe-event-id)))))))))
 
           ;; let the user know which contingent events are expected to be observed
           (when (plusp (length ctg-event-ids))
