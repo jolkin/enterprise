@@ -9,8 +9,6 @@ CONTAINER=78baa147f865
 START_EVENT_NAME=$1
 END_EVENT_NAME=$2
 
-# COMMAND="source /opt/ros/kinetic/setup.bash && bash ~/catkin_ws/home_to_start.sh"
-
 COMMAND="source /opt/ros/kinetic/setup.bash"
 
 if [ "$1" = "+HOME-TO-START::START+" ]; then
@@ -20,8 +18,6 @@ elif [ "$1" = "+START-TO-LIFTING1::START+" ]; then
 elif [ "$1" = "+START-TO-HOME::START+" ]; then
     COMMAND="$COMMAND && bash ~/catkin_ws/start_to_home.sh"
 fi
-
-echo "ROSTOPIC received $1 -> $2, executing $COMMAND"
 
 podman exec -it \
         --env ROS_IP=128.30.10.97 \

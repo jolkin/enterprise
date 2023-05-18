@@ -6,7 +6,6 @@
 
 ;; move the WAM into start position
 ;; these are realistic constraints on the time it takes to move
-;; (define-control-program home-to-start ()
 (define-control-program home-to-start ()
   (declare (primitive)
            (duration (simple :lower-bound 10 :upper-bound 12
