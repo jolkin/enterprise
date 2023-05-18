@@ -29,7 +29,7 @@ immediately reports success."
     (error "ECHO-EXECUTIVE cannot (yet?) handle exogenous plans."))
   (let ((state-plan (state-plan-of goal)))
     (unless (= 1 (length (odo:event-list state-plan)))
-      (error "ECHO-EXECUTIVE cannot (yet) handle state plans with more than one event."))))
+      (format t "Warning: ECHO-EXECUTIVE cannot (yet) handle state plans with more than one event.~%"))))
 
 (defmethod simple-executive-make-planner ((executive echo-executive) context &key)
   (make-instance 'echo-planner :state-plan (state-plan-of (goal-of context))))
@@ -44,15 +44,16 @@ immediately reports success."
   (make-instance 'echo-dispatcher
                  :context context))
 
-(defmethod execute-plan! ((dispatcher echo-dispatcher) plan &key event-name callback)
-  ;; `plan' is untrustworthy if coming from `kirk-v2/dispatcher:mtk-executive-driver'
+(defmethod execute-plan! ((dispatcher echo-dispatcher) plan &key event-id callback)
   (declare (ignore plan))
+
+  ;; confirm the execution
+  (funcall callback :event-id event-id)
+
+  ;; inform the execution context that this event was executed
   (let ((context (slot-value dispatcher 'context)))
     (send-message context
                   (make-instance 'event-executed-message
-                                 :event-name event-name
-                                 :time (clock-timestamp (clock-of (executive-of context)))))
-
-    ;; confirm the execution
-    (funcall callback :event-id event-name))
+                                 :event-name event-id
+                                 :time (clock-timestamp (clock-of (executive-of context))))))
   t)

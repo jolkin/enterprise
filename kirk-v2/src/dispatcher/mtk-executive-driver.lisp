@@ -113,11 +113,15 @@
     (dolist (event (events-of item))
       (let ((child-context (child-context-of driver event)))
         (if (null child-context)
+            ;; trivially tell the parent the event is executed if there is no child context
             (let ((msg-to-parent (make-instance 'exec:event-executed-message
                                                 :time time
                                                 :event-name event)))
               (exec:send-message (context-of driver) msg-to-parent)
               (push event immediately-executed-events))
+
+            ;; execute the event in the context of the child executive. the callback will inform the
+            ;; parent when the events are confirmed and the schedule can be updated
             (let ((execution-success-p
                     (exec:execute-plan! (context-of child-context)
                                         (state-plan-of child-context)
@@ -126,6 +130,8 @@
                                                       (confirm-execution! driver (list event-id))))))
               (when execution-success-p
                 (push event child-executed-events))))))
+
+    ;; this updates the schedule right away for events without a child context
     (unless (null immediately-executed-events)
       (confirm-execution! driver immediately-executed-events))
 
