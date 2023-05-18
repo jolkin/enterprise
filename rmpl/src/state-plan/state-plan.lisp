@@ -340,8 +340,9 @@ recursive control programs."
 
     (defun get-original-name (canon)
       "Given a canonical name, find the original name"
-      (multiple-value-bind (name-in-history in-history-p) (gethash (string canon) event-history)
-        (if in-history-p
+      (multiple-value-bind (name-in-history in-history-p)
+          (gethash (string canon) event-history)
+        (if (and in-history-p (not (equal name-in-history (string canon))))
             ;; recurse and see if this name we found has another alias
             (get-original-name name-in-history)
             ;; name is not in history, it must be original
@@ -367,6 +368,7 @@ recursive control programs."
                  (push (cons to from) equivalent-pairs))
                 (t
                  (push (cons from to) equivalent-pairs))))))))
+
     ;; Now go through and collapse
     (dolist (pair equivalent-pairs)
       (multiple-value-bind (left-value left-exists-p) (gethash (car pair) canonical-events)
