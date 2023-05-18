@@ -57,6 +57,20 @@
                                          :uncontrollable-events uncontrollable-events)))
             (when (eql res :UNCONTROLLABLE)
               (return-from controllability-checker (values nil state-space nil)))))
+
+    ;; this is the first look at the STNU. uncomment for debugging
+    ;; (format t "~%~%VDC STNU:~%~%")
+    ;; (tn:do-constraints (constraint network)
+    ;;   (format t "~A ~A ~A  [~A, ~A] ~A~%"
+    ;;           (tn:name (tn:from-event constraint))
+    ;;           (if (tn:controllable? (tn:to-event constraint)) "->" "=>")
+    ;;           (tn:name (tn:to-event constraint))
+    ;;           (tn:lower-bound constraint)
+    ;;           (tn:upper-bound constraint)
+    ;;           (if (tn:controllable? (tn:to-event constraint))
+    ;;               " "
+    ;;               (format nil "γ=[~A,~A]" (tn:min-observation-delay constraint) (tn:max-observation-delay constraint)))))
+
     ;; Solve the temporal network.
     (setf (tn:default-consistency-checker network)
           (ecase controllability-type
@@ -65,6 +79,9 @@
             ;; delay controllability degenerates to dynamic controllability if no delay
             (:dynamic
              'temporal-controllability:delay-controllability-checker)))
+
+    ;; TODO we need better error messages when STNUs are uncontrollable!
+
     (multiple-value-bind (consistent conflict)
         (tn:temporal-network-consistent? network)
       (let (ss-conflict

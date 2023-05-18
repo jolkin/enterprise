@@ -7,14 +7,6 @@
   (multiple-value-bind (normalized-stn cdg lower-edges positive-map gamma event-node-map)
       (get-normalized-mapping stnu)
 
-
-    ;; (print normalized-stn)
-    ;; (print gamma)
-    ;; (tn:do-events (event normalized-stn)
-    ;;   (format t "~A [~A, ~A]~%" (tn:name event) (tn::event-incoming-constraints event) (tn::event-outgoing-constraints event)))
-    ;; (tn:do-constraints (constraint normalized-stn)
-    ;;   (format t "~A to ~A in [~A, ~A]~%" (tn:from-event constraint) (tn:to-event constraint) (tn:lower-bound constraint) (tn:upper-bound constraint)))
-
     (delay-controllability-internal (graph-as-reverse-adjacency-list (append cdg lower-edges))
                                     gamma
                                     positive-map

@@ -15,10 +15,6 @@
                              :max-observation-delay 10)
                      :contingent t)))
 
-;; (define-control-program facetime-with-president ()
-;;   (declare (primitive)
-;;            (duration (simple :lower-bound 60 :upper-bound 120))))
-
 (define-control-program facetime-with-president ()
   (declare (primitive)
            (duration (simple :lower-bound 60 :upper-bound 120
@@ -94,9 +90,3 @@
 ;;         (rover-drilling))
 ;;       (perform-suit-checks)
 ;;       (close-out))))
-
-;; (define-control-program main ()
-;;   (with-temporal-constraint (simple-temporal :upper-bound 360)
-;;     (sequence (:slack nil)
-;;       (rover-drilling)
-;;       (facetime-with-president))))
