@@ -19,7 +19,8 @@
 ;; 3
 (define-control-program human-facetime ()
   (declare (primitive)
-           (duration (simple :lower-bound 15 :upper-bound 30))))
+           (duration (simple :lower-bound 15 :upper-bound 30)
+                     :contingent t)))
 
 (define-control-program rover-motion-plan-pushing ()
   (declare (primitive)
@@ -36,7 +37,8 @@
 
 (define-control-program human-suit-checks ()
   (declare (primitive)
-           (duration (simple :lower-bound 15 :upper-bound 30))))
+           (duration (simple :lower-bound 15 :upper-bound 30)
+                     :contingent t)))
 
 ;; 5
 (define-control-program rover-motion-plan-lifting ()
@@ -46,7 +48,8 @@
 
 (define-control-program human-planning ()
   (declare (primitive)
-           (duration (simple :lower-bound 15 :upper-bound 30))))
+           (duration (simple :lower-bound 15 :upper-bound 30)
+                     :contingent t)))
 
 ;; 6
 (define-control-program rover-lifting () ;; 19 seconds nominal

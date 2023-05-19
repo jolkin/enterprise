@@ -4,14 +4,6 @@
 
 (in-package #:scenario1)
 
-;; 1
-(define-control-program rover-home-to-start ()
-  (declare (primitive)
-           (duration (simple :lower-bound 10 :upper-bound 12
-                             :min-observation-delay 0
-                             :max-observation-delay 1)
-                     :contingent t)))
-
 ;; 2
 (define-control-program human-setup-science ()
   (declare (primitive)
@@ -79,18 +71,6 @@
            (duration (simple :lower-bound 15 :upper-bound 30
                              :min-observation-delay 5
                              :max-observation-delay 15)
-                     :contingent t)))
-
-;; 7
-(define-control-program human-closeout ()
-  (declare (primitive)
-           (duration (simple :lower-bound 30 :upper-bound 60))))
-
-(define-control-program rover-start-to-home ()
-  (declare (primitive)
-           (duration (simple :lower-bound 10 :upper-bound 12
-                             :min-observation-delay 0
-                             :max-observation-delay 1)
                      :contingent t)))
 
 ;; 8
