@@ -179,30 +179,44 @@
       (ignore-errors (read-line))
     (format t "~%")))
 
-(defun broadcast-event (event-id &key peer-addresses my-address)
+(defun broadcast-event (event-id &key peer-addresses my-address fake-gammabar)
   "Let peer Kirks know about an event that we observed"
+  (format t "~A: ~A~%" event-id fake-gammabar)
   (loop :for peer-address :in peer-addresses
-        :do (handler-case
-                (multiple-value-bind (body status-code headers uri stream must-close reason-phrase)
-                    (drakma:http-request peer-address
-                                         :method :post
-                                         :content-type "application/json"
-                                         :content (jsown:to-json
-                                                   (jsown:new-js
-                                                     ("event-ids" (list event-id))
-                                                     ("receivers" (nconc peer-addresses (list* my-address)))))
-                                         :redirect t
-                                         :want-stream nil)
+        :do (when (not (null fake-gammabar))
+              ;; FIXME this all needs to be removed after Cam's demo
+              ;; Do not use if there is more than one peer
+              (let ((sleep-time (+ (first fake-gammabar) (random (apply #'- (reverse fake-gammabar))))))
+                ;; sleep a random amount of time in the fake observation delay range before sending
+                (cl-ansi-text:with-color (:red :effect :bright)
+                  (format t "Faking delay of ~A for ~A~%" sleep-time event-id))
 
-                  (declare (ignore body headers uri stream must-close reason-phrase))
+                (sleep sleep-time))
 
-                  (when (> status-code 299)
-                    (cl-ansi-text:with-color (:yellow :effect :bright)
-                      (format t "Received status code ~A sending events ~A to peer ~A (ignored)~%" status-code (list event-id) peer-address))))
+              (cl-ansi-text:with-color (:blue :effect :bright)
+                (format t "Sending peers observation of ~A~%" event-id))
 
-              (error (e)
-                (cl-ansi-text:with-color (:yellow :effect :bright)
-                  (format t "Error sending events ~A to peer ~A: ~A (ignored)~%" (list event-id) peer-address e))))))
+              (handler-case
+                  (multiple-value-bind (body status-code headers uri stream must-close reason-phrase)
+                      (drakma:http-request peer-address
+                                           :method :post
+                                           :content-type "application/json"
+                                           :content (jsown:to-json
+                                                     (jsown:new-js
+                                                       ("event-ids" (list event-id))
+                                                       ("receivers" (nconc peer-addresses (list* my-address)))))
+                                           :redirect t
+                                           :want-stream nil)
+
+                    (declare (ignore body headers uri stream must-close reason-phrase))
+
+                    (when (> status-code 299)
+                      (cl-ansi-text:with-color (:yellow :effect :bright)
+                        (format t "Received status code ~A sending events ~A to peer ~A (ignored)~%" status-code (list event-id) peer-address))))
+
+                (error (e)
+                  (cl-ansi-text:with-color (:yellow :effect :bright)
+                    (format t "Error sending events ~A to peer ~A: ~A (ignored)~%" (list event-id) peer-address e)))))))
 
 (defun run-kirk (path-to-rmpl &key optimistic-p
                                 driver
@@ -304,75 +318,89 @@
         ;; figure out how we get contingent events monitored. either we spin up a server or we
         ;; listen for keypresses
         (let* ((ctg-event-ids (kirk-v2/executive:list-ctg-events kirk))
-               (ctg-monitoring-thread
+               (ctg-server-thread
+                 (when should-serve-p
+                   (bt:make-thread (lambda ()
+                                     (cl-ansi-text:with-color (:blue :effect :bright)
+                                       (format t "Listening for event observations on port ~A~%" port))
+                                     (easy-routes:defroute receive-observation ("/" :method :post) ()
+                                       (let* ((data-string (hunchentoot:raw-post-data :force-text t))
+                                              (json-obj (jsown:parse data-string))
+                                              (recorded ())
+                                              ;; HACK see below
+                                              (exogenous-event-mapping (make-hash-table :test #'equal))
+                                              maybe-event-ids
+                                              receivers)
+
+                                         ;; TODO remove! this is a HACK for Cam's HW demo.
+                                         ;; mapping received contingent events to our event
+                                         ;; names should be a CLI arg of some kind
+                                         (setf (gethash "+FACETIME-WITH-PRESIDENT::END+" exogenous-event-mapping) "+HUMAN-FACETIME::END+")
+
+                                         ;; JSON should be in the form of {"event-id": "+FOO::START+"}
+                                         (jsown:do-json-keys (keyword value)
+                                                             json-obj
+                                           (when (equal keyword "event-ids")
+                                             (setf maybe-event-ids value))
+                                           ;; track who sent what and who they sent it to
+                                           (when (equal keyword "receivers")
+                                             (setf receivers value)))
+
+                                         (when verbosep
+                                           (cl-ansi-text:with-color (:blue :effect :bright)
+                                             (format t "CLI: received observation ~A~%" maybe-event-ids)))
+
+                                         (loop :for maybe-event-id :in maybe-event-ids
+                                               :do (let ((actual-event-id (or (gethash maybe-event-id exogenous-event-mapping)
+                                                                              maybe-event-id)))
+                                                     (when (mtk-executive:observe-event! kirk actual-event-id)
+                                                       (push maybe-event-id recorded)
+
+                                                       ;; tell other kirks about this event
+                                                       (broadcast-event actual-event-id
+                                                                        :peer-addresses (set-difference peer-addresses receivers)
+                                                                        :my-address my-address
+                                                                        :fake-gammabar nil))))
+
+                                         (format nil (jsown:to-json
+                                                      (jsown:new-js
+                                                        ("recorded" recorded))))))
+
+                                     (hunchentoot:start server)))))
+
+               ;; allow users to press a number to observe a ctg event
+               (ctg-keypress-thread
                  (bt:make-thread (lambda ()
-                                   (if should-serve-p
-                                       ;; spin up the server
-                                       (progn
-                                         (cl-ansi-text:with-color (:blue :effect :bright)
-                                           (format t "Listening for event observations on port ~A~%" port))
-                                         (easy-routes:defroute receive-observation ("/" :method :post) ()
-                                           (let* ((data-string (hunchentoot:raw-post-data :force-text t))
-                                                  (json-obj (jsown:parse data-string))
-                                                  (recorded ())
-                                                  ;; HACK see below
-                                                  (exogenous-event-mapping (make-hash-table :test #'equal))
-                                                  maybe-event-ids
-                                                  receivers)
+                                   (loop :while (not donep)
+                                         :do (let* ((keyboard-event (read-event))
+                                                    (maybe-number (digit-char-p (keypress-character keyboard-event)))
+                                                    (maybe-event-id (if (not (null maybe-number))
+                                                                        (nth maybe-number ctg-event-ids)
+                                                                        nil))
+                                                    (event-time (format nil "~d"
+                                                                        (mtk-executive:seconds-elapsed start-timestamp (mtk-executive:clock-timestamp clock))))
 
-                                             ;; TODO remove! this is a HACK for Cam's HW demo.
-                                             ;; mapping received contingent events to our event
-                                             ;; names should be a CLI arg of some kind
-                                             (setf (gethash "+FACETIME-WITH-PRESIDENT::END+" exogenous-event-mapping) "+HUMAN-FACETIME::END+")
+                                                    ;; TODO REMOVE! this is a hack for Cam's demo
+                                                    (fake-gammabar (make-hash-table :test #'equal)))
 
-                                             ;; JSON should be in the form of {"event-id": "+FOO::START+"}
-                                             (jsown:do-json-keys (keyword value)
-                                                                 json-obj
-                                               (when (equal keyword "event-ids")
-                                                 (setf maybe-event-ids value))
-                                               ;; track who sent what and who they sent it to
-                                               (when (equal keyword "receivers")
-                                                 (setf receivers value)))
+                                               ;; shrink by 1 on the top end to avoid artificially breaking constraints
+                                               (setf (gethash "+HUMAN-SETUP-SCIENCE::END+" fake-gammabar) (list 5 14))
+                                               (setf (gethash "+HUMAN-FACETIME::END+" fake-gammabar) (list 5 14))
+                                               (setf (gethash "+HUMAN-SUIT-CHECKS::END+" fake-gammabar) (list 5 14))
+                                               (setf (gethash "+HUMAN-PLANNING::END+" fake-gammabar) (list 5 14))
+                                               (setf (gethash "+HUMAN-TRAVERSING::END+" fake-gammabar) (list 5 14))
+                                               (setf (gethash "+COFFEE-COOLS::START+" fake-gammabar) (list 5 14))
 
-                                             (when verbosep
-                                               (cl-ansi-text:with-color (:blue :effect :bright)
-                                                 (format t "CLI: received observation ~A~%" maybe-event-ids)))
-
-                                             (loop :for maybe-event-id :in maybe-event-ids
-                                                   :do (let ((actual-event-id (or (gethash maybe-event-id exogenous-event-mapping)
-                                                                                  maybe-event-id)))
-                                                         (when (mtk-executive:observe-event! kirk actual-event-id)
-                                                           (push maybe-event-id recorded)
-
-                                                           ;; tell other kirks about this event
-                                                           (broadcast-event actual-event-id
-                                                                            :peer-addresses (set-difference peer-addresses receivers)
-                                                                            :my-address my-address))))
-
-                                             (format nil (jsown:to-json
-                                                          (jsown:new-js
-                                                            ("recorded" recorded))))))
-
-                                         (hunchentoot:start server))
-
-                                       ;; allow users to press a number to observe a ctg event
-                                       (loop :while (not donep)
-                                             :do (let* ((keyboard-event (read-event))
-                                                        (maybe-number (digit-char-p (keypress-character keyboard-event)))
-                                                        (maybe-event-id (if (not (null maybe-number))
-                                                                            (nth maybe-number ctg-event-ids)
-                                                                            nil))
-                                                        (event-time (format nil "~d"
-                                                                            (mtk-executive:seconds-elapsed start-timestamp (mtk-executive:clock-timestamp clock)))))
-                                                   (when (not (null maybe-event-id))
-                                                     (when verbosep
-                                                       (cl-ansi-text:with-color (:blue :effect :bright)
-                                                         (format t "CLI: received observation ~A~%" maybe-event-id)))
-                                                     (when (mtk-executive:observe-event! kirk maybe-event-id)
-                                                         ;; tell other kirks about this observation
-                                                         (broadcast-event maybe-event-id
-                                                                          :peer-addresses peer-addresses
-                                                                          :my-address my-address))))))))))
+                                               (when (not (null maybe-event-id))
+                                                 (when verbosep
+                                                   (cl-ansi-text:with-color (:blue :effect :bright)
+                                                     (format t "CLI: received observation ~A~%" maybe-event-id)))
+                                                 (when (mtk-executive:observe-event! kirk maybe-event-id)
+                                                   ;; tell other kirks about this observation
+                                                   (broadcast-event maybe-event-id
+                                                                    :peer-addresses peer-addresses
+                                                                    :my-address my-address
+                                                                    :fake-gammabar (gethash maybe-event-id fake-gammabar))))))))))
 
           ;; let the user know which contingent events are expected to be observed
           (when (plusp (length ctg-event-ids))
