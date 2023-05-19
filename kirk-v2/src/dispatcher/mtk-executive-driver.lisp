@@ -154,7 +154,7 @@
                                              :content (jsown:to-json
                                                        (jsown:new-js
                                                          ("event-ids" executed-events)
-                                                         ("receivers" (nconc peer-addresses (list my-address)))))
+                                                         ("receivers" (nconc peer-addresses (list* my-address)))))
                                              :redirect t
                                              :want-stream nil)
 

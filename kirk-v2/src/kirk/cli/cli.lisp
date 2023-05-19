@@ -101,7 +101,7 @@
     :integer
     :long-name "port"
     :short-name #\p
-    :description "Port to listen for contingent event observations on. Expects to receive POST messages to / with the POST body set to {'event-id': 'ACTUAL-EVENT-ID'}. If not set, contingent events are manually observed by pressing number keys."
+    :description "Port to listen for contingent event observations on. Expects to receive POST messages to / with the POST body set to {'event-id': 'ACTUAL-EVENT-ID'}. If not set, contingent events are manually observed by pressing number keys. When used in conjunction with `-a', you should also use the `-m' option to provide your own address, else you risk infinitely recursing observations."
     :initial-value 0
     :key :port)
    (clingon:make-option
@@ -129,7 +129,7 @@
     :list
     :long-name "peer"
     :short-name #\a
-    :description "PROTOCOL://IP:PORT address of an executive that should receive messages when this agent executes a free (and real) event. Use this option multiple times if there are multiple peers."
+    :description "PROTOCOL://IP:PORT address of an executive that should receive messages when this agent executes a free (and real) event. Use this option multiple times if there are multiple peers. When used in conjunction with `-p', you should also use the `-m' option to provide your own address, else you risk infinitely recursing observations."
     :key :peers)
    (clingon:make-option
     :string
@@ -163,7 +163,7 @@
     :long-name "my-address"
     :short-name #\m
     :description "protocol://ip:port address of this Kirk instance. Required if you want multiple Kirks to communicate safely."
-    :initial-value "http://127.0.0.1:8000"
+    :initial-value nil
     :key :my-address)
    (clingon:make-option
     :boolean/true
@@ -180,6 +180,7 @@
     (format t "~%")))
 
 (defun broadcast-event (event-id &key peer-addresses my-address)
+  "Let peer Kirks know about an event that we observed"
   (loop :for peer-address :in peer-addresses
         :do (handler-case
                 (multiple-value-bind (body status-code headers uri stream must-close reason-phrase)
@@ -188,7 +189,7 @@
                                          :content-type "application/json"
                                          :content (jsown:to-json
                                                    (jsown:new-js
-                                                     ("event-ids" executed-events)
+                                                     ("event-ids" (list event-id))
                                                      ("receivers" (nconc peer-addresses (list my-address)))))
                                          :redirect t
                                          :want-stream nil)
@@ -197,11 +198,11 @@
 
                   (when (> status-code 299)
                     (cl-ansi-text:with-color (:yellow :effect :bright)
-                      (format t "Received status code ~A sending events ~A to peer ~A (ignored)~%" status-code executed-events peer-address))))
+                      (format t "Received status code ~A sending events ~A to peer ~A (ignored)~%" status-code (list event-id) peer-address))))
 
               (error (e)
                 (cl-ansi-text:with-color (:yellow :effect :bright)
-                  (format t "Error sending events ~A to peer ~A: ~A (ignored)~%" executed-events peer-address e))))))
+                  (format t "Error sending events ~A to peer ~A: ~A (ignored)~%" (list event-id) peer-address e))))))
 
 (defun run-kirk (path-to-rmpl &key optimistic-p
                                 driver
@@ -308,6 +309,8 @@
                                    (if should-serve-p
                                        ;; spin up the server
                                        (progn
+                                         (cl-ansi-text:with-color (:blue :effect :bright)
+                                           (format t "Listening for event observations on port ~A~%" port))
                                          (easy-routes:defroute receive-observation ("/" :method :post) ()
                                            (let* ((data-string (hunchentoot:raw-post-data :force-text t))
                                                   (json-obj (jsown:parse data-string))
@@ -368,7 +371,7 @@
                                                      (when (mtk-executive:observe-event! kirk maybe-event-id)
                                                          ;; tell other kirks about this observation
                                                          (broadcast-event maybe-event-id
-                                                                          :peer-addresses (set-difference peer-addresses receivers)
+                                                                          :peer-addresses peer-addresses
                                                                           :my-address my-address))))))))))
 
           ;; let the user know which contingent events are expected to be observed
