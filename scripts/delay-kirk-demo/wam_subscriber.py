@@ -30,7 +30,7 @@ KIRK_URL = "128.30.10.97:8000"
 # TODO use the event-id as the goal ID!
 
 def send_kirk_observation(event_id):
-    payload = {'event-id' : event_id}
+    payload = {'event-ids' : [event_id]}
     header = {"content-type": "application/json"}
 
     conn = httplib.HTTPConnection(KIRK_URL)
@@ -38,28 +38,17 @@ def send_kirk_observation(event_id):
     response = conn.getresponse()
     data = response.read()
     print data
-    ###from urllib import urlencode
-    # import urllib2
-    # def http_post(url, data):
-    #     post = urlencode(data)
-    #     req = urllib2.Request(url, post)
-    #     response = urllib2.urlopen(req)
-    #     return response.read()
-
-
-    ### OR
-    ###
 
 def goal_callback(data):
     goal_id = data.goal_id.id
     rospy.loginfo("%s: executing start event for episode ending with event %s", rospy.get_caller_id(), data.goal_id.id)
-    # kirk assumes the goal message was sent
-    # send_kirk_observation(goal_id)
 
 def result_callback(data):
-    # TODO this is where we would POST a message back to kirk telling it that we're done
-    goal_id = data.status.goal_id.id
-    # TODO parse this into the ::END+ form
+    """
+    Tell Kirk the contingent end event arrived
+    """
+    # the [-9] is because we append random letters to the end of goal IDs to prevent duplicates
+    goal_id = data.status.goal_id.id[:-9]
     rospy.loginfo(rospy.get_caller_id() + " RESULT %s. GOAL ID %s", data.result, data.status.goal_id.id)
     send_kirk_observation(goal_id)
 
