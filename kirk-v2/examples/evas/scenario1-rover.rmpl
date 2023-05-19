@@ -67,11 +67,11 @@
                      :contingent t)))
 
 ;; 6
-(define-control-program rover-lifting ()
+(define-control-program rover-lifting () ;; 19 seconds nominal
   (declare (primitive)
-           (duration (simple :lower-bound 30 :upper-bound 60
-                             :min-observation-delay 1
-                             :max-observation-delay 10)
+           (duration (simple :lower-bound 17 :upper-bound 21
+                             :min-observation-delay 0
+                             :max-observation-delay 1)
                      :contingent t)))
 
 (define-control-program human-traversing ()
@@ -122,37 +122,13 @@
       (parallel (:slack t)
         (rover-pushing)
         (human-suit-checks))
+      ;; 5
+      (parallel (:slack t)
+        (rover-motion-plan-lifting)
+        (human-planning))
+      ;; 6
+      (parallel (:slack t)
+        (rover-lifting)
+        (human-traversing))
       ;; 8
       (rover-poweroff))))
-
-;; (define-control-program main ()
-;;   (with-temporal-constraint (simple-temporal :upper-bound 480)
-;;     (sequence (:slack nil)
-;;       ;; 1
-;;       (rover-home-to-start)
-;;       ;; 2
-;;       (parallel (:slack t)
-;;         (human-setup-science)
-;;         (rover-drilling))
-;;       ;; 3
-;;       (parallel (:slack t)
-;;         (rover-motion-plan-cutting)
-;;         (human-facetime))
-;;       ;; 4
-;;       (parallel (:slack t)
-;;         (rover-pushing)
-;;         (human-suit-checks))
-;;       ;; 5
-;;       (parallel (:slack t)
-;;         (rover-motion-plan-lifting)
-;;         (human-planning))
-;;       ;; 6
-;;       (parallel (:slack t)
-;;         (rover-lifting)
-;;         (human-traversing))
-;;       ;; 7
-;;       (parallel (:slack t)
-;;         (human-closeout)
-;;         (rover-start-to-home))
-;;       ;; 8
-;;       (rover-poweroff))))
