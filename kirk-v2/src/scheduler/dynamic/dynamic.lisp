@@ -399,8 +399,9 @@
       ;; enforce D(Z,X) - lower < T <= D(Z,X) for contingent events
       (setf too-early (if (not contingent-p)
                           (< recorded-execution-time (- D_XZ))
-                          (< recorded-execution-time (- D_ZX
-                                                        (slot-value contingent-constraint 'tn:lower-bound)))))
+                          ;; (< recorded-execution-time (- D_ZX
+                          ;;                               (slot-value contingent-constraint 'tn:lower-bound)))
+                          ))
       (setf too-late (< D_ZX recorded-execution-time))
 
       (when (or already-executed too-early too-late)
