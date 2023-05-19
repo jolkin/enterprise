@@ -8,6 +8,7 @@ from control_msgs.msg import FollowJointTrajectoryActionResult, FollowJointTraje
 ###
 ### Made for ROS Kinetic (because that's what the WAM computer is still running in 2023)
 ###
+### 0. source devel/setup.bash (from ~/catkin_ws)
 ### 1. copy this script to to catkin_ws/src/wam_listener/scripts/subscriber.py
 ### 2. catkin_make
 ### 3. rosrun wam_listener subscriber.py
@@ -23,7 +24,7 @@ from control_msgs.msg import FollowJointTrajectoryActionResult, FollowJointTraje
 # - http://docs.ros.org/en/fuerte/api/control_msgs/html/__FollowJointTrajectoryActionResult_8py_source.html
 # - http://docs.ros.org/en/fuerte/api/control_msgs/html/__FollowJointTrajectoryActionGoal_8py_source.html
 
-KIRK_URL = "localhost:8000"
+KIRK_URL = "128.30.10.97:8000"
 
 
 # TODO use the event-id as the goal ID!
@@ -51,14 +52,14 @@ def send_kirk_observation(event_id):
 
 def goal_callback(data):
     goal_id = data.goal_id.id
-    rospy.loginfo(rospy.get_caller_id() + " GOAL %s", data.goal_id.id)
-    send_kirk_observation(goal_id)
+    rospy.loginfo("%s: executing start event for episode ending with event %s", rospy.get_caller_id(), data.goal_id.id)
+    # kirk assumes the goal message was sent
+    # send_kirk_observation(goal_id)
 
 def result_callback(data):
     # TODO this is where we would POST a message back to kirk telling it that we're done
     goal_id = data.status.goal_id.id
     # TODO parse this into the ::END+ form
-    # TODO Can we give the goal ID both the start of the episode and the end event?
     rospy.loginfo(rospy.get_caller_id() + " RESULT %s. GOAL ID %s", data.result, data.status.goal_id.id)
     send_kirk_observation(goal_id)
 
@@ -80,4 +81,5 @@ def listener():
     rospy.spin()
 
 if __name__ == '__main__':
+    print "Running WAM subscriber"
     listener()

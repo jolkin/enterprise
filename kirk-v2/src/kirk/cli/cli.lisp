@@ -60,7 +60,7 @@
   "Run Kirk and immediately dispatch a plan"
   (clingon:make-command
    :name "run"
-   :description "Spin up Kirk and immediately start dispatching a plan. You must include a path to an RMPL file. If there is no child executive, the schedule is simply printed"
+   :description "Spin up Kirk and immediately start dispatching a plan. You must include a path to an RMPL file. If there is no child executive, the schedule is simply printed. When Kirk executes an event through a driver, it will inform peer Kirks about the event. When Kirk receives an observation, it will tell peers about the event."
    :usage "[options] [path/to/plan.rmpl]"
    :options (run/options)
    :pre-hook #'run/pre-hook
@@ -91,6 +91,7 @@
                            :timestamp-p (clingon:getopt cmd :timestamp)
                            :as-json (clingon:getopt cmd :as-json)
                            :port (clingon:getopt cmd :port)
+                           :my-address (clingon:getopt cmd :my-address)
                            :verbosep (clingon:getopt cmd :verbose))))
 
 (defun run/options ()
@@ -158,6 +159,13 @@
     :initial-value "main"
     :key :package-name)
    (clingon:make-option
+    :string
+    :long-name "my-address"
+    :short-name #\m
+    :description "protocol://ip:port address of this Kirk instance. Required if you want multiple Kirks to communicate safely."
+    :initial-value "http://127.0.0.1:8000"
+    :key :my-address)
+   (clingon:make-option
     :boolean/true
     :long-name "json"
     :short-name #\j
@@ -171,6 +179,30 @@
       (ignore-errors (read-line))
     (format t "~%")))
 
+(defun broadcast-event (event-id &key peer-addresses my-address)
+  (loop :for peer-address :in peer-addresses
+        :do (handler-case
+                (multiple-value-bind (body status-code headers uri stream must-close reason-phrase)
+                    (drakma:http-request peer-address
+                                         :method :post
+                                         :content-type "application/json"
+                                         :content (jsown:to-json
+                                                   (jsown:new-js
+                                                     ("event-ids" executed-events)
+                                                     ("receivers" (nconc peer-addresses (list my-address)))))
+                                         :redirect t
+                                         :want-stream nil)
+
+                  (declare (ignore body headers uri stream must-close reason-phrase))
+
+                  (when (> status-code 299)
+                    (cl-ansi-text:with-color (:yellow :effect :bright)
+                      (format t "Received status code ~A sending events ~A to peer ~A (ignored)~%" status-code executed-events peer-address))))
+
+              (error (e)
+                (cl-ansi-text:with-color (:yellow :effect :bright)
+                  (format t "Error sending events ~A to peer ~A: ~A (ignored)~%" executed-events peer-address e))))))
+
 (defun run-kirk (path-to-rmpl &key optimistic-p
                                 driver
                                 peer-addresses
@@ -181,6 +213,7 @@
                                 simulate-p
                                 timestamp-p
                                 port
+                                my-address
                                 verbosep)
   "One shot `kirk'. Launch Kirk and immediately execute a schedule"
   ;; we're safe to load RMPL because the pre-run hook checked the file's existence
@@ -217,7 +250,6 @@
                     (elapsed-time (mtk-executive:seconds-elapsed start-timestamp event-timestamp))
                     (event-time (if timestamp-p event-timestamp elapsed-time)))
 
-
                (cl-ansi-text:with-color (:green :effect :bright)
                  (format t "Confirmed execution: ~A at t=~A~%" event-name event-time))
 
@@ -237,6 +269,7 @@
              (kirk (make-instance 'kirk-v2:kirk-executive
                                   :child-executive child-executive
                                   :peer-addresses peer-addresses
+                                  :my-address my-address
                                   :clock clock
                                   :optimistic optimistic-p
                                   :dynamic-p t
@@ -279,25 +312,43 @@
                                            (let* ((data-string (hunchentoot:raw-post-data :force-text t))
                                                   (json-obj (jsown:parse data-string))
                                                   (recorded ())
-                                                  maybe-event-ids)
+                                                  ;; HACK see below
+                                                  (exogenous-event-mapping (make-hash-table :test #'equal))
+                                                  maybe-event-ids
+                                                  receivers)
+
+                                             ;; TODO remove! this is a HACK for Cam's HW demo.
+                                             ;; mapping received contingent events to our event
+                                             ;; names should be a CLI arg of some kind
+                                             (setf (gethash "+FACETIME-WITH-PRESIDENT::END+" exogenous-event-mapping) "+HUMAN-FACETIME::END+")
 
                                              ;; JSON should be in the form of {"event-id": "+FOO::START+"}
                                              (jsown:do-json-keys (keyword value)
-                                               json-obj
+                                                                 json-obj
                                                (when (equal keyword "event-ids")
-                                                 (setf maybe-event-ids value)))
+                                                 (setf maybe-event-ids value))
+                                               ;; track who sent what and who they sent it to
+                                               (when (equal keyword "receivers")
+                                                 (setf receivers value)))
 
                                              (when verbosep
                                                (cl-ansi-text:with-color (:blue :effect :bright)
                                                  (format t "CLI: received observation ~A~%" maybe-event-ids)))
 
                                              (loop :for maybe-event-id :in maybe-event-ids
-                                                   :do (when (mtk-executive:observe-event! kirk maybe-event-id)
-                                                         (push maybe-event-id recorded)))
+                                                   :do (let ((actual-event-id (or (gethash maybe-event-id exogenous-event-mapping)
+                                                                                  maybe-event-id)))
+                                                         (when (mtk-executive:observe-event! kirk actual-event-id)
+                                                           (push maybe-event-id recorded)
+
+                                                           ;; tell other kirks about this event
+                                                           (broadcast-event actual-event-id
+                                                                            :peer-addresses (set-difference peer-addresses receivers)
+                                                                            :my-address my-address))))
 
                                              (format nil (jsown:to-json
                                                           (jsown:new-js
-                                                           ("recorded" recorded))))))
+                                                            ("recorded" recorded))))))
 
                                          (hunchentoot:start server))
 
@@ -314,7 +365,11 @@
                                                      (when verbosep
                                                        (cl-ansi-text:with-color (:blue :effect :bright)
                                                          (format t "CLI: received observation ~A~%" maybe-event-id)))
-                                                     (mtk-executive:observe-event! kirk maybe-event-id)))))))))
+                                                     (when (mtk-executive:observe-event! kirk maybe-event-id)
+                                                         ;; tell other kirks about this observation
+                                                         (broadcast-event maybe-event-id
+                                                                          :peer-addresses (set-difference peer-addresses receivers)
+                                                                          :my-address my-address))))))))))
 
           ;; let the user know which contingent events are expected to be observed
           (when (plusp (length ctg-event-ids))

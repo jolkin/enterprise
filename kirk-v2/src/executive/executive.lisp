@@ -36,6 +36,11 @@
     :documentation
     "List of ip:port addresses of other Kirks to which we should be sending messages when we have
      completed free (and real) events")
+   (my-address
+    :initarg :my-address
+    :initform nil
+    :accessor address-of
+    :documentation "My protocol://ip:port address if this Kirk is listening for events on a port")
    (dispatch-bridge
     :accessor dispatch-bridge-of
     :documentation "Connection to the dispatcher"))
@@ -60,6 +65,10 @@
     :initarg :peer-addresses
     :initform ()
     :accessor peer-addresses-of)
+   (my-address
+    :initarg :my-address
+    :initform nil
+    :accessor address-of)
    (ctg-event-ids
     :accessor ctg-event-ids
     :initform ()
@@ -99,6 +108,7 @@ gap."))
          (driver (make-instance 'dispatcher::mtk-executive-event-driver
                                 :child-executive (slot-value bridge '%child-executive)
                                 :peer-addresses (peer-addresses-of bridge)
+                                :my-address (address-of bridge)
                                 :context (slot-value bridge '%context)
                                 :plan (first plan)
                                 :clock clock
@@ -177,6 +187,7 @@ gap."))
                                :tolerance (tolerance-of executive)
                                :epsilon (epsilon-of executive)
                                :peer-addresses (peer-addresses-of executive)
+                               :my-address (address-of executive)
                                :verbose (slot-value executive 'mtk-executive::verbose))))
 
     (setf (dispatch-bridge-of executive) bridge)

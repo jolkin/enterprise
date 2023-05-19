@@ -4,38 +4,114 @@
 
 (in-package #:scenario1)
 
-;; move the WAM into start position
-;; these are realistic constraints on the time it takes to move
-(define-control-program home-to-start ()
+(define-control-program rover-home-to-start ()
   (declare (primitive)
            (duration (simple :lower-bound 10 :upper-bound 12
                              :min-observation-delay 0
                              :max-observation-delay 1)
                      :contingent t)))
 
-;; TODO need multiple passes for each motion. check ROS message repeats
-
-(define-control-program stay-at-station ()
+(define-control-program human-setup-science ()
   (declare (primitive)
-           (duration (simple :lower-bound 15 :upper-bound 30))))
+           (duration (simple :lower-bound 10 :upper-bound 12))))
 
-;; move the WAM back to home position
-;; these are realistic constraints on the time it takes to move
-(define-control-program start-to-home ()
+(define-control-program rover-motion-plan-drilling ()
+  (declare (primitive)
+           (duration (simple :lower-bound 30 :upper-bound 60))))
+
+(define-control-program human-facetime ()
+  (declare (primitive)
+           (duration (simple :lower-bound 15 :upper-bound 30
+                             :min-observation-delay 5
+                             :max-observation-delay 15)
+                     :contingent t)))
+
+(define-control-program rover-drilling ()
+  (declare (primitive)
+           (duration (simple :lower-bound 30 :upper-bound 60
+                             :min-observation-delay 0
+                             :max-observation-delay 1)
+                     :contingent t)))
+
+(define-control-program rover-motion-plan-cutting ()
+  (declare (primitive)
+           (duration (simple :lower-bound 30 :upper-bound 60))))
+
+(define-control-program rover-cutting ()
+  (declare (primitive)
+           (duration (simple :lower-bound 30 :upper-bound 60
+                             :min-observation-delay 0
+                             :max-observation-delay 1)
+                     :contingent t)))
+
+(define-control-program rover-motion-plan-lifting ()
+  (declare (primitive)
+           (duration (simple :lower-bound 60 :upper-bound 150))))
+
+(define-control-program human-planning ()
+  (declare (primitive)
+           (duration (simple :lower-bound 15 :upper-bound 30
+                             :min-observation-delay 5
+                             :max-observation-delay 15)
+                     :contingent t)))
+
+(define-control-program rover-motion-plan-lifting ()
+  (declare (primitive)
+           (duration (simple :lower-bound 30 :upper-bound 60))))
+
+(define-control-program rover-lifting ()
+  (declare (primitive)
+           (duration (simple :lower-bound 30 :upper-bound 60
+                             :min-observation-delay 1
+                             :max-observation-delay 10)
+                     :contingent t)))
+
+(define-control-program human-suit-checks ()
+  (declare (primitive)
+           (duration (simple :lower-bound 30 :upper-bound 60))))
+
+(define-control-program human-traversing ()
+  (declare (primitive)
+           (duration (simple :lower-bound 15 :upper-bound 30
+                             :min-observation-delay 5
+                             :max-observation-delay 15)
+                     :contingent t)))
+
+(define-control-program rover-start-to-home ()
   (declare (primitive)
            (duration (simple :lower-bound 10 :upper-bound 12
                              :min-observation-delay 0
                              :max-observation-delay 1)
                      :contingent t)))
 
-(define-control-program poweroff ()
+(define-control-program human-closeout ()
   (declare (primitive)
-           (duration (simple :lower-bound 5 :upper-bound 7))))
+           (duration (simple :lower-bound 30 :upper-bound 60))))
+
+(define-control-program rover-poweroff ()
+  (declare (primitive)
+           (duration (simple :lower-bound 30 :upper-bound 60))))
 
 (define-control-program main ()
-  (with-temporal-constraint (simple-temporal :upper-bound 100)
+  (with-temporal-constraint (simple-temporal :upper-bound 480)
     (sequence (:slack nil)
-      (home-to-start)
-      (stay-at-station)
-      (start-to-home)
-      (poweroff))))
+      (rover-home-to-start)
+      (parallel (:slack t)
+        (human-setup-science)
+        (rover-drilling))
+      (parallel (:slack t)
+        (rover-motion-plan-cutting)
+        (human-facetime))
+      (parallel (:slack t)
+        (rover-cutting)
+        (human-suit-checks))
+      (parallel (:slack t)
+        (rover-motion-plan-lifting)
+        (human-planning))
+      (parallel (:slack t)
+        (rover-lifting)
+        (human-traversing))
+      (parallel (:slack t)
+        (human-closeout)
+        (rover-start-to-home))
+      (rover-poweroff))))

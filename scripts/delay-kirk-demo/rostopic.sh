@@ -11,12 +11,19 @@ END_EVENT_NAME=$2
 
 COMMAND="source /opt/ros/kinetic/setup.bash"
 
-if [ "$1" = "+HOME-TO-START::START+" ]; then
-   COMMAND="$COMMAND && bash ~/catkin_ws/home_to_start.sh"
-elif [ "$1" = "+START-TO-LIFTING1::START+" ]; then
-   COMMAND="$COMMAND && bash ~/catkin_ws/start_to_lifting1.sh"
-elif [ "$1" = "+START-TO-HOME::START+" ]; then
-    COMMAND="$COMMAND && bash ~/catkin_ws/start_to_home.sh"
+if [ "$START_EVENT_NAME" = "+HOME-TO-START::START+" ]; then
+   COMMAND="$COMMAND && bash ~/catkin_ws/home_to_start.sh $END_EVENT_NAME"
+elif [ "$START_EVENT_NAME" = "+DRILLING::START+" ]; then
+   COMMAND="$COMMAND && bash ~/catkin_ws/drilling.sh $END_EVENT_NAME"
+elif [ "$START_EVENT_NAME" = "+CUTTING::START+" ]; then
+   COMMAND="$COMMAND && bash ~/catkin_ws/cutting.sh $END_EVENT_NAME"
+elif [ "$START_EVENT_NAME" = "+LIFTING::START+" ]; then
+   COMMAND="$COMMAND && bash ~/catkin_ws/lifting.sh $END_EVENT_NAME"
+elif [ "$START_EVENT_NAME" = "+START-TO-HOME::START+" ]; then
+    COMMAND="$COMMAND && bash ~/catkin_ws/start_to_home.sh $END_EVENT_NAME"
+else
+    echo "No driver instructions for event $START_EVENT_NAME"
+    exit 0
 fi
 
 podman exec -it \

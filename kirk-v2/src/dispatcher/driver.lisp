@@ -8,6 +8,11 @@
     :documentation
     "List of ip:port addresses of other Kirks to which we should be sending messages when we have
      completed free (and real) events")
+   (my-address
+    :initarg :my-address
+    :initform nil
+    :accessor address-of
+    :documentation "My protocol://ip:port address if this Kirk is listening for events on a port")
    (%clock
     :initarg :clock
     :reader clock-of)

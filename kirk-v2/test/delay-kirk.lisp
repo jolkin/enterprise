@@ -211,6 +211,55 @@
 
 ;;         (is-true (in-bounds? (gethash "+HOME-TO-START::START+" history) 0 1) "Arm immediately moves")))))
 
+(fiveam:def-test hw-demo-rmpl ()
+  ;; confirm that Kirk can parse the morning lecture RMPL and dispatch events at reasonable times
+  (let* ((rmpl:*environment* (rmpl:make-environment))
+         (clock (mtk-executive:make-clock :simulated-clock))
+         (start-timestamp (mtk-executive:clock-timestamp clock))
+         (history (make-hash-table :test 'equal)))
+
+    (rmpl:load-rmpl (asdf:system-relative-pathname :kirk-v2 "examples/evas/hw-demo1.rmpl"))
+
+    ;; use the callback to track when events were dispatched
+    (flet ((kirk-callback (context message)
+             (declare (ignore context))
+             (let* ((event-timestamp (mtk-executive:time-of message))
+                    (elapsed-time (mtk-executive:seconds-elapsed start-timestamp event-timestamp)))
+               (when (and (typep message 'mtk-executive:event-executed-message)
+                          (rmpl/utils/is-rmpl-event-p:is-rmpl-event-p (mtk-executive:event-name-of message)))
+                 (setf (gethash (mtk-executive:event-name-of message) history) elapsed-time)))))
+
+      (let* ((child-executive (make-instance 'subprocess-executive :command #'noop))
+             (kirk (make-instance 'kirk-v2:kirk-executive
+                                  :child-executive child-executive
+                                  :clock clock
+                                  :dynamic-p t
+                                  :simulate-p t
+                                  :verbose nil))
+             (kirk-goal (make-instance 'mtk-executive:rmpl-control-program-goal
+                                       :env rmpl:*environment*
+                                       :function-args ()
+                                       :function-designator (find-symbol (string :main)
+                                                                         (rmpl/package:find-package :hw-demo))))
+             (kirk-model (make-instance 'mtk-executive::rmpl-model
+                                        :env rmpl:*environment*
+                                        :model (find-symbol (string :test-model)
+                                                            (rmpl/package:find-package :hw-demo))))
+
+             (kirk-init (make-instance 'mtk-executive:rmpl-initial-state
+                                       :env rmpl:*environment*
+                                       :initial-state ()))
+             (kirk-context (mtk-executive:make-execution-context
+                            kirk kirk-model kirk-goal kirk-init #'kirk-callback))
+             (kirk-planner (mtk-executive:simple-executive-make-planner kirk kirk-context))
+             (kirk-plan (mtk-executive:simple-executive-planner-next-plans kirk-planner)))
+
+        (mtk-executive:execute-plan! kirk-context kirk-plan)
+        ;; don't let the tests exit just because `execute-plan!' is running on a different thread
+        (sleep 1)
+
+        (is-true (in-bounds? (gethash "+HOME-TO-START::START+" history) 0 1) "Arm immediately moves")))))
+
 (fiveam:def-test astronaut-rmpl ()
   ;; confirm that Kirk can parse the morning lecture RMPL and dispatch events at reasonable times
   (let* ((rmpl:*environment* (rmpl:make-environment))
@@ -218,7 +267,7 @@
          (start-timestamp (mtk-executive:clock-timestamp clock))
          (history (make-hash-table :test 'equal)))
 
-    (rmpl:load-rmpl (asdf:system-relative-pathname :kirk-v2 "examples/evas/scenario1-astronaut.rmpl"))
+    (rmpl:load-rmpl (asdf:system-relative-pathname :kirk-v2 "examples/evas/scenario1-rover.rmpl"))
 
     ;; use the callback to track when events were dispatched
     (flet ((kirk-callback (context message)
