@@ -31,61 +31,11 @@
   (declare (primitive)
            (duration (simple :lower-bound 15))))
 
-;; 4
-(define-control-program rover-pushing ()
-  (declare (primitive)
-           (duration (simple :lower-bound 23 :upper-bound 27 ;; 25 second nominal
-                             :min-observation-delay 0
-                             :max-observation-delay 1)
-                     :contingent t)))
-
-(define-control-program human-suit-checks ()
-  (declare (primitive)
-           (duration (simple :lower-bound 15 :upper-bound 30
-                             :min-observation-delay 5
-                             :max-observation-delay 15)
-                     :contingent t)))
-
-;; 5
-(define-control-program rover-motion-plan-lifting ()
-  (declare (primitive)
-           (duration (simple :lower-bound 20 :upper-bound 50))))
-
-(define-control-program human-planning ()
-  (declare (primitive)
-           (duration (simple :lower-bound 15 :upper-bound 30
-                             :min-observation-delay 5
-                             :max-observation-delay 15)
-                     :contingent t)))
-
-;; 6
-(define-control-program rover-lifting () ;; 19 seconds nominal
-  (declare (primitive)
-           (duration (simple :lower-bound 17 :upper-bound 21
-                             :min-observation-delay 0
-                             :max-observation-delay 1)
-                     :contingent t)))
-
-(define-control-program human-traversing ()
-  (declare (primitive)
-           (duration (simple :lower-bound 15 :upper-bound 30
-                             :min-observation-delay 5
-                             :max-observation-delay 15)
-                     :contingent t)))
-
 ;; 8
 (define-control-program rover-poweroff ()
   (declare (primitive)
            (duration (simple :lower-bound 10 :upper-bound 30))))
 
-
-;; 21 secs for collision-free pick-n-place
-(define-control-program rover-pick-and-place ()
-  (declare (primitive)
-           (duration (simple :lower-bound 19 :upper-bound 23
-                             :min-observation-delay 0
-                             :max-observation-delay 1)
-                     :contingent t)))
 
 (define-control-program main ()
   (with-temporal-constraint (simple-temporal :upper-bound 480)
@@ -98,17 +48,5 @@
       (parallel (:slack t)
         (rover-motion-plan-pushing)
         (human-facetime))
-      ;; 4
-      (parallel (:slack t)
-        (rover-pushing)
-        (human-suit-checks))
-      ;; 5
-      (parallel (:slack t)
-        (rover-motion-plan-lifting)
-        (human-planning))
-      ;; 6
-      (parallel (:slack t)
-        (rover-lifting)
-        (human-traversing))
       ;; 8
       (rover-poweroff))))

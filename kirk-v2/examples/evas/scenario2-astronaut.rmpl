@@ -41,29 +41,6 @@
            (duration (simple :lower-bound 15 :upper-bound 30)
                      :contingent t)))
 
-;; 5
-(define-control-program rover-motion-plan-lifting ()
-  (declare (primitive)
-           (duration (simple :lower-bound 20 :upper-bound 50)
-                     :contingent t)))
-
-(define-control-program human-planning ()
-  (declare (primitive)
-           (duration (simple :lower-bound 15 :upper-bound 30)
-                     :contingent t)))
-
-;; 6
-(define-control-program rover-lifting () ;; 19 seconds nominal
-  (declare (primitive)
-           (duration (simple :lower-bound 17 :upper-bound 21
-                             :min-observation-delay 0
-                             :max-observation-delay 3)
-                     :contingent t)))
-
-(define-control-program human-traversing ()
-  (declare (primitive)
-           (duration (simple :lower-bound 15 :upper-bound 30))))
-
 ;; 8
 (define-control-program human-closeout ()
   (declare (primitive)
