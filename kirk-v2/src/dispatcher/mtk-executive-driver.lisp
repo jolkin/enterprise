@@ -140,9 +140,10 @@
 (defmethod execute-now! :around ((driver mtk-executive-event-driver) (item batch-dispatch-events))
   "If this Kirk has peer agents, let them know when free (and real) events were executed. Connection
    errors are logged but ignored"
-  (let ((executed-events (call-next-method))
-        (peer-addresses (peer-addresses-of driver))
-        (my-address (address-of driver)))
+  (let* ((executed-events (call-next-method))
+         (peer-addresses (peer-addresses-of driver))
+         (my-address (address-of driver))
+         (receivers (alex:flatten (list peer-addresses my-address))))
     (unless (or (null executed-events) (null peer-addresses))
       ;; we successfully executed 1+ events and peers want to know about them
       (loop :for peer-address :in peer-addresses
@@ -154,7 +155,7 @@
                                              :content (jsown:to-json
                                                        (jsown:new-js
                                                          ("event-ids" executed-events)
-                                                         ("receivers" (nconc peer-addresses (list* my-address)))))
+                                                         ("receivers" receivers)))
                                              :redirect t
                                              :want-stream nil)
 

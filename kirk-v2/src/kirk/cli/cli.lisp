@@ -5,8 +5,8 @@
         #:kirk-v2
         #:mtk-executive
         #:mtk-executive-hunchentoot)
-  (:import-from :alexandria :if-let)
-  (:local-nicknames (#:sched #:kirk-v2/scheduler))
+  (:local-nicknames (#:alex #:alexandria)
+                    (#:sched #:kirk-v2/scheduler))
   (:export #:main))
 
 (in-package #:kirk-v2/cli)
@@ -181,42 +181,42 @@
 
 (defun broadcast-event (event-id &key peer-addresses my-address fake-gammabar)
   "Let peer Kirks know about an event that we observed"
-  (format t "~A: ~A~%" event-id fake-gammabar)
-  (loop :for peer-address :in peer-addresses
-        :do (when (not (null fake-gammabar))
-              ;; FIXME this all needs to be removed after Cam's demo
-              ;; Do not use if there is more than one peer
-              (let ((sleep-time (+ (first fake-gammabar) (random (apply #'- (reverse fake-gammabar))))))
-                ;; sleep a random amount of time in the fake observation delay range before sending
-                (cl-ansi-text:with-color (:red :effect :bright)
-                  (format t "Faking delay of ~A for ~A~%" sleep-time event-id))
+  (let* ((receivers (alex:flatten (list peer-addresses my-address))))
+    (loop :for peer-address :in peer-addresses
+          :do (when (not (null fake-gammabar))
+                ;; FIXME this all needs to be removed after Cam's demo
+                ;; Do not use if there is more than one peer
+                (let ((sleep-time (+ (first fake-gammabar) (random (apply #'- (reverse fake-gammabar))))))
+                  ;; sleep a random amount of time in the fake observation delay range before sending
+                  (cl-ansi-text:with-color (:red :effect :bright)
+                    (format t "Faking delay of ~A for ~A~%" sleep-time event-id))
 
-                (sleep sleep-time))
+                  (sleep sleep-time))
 
-              (cl-ansi-text:with-color (:blue :effect :bright)
-                (format t "Sending peers observation of ~A~%" event-id))
+                (cl-ansi-text:with-color (:blue :effect :bright)
+                  (format t "Sending peers observation of ~A~%" event-id))
 
-              (handler-case
-                  (multiple-value-bind (body status-code headers uri stream must-close reason-phrase)
-                      (drakma:http-request peer-address
-                                           :method :post
-                                           :content-type "application/json"
-                                           :content (jsown:to-json
-                                                     (jsown:new-js
-                                                       ("event-ids" (list event-id))
-                                                       ("receivers" (nconc peer-addresses (list* my-address)))))
-                                           :redirect t
-                                           :want-stream nil)
+                (handler-case
+                    (multiple-value-bind (body status-code headers uri stream must-close reason-phrase)
+                        (drakma:http-request peer-address
+                                             :method :post
+                                             :content-type "application/json"
+                                             :content (jsown:to-json
+                                                       (jsown:new-js
+                                                         ("event-ids" (list event-id))
+                                                         ("receivers" receivers)))
+                                             :redirect t
+                                             :want-stream nil)
 
-                    (declare (ignore body headers uri stream must-close reason-phrase))
+                      (declare (ignore body headers uri stream must-close reason-phrase))
 
-                    (when (> status-code 299)
-                      (cl-ansi-text:with-color (:yellow :effect :bright)
-                        (format t "Received status code ~A sending events ~A to peer ~A (ignored)~%" status-code (list event-id) peer-address))))
+                      (when (> status-code 299)
+                        (cl-ansi-text:with-color (:yellow :effect :bright)
+                          (format t "Received status code ~A sending events ~A to peer ~A (ignored)~%" status-code (list event-id) peer-address))))
 
-                (error (e)
-                  (cl-ansi-text:with-color (:yellow :effect :bright)
-                    (format t "Error sending events ~A to peer ~A: ~A (ignored)~%" (list event-id) peer-address e)))))))
+                  (error (e)
+                    (cl-ansi-text:with-color (:yellow :effect :bright)
+                      (format t "Error sending events ~A to peer ~A: ~A (ignored)~%" (list event-id) peer-address e))))))))
 
 (defun run-kirk (path-to-rmpl &key optimistic-p
                                 driver
