@@ -327,15 +327,38 @@
                                        (let* ((data-string (hunchentoot:raw-post-data :force-text t))
                                               (json-obj (jsown:parse data-string))
                                               (recorded ())
-                                              ;; HACK see below
-                                              ;; (exogenous-event-mapping (make-hash-table :test #'equal))
                                               maybe-event-ids
-                                              receivers)
+                                              receivers
+
+                                              ;; HACK remove all this mapping. it's just for Cam's demo
+                                              (demo-event-mapping (make-hash-table :test #'equal))
+                                              revised-event-id)
 
                                          ;; TODO remove! this is a HACK for Cam's HW demo.
                                          ;; mapping received contingent events to our event
-                                         ;; names should be a CLI arg of some kind
-                                         ;; (setf (gethash "+FACETIME-WITH-PRESIDENT::END+" exogenous-event-mapping) "+HUMAN-FACETIME::END+")
+                                         ;; names should be a CLI arg of some kind (at best)
+                                         ;; astro
+                                         ;; 0: +ROVER-PUSHING::START+
+                                         ;; 1: +WAIT-TWO::START+
+                                         ;; 2: +HUMAN-FACETIME::START+
+                                         ;; 3: +ROVER-DRILLING::START+
+                                         ;; 4: +WAIT-ONE::START+
+                                         ;; 5: +HUMAN-CLOSEOUT::START+
+                                         ;;
+                                         ;; rover
+                                         ;; 0: +HUMAN-FACETIME::END+
+                                         ;; 1: +WAIT-ONE:END+
+                                         ;; 2: +ROVER-DRILLING::END+
+                                         ;; 3: +HUMAN-SETUP-SCIENCE::END+
+                                         ;; 4: +ROVER-PUSHING::END+
+
+                                         ;; events the rover receives
+                                         (setf (gethash "+HUMAN-WAIT-ONE::START+" demo-event-mapping) "+HUMAN-SETUP-SCIENCE::END+")
+                                         (setf (gethash "+HUMAN-WAIT-TWO::START+" demo-event-mapping) "+HUMAN-FACETIME::END+")
+
+                                         ;; events the astro receives
+                                         (setf (gethash "+ROVER-DRILLING::END+" demo-event-mapping) "+HUMAN-FACETIME::START+")
+                                         (setf (gethash "+ROVER-PUSHING::END+" demo-event-mapping) "+HUMAN-CLOSEOUT::START+")
 
                                          ;; JSON should be in the form of {"event-id": "+FOO::START+"}
                                          (jsown:do-json-keys (keyword value)
@@ -348,17 +371,23 @@
 
                                          (when verbosep
                                            (cl-ansi-text:with-color (:blue :effect :bright)
-                                             (format t "CLI: received observation ~A~%" maybe-event-ids)))
+                                             (format t "CLI: received observation ~A (HTTP)~%" maybe-event-ids)))
 
                                          (loop :for maybe-event-id :in maybe-event-ids
-                                               :do (let (;; (actual-event-id (or (gethash maybe-event-id exogenous-event-mapping)
-                                                         ;;                      maybe-event-id))
-                                                         )
-                                                     (when (mtk-executive:observe-event! kirk maybe-event-id)
+                                               :do (let ((revised-event-id
+                                                           (multiple-value-bind (mapped-event-id mapped-event-p)
+                                                               (gethash maybe-event-id demo-event-mapping)
+                                                             (if mapped-event-p
+                                                                 mapped-event-id
+                                                                 maybe-event-id))))
+
+                                                     (format t "HACK:---- mapped ~A to ~A~%" maybe-event-id revised-event-id)
+
+                                                     (when (mtk-executive:observe-event! kirk revised-event-id)
                                                        (push maybe-event-id recorded)
 
                                                        ;; tell other kirks about this event
-                                                       (broadcast-event maybe-event-id
+                                                       (broadcast-event revised-event-id
                                                                         :peer-addresses (set-difference peer-addresses receivers)
                                                                         :my-address my-address
                                                                         :fake-gammabar nil))))
@@ -379,29 +408,20 @@
                                                                         (nth maybe-number ctg-event-ids)
                                                                         nil))
                                                     (event-time (format nil "~d"
-                                                                        (mtk-executive:seconds-elapsed start-timestamp (mtk-executive:clock-timestamp clock))))
-
-                                                    ;; TODO REMOVE! this is a hack for Cam's demo
-                                                    (fake-gammabar (make-hash-table :test #'equal)))
-
-                                               ;; shrink by 1 on the top end to avoid artificially breaking constraints
-                                               (setf (gethash "+HUMAN-SETUP-SCIENCE::END+" fake-gammabar) (list 5 14))
-                                               (setf (gethash "+HUMAN-FACETIME::END+" fake-gammabar) (list 5 14))
-                                               (setf (gethash "+HUMAN-SUIT-CHECKS::END+" fake-gammabar) (list 5 14))
-                                               (setf (gethash "+HUMAN-PLANNING::END+" fake-gammabar) (list 5 14))
-                                               (setf (gethash "+HUMAN-TRAVERSING::END+" fake-gammabar) (list 5 14))
-                                               (setf (gethash "+COFFEE-COOLS::START+" fake-gammabar) (list 5 14))
+                                                                        (mtk-executive:seconds-elapsed start-timestamp (mtk-executive:clock-timestamp clock)))))
 
                                                (when (not (null maybe-event-id))
                                                  (when verbosep
                                                    (cl-ansi-text:with-color (:blue :effect :bright)
-                                                     (format t "CLI: received observation ~A~%" maybe-event-id)))
+                                                     (format t "CLI: received observation ~A (keypress)~%" maybe-event-id)))
+
                                                  (when (mtk-executive:observe-event! kirk maybe-event-id)
                                                    ;; tell other kirks about this observation
                                                    (broadcast-event maybe-event-id
                                                                     :peer-addresses peer-addresses
                                                                     :my-address my-address
-                                                                    :fake-gammabar (gethash maybe-event-id fake-gammabar))))))))))
+                                                                    ;; HACK REMOVE! this is a hack for Cam's demo
+                                                                    :fake-gammabar (list 5 14))))))))))
 
           ;; let the user know which contingent events are expected to be observed
           (when (plusp (length ctg-event-ids))

@@ -214,41 +214,7 @@ gap."))
 
    Returns bool success"
 
-  ;; HACK remove all this mapping. it's just for Cam's demo
-  (let ((demo-event-mapping (make-hash-table :test #'equal))
-        revised-event-id)
-
-    ;; astro
-    ;; 0: +ROVER-PUSHING::START+
-    ;; 1: +WAIT-TWO::START+
-    ;; 2: +HUMAN-FACETIME::START+
-    ;; 3: +ROVER-DRILLING::START+
-    ;; 4: +WAIT-ONE::START+
-    ;; 5: +HUMAN-CLOSEOUT::START+
-    ;;
-    ;; rover
-    ;; 0: +HUMAN-FACETIME::END+
-    ;; 1: +WAIT-ONE:END+
-    ;; 2: +ROVER-DRILLING::END+
-    ;; 3: +HUMAN-SETUP-SCIENCE::END+
-    ;; 4: +ROVER-PUSHING::END+
-
-    ;; events the rover receives
-    (setf (gethash "+WAIT-ONE::START+" demo-event-mapping) "+HUMAN-SETUP-SCIENCE::END+")
-    (setf (gethash "+WAIT-TWO::START+" demo-event-mapping) "+HUMAN-FACETIME::END+")
-
-    ;; events the astro receives
-    (setf (gethash "+ROVER-DRILLING::END+" demo-event-mapping) "+HUMAN-FACETIME::START+")
-    (setf (gethash "+ROVER-PUSHING::END+" demo-event-mapping) "+HUMAN-CLOSEOUT::START+")
-
-    (multiple-value-bind (mapped-event-id mapped-event-p)
-        (gethash event-id demo-event-mapping)
-      (setf revised-event-id
-            (if mapped-event-p
-                mapped-event-id
-                event-id)))
-
-  (dispatcher:observe-event! (dispatcher-of (dispatch-bridge-of executive)) revised-event-id)))
+  (dispatcher:observe-event! (dispatcher-of (dispatch-bridge-of executive)) event-id))
 
 (defmethod history-of ((executive kirk-executive))
   (dispatcher::history-of (dispatcher-of (dispatch-bridge-of executive))))

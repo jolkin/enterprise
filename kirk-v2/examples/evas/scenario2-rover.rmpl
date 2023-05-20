@@ -18,7 +18,7 @@
                              :max-observation-delay 1)
                      :contingent t)))
 
-(define-control-program wait-one ()
+(define-control-program rover-wait-one ()
   (declare (primitive)
            (duration (simple :lower-bound 0 :upper-bound 3)
                      :contingent t)))
@@ -47,7 +47,7 @@
     (sequence (:slack t)
       (human-setup-science)
       (rover-drilling)
-      (wait-one)
+      (rover-wait-one)
       (human-facetime)
       (rover-pushing)
       (rover-poweroff))))
