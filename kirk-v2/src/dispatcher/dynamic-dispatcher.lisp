@@ -89,7 +89,10 @@
                                                   (start-timestamp-of dispatcher))))
 
     (multiple-value-bind (success-p already-executed early-ctg-event)
-        (update-schedule! dispatcher event-id elapsed-time)
+        (handler-case
+            (update-schedule! dispatcher event-id elapsed-time)
+          (error (e)
+            (format t "Warning: schedule update ~A = ~a failed. Likely uncontrollable. ~A (ignored)~%" event-id elapsed-time e)))
 
       (when (and (not success-p)
                  (not early-ctg-event)
@@ -118,6 +121,8 @@
                            (normalized-lower-bound-event-id (format nil "++LOWER-~A-REWOL++" event-id))
                            (normalized-lower-bound-event-time (first (gethash (list normalized-lower-bound-event-id nil) commitments))))
 
+                      (setf success-p t)
+
                       ;; get the new scheduler up to speed. this h-t of partial assignments won't
                       ;; include the ctg event that was just observed
                       (maphash #'(lambda (past-event-id time)
@@ -135,19 +140,11 @@
                       (update-schedule! dispatcher normalized-lower-bound-event-id normalized-lower-bound-event-time)
                       (update-schedule! dispatcher event-id elapsed-time))
 
-                    ;; (setf (gethash normalized-lower-bound-event-id (history-of dispatcher))
-                    ;;       normalized-lower-bound-event-time)
-                    ;; (setf (gethash event-id (history-of dispatcher)) elapsed-time)
-
                     (print-when-verbose dispatcher "Optimistic update failed: not controllable~%")))
               (print-when-verbose dispatcher "Optimistic update failed: could not rewrite STNU~%"))))
 
-      ;; force the dispatcher to ask for a new decision because the schedule has been updated
-      ;; TODO why does this not actually invalidate the RTED? or why do we get a bad RTED on the next tick?
-      ;; (setf (rted-invalidated-p dispatcher) t)
-
-      ;; let the caller know scheduling was successful
-      t)))
+      ;; let the caller know whether scheduling worked
+      success-p)))
 
 (defmethod update-schedule! ((dispatcher dynamic-dispatcher) event-id elapsed-time)
   "Try to schedule an event

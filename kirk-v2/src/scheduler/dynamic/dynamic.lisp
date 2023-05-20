@@ -386,10 +386,6 @@
             (setf early-ctg-event t)
             (print-when-verbose scheduler "~A observed at ~A, earliest is ~A~%" event-id recorded-execution-time ctg-earliest-time)
 
-            ;; (when strict-ctg-p
-            ;;   (print-when-verbose scheduler "strict-ctg-p is t - cannot buffer ~A~%" event-id)
-            ;;   (return-from %update-schedule! (values nil already-executed too-early too-late early-ctg-event nil)))
-
             ;; actually buffer the contingent event to its earliest time
             (setf recorded-execution-time ctg-earliest-time))))
 
