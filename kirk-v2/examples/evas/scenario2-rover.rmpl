@@ -4,7 +4,6 @@
 
 (in-package #:scenario1)
 
-;; 2
 (define-control-program human-setup-science ()
   (declare (primitive)
            (duration (simple :lower-bound 15 :upper-bound 30
@@ -19,7 +18,6 @@
                              :max-observation-delay 1)
                      :contingent t)))
 
-;; 3
 (define-control-program human-facetime ()
   (declare (primitive)
            (duration (simple :lower-bound 15 :upper-bound 30
@@ -31,7 +29,6 @@
   (declare (primitive)
            (duration (simple :lower-bound 15))))
 
-;; 8
 (define-control-program rover-poweroff ()
   (declare (primitive)
            (duration (simple :lower-bound 10 :upper-bound 30))))
@@ -40,13 +37,8 @@
 (define-control-program main ()
   (with-temporal-constraint (simple-temporal :upper-bound 480)
     (sequence (:slack t)
-      ;; 2
-      (parallel (:slack t)
-        (human-setup-science)
-        (rover-drilling))
-      ;; 3
-      (parallel (:slack t)
-        (rover-motion-plan-pushing)
-        (human-facetime))
-      ;; 8
+      (human-setup-science)
+      (rover-drilling)
+      (human-facetime)
+      (rover-motion-plan-pushing)
       (rover-poweroff))))
