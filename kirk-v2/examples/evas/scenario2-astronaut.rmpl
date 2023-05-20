@@ -9,9 +9,9 @@
            (duration (simple :lower-bound 15 :upper-bound 30)
                      :contingent t)))
 
-(define-control-program wait ()
+(define-control-program wait-one ()
   (declare (primitive)
-           (duration (simple :lower-bound 0 :upper-bound 12)
+           (duration (simple :lower-bound 5 :upper-bound 15)
                      :contingent t)))
 
 (define-control-program rover-drilling () ;; 24 seconds nominal
@@ -26,9 +26,9 @@
            (duration (simple :lower-bound 15 :upper-bound 30)
                      :contingent t)))
 
-(define-control-program rover-motion-plan-pushing ()
+(define-control-program wait-two ()
   (declare (primitive)
-           (duration (simple :lower-bound 15 :upper-bound 45)
+           (duration (simple :lower-bound 5 :upper-bound 15)
                      :contingent t)))
 
 (define-control-program rover-pushing ()
@@ -38,11 +38,6 @@
                              :max-observation-delay 3)
                      :contingent t)))
 
-(define-control-program human-suit-checks ()
-  (declare (primitive)
-           (duration (simple :lower-bound 15 :upper-bound 30)
-                     :contingent t)))
-
 (define-control-program human-closeout ()
   (declare (primitive)
            (duration (simple :lower-bound 10 :upper-bound 30))))
@@ -50,10 +45,11 @@
 
 (define-control-program main ()
   (with-temporal-constraint (simple-temporal :upper-bound 480)
-    (sequence (:slack t)
+    (sequence (:slack nil)
       (human-setup-science)
-      (wait)
+      (wait-one)
       (rover-drilling)
-      ;; (human-facetime)
-      ;; (rover-motion-plan-pushing)
+      (human-facetime)
+      (wait-two)
+      (rover-pushing)
       (human-closeout))))
