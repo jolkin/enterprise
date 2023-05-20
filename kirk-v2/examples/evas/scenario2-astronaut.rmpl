@@ -50,4 +50,4 @@
       (rover-drilling)
       (human-facetime)
       (rover-motion-plan-pushing)
-      (rover-poweroff))))
+      (human-closeout))))
