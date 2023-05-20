@@ -18,25 +18,6 @@
                              :max-observation-delay 1)
                      :contingent t)))
 
-(define-control-program rover-wait-one ()
-  (declare (primitive)
-           (duration (simple :lower-bound 0 :upper-bound 3)
-                     :contingent t)))
-
-(define-control-program human-facetime ()
-  (declare (primitive)
-           (duration (simple :lower-bound 15 :upper-bound 30
-                             :min-observation-delay 5
-                             :max-observation-delay 15)
-                     :contingent t)))
-
-(define-control-program rover-pushing ()
-  (declare (primitive)
-           (duration (simple :lower-bound 23 :upper-bound 27 ;; 25 second nominal
-                             :min-observation-delay 0
-                             :max-observation-delay 3)
-                     :contingent t)))
-
 (define-control-program rover-poweroff ()
   (declare (primitive)
            (duration (simple :lower-bound 10 :upper-bound 30))))
@@ -47,7 +28,4 @@
     (sequence (:slack t)
       (human-setup-science)
       (rover-drilling)
-      ;; (rover-wait-one)
-      ;; (human-facetime)
-      ;; (rover-pushing)
       (rover-poweroff))))
