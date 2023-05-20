@@ -39,7 +39,7 @@
 
 (define-control-program main ()
   (with-temporal-constraint (simple-temporal :upper-bound 480)
-    (sequence (:slack nil)
+    (sequence (:slack t)
       ;; 2
       (parallel (:slack t)
         (human-setup-science)
