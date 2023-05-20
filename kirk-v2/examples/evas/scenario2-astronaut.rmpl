@@ -1,0 +1,85 @@
+;;;; -*- Mode: common-lisp; -*-
+
+(defpackage #:scenario1)
+
+(in-package #:scenario1)
+
+;; 2
+(define-control-program human-setup-science ()
+  (declare (primitive)
+           (duration (simple :lower-bound 15 :upper-bound 30)
+                     :contingent t)))
+
+(define-control-program rover-drilling () ;; 24 seconds nominal
+  (declare (primitive)
+           (duration (simple :lower-bound 22 :upper-bound 26
+                             :min-observation-delay 0
+                             :max-observation-delay 3)
+                     :contingent t)))
+
+;; 3
+(define-control-program human-facetime ()
+  (declare (primitive)
+           (duration (simple :lower-bound 15 :upper-bound 30)
+                     :contingent t)))
+
+(define-control-program rover-motion-plan-pushing ()
+  (declare (primitive)
+           (duration (simple :lower-bound 15 :upper-bound 45)
+                     :contingent t)))
+
+;; 4
+(define-control-program rover-pushing ()
+  (declare (primitive)
+           (duration (simple :lower-bound 23 :upper-bound 27 ;; 25 second nominal
+                             :min-observation-delay 0
+                             :max-observation-delay 3)
+                     :contingent t)))
+
+(define-control-program human-suit-checks ()
+  (declare (primitive)
+           (duration (simple :lower-bound 15 :upper-bound 30)
+                     :contingent t)))
+
+;; 5
+(define-control-program rover-motion-plan-lifting ()
+  (declare (primitive)
+           (duration (simple :lower-bound 20 :upper-bound 50)
+                     :contingent t)))
+
+(define-control-program human-planning ()
+  (declare (primitive)
+           (duration (simple :lower-bound 15 :upper-bound 30)
+                     :contingent t)))
+
+;; 6
+(define-control-program rover-lifting () ;; 19 seconds nominal
+  (declare (primitive)
+           (duration (simple :lower-bound 17 :upper-bound 21
+                             :min-observation-delay 0
+                             :max-observation-delay 3)
+                     :contingent t)))
+
+(define-control-program human-traversing ()
+  (declare (primitive)
+           (duration (simple :lower-bound 15 :upper-bound 30))))
+
+;; 8
+(define-control-program human-closeout ()
+  (declare (primitive)
+           (duration (simple :lower-bound 10 :upper-bound 30))))
+
+
+(define-control-program main ()
+  (with-temporal-constraint (simple-temporal :upper-bound 480)
+    (sequence (:slack nil)
+      ;; 2
+      (parallel (:slack t)
+        (human-setup-science)
+        (rover-drilling))
+      ;; 3
+      (parallel (:slack t)
+        (rover-motion-plan-pushing)
+        (human-facetime))
+      ;; 8
+      (human-closeout))))
