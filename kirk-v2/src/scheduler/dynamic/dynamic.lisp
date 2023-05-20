@@ -348,7 +348,7 @@
     (let* ((node (find-event scheduler event-id))
            ;; FYI the contingent-constraint only lives in the STNU, hence node-in-stnu
            (node-in-stnu (find-event-in-stnu (fdc-stnu-of scheduler) event-id))
-           (contingent-constraint (slot-value (or node-in-stnu node) 'tn:contingent-constraint))
+           (contingent-constraint (slot-value (either-event-or-error node-in-stnu node) 'tn:contingent-constraint))
            (contingent-p (not (null contingent-constraint)))
            (fixed-delay (alex:ensure-gethash event-id gamma 0))
 
@@ -488,7 +488,7 @@
                (let* ((node (find-event scheduler event-id))
                       (node-in-stnu (find-event-in-stnu fdc-stnu event-id))
                       (already-executed-p (not (null (gethash event-id executed-events))))
-                      (contingent-constraint (slot-value (or node-in-stnu node) 'tn:contingent-constraint))
+                      (contingent-constraint (slot-value (either-event-or-error node-in-stnu node) 'tn:contingent-constraint))
                       (contingent-p (not (null contingent-constraint)))
                       (D_XZ (gethash (list event-id +ZERO-POINT+) distances))
                       (D_ZX (gethash (list +ZERO-POINT+ event-id) distances))
@@ -522,7 +522,7 @@
                    (when enabled
                      (let* ((node (find-event scheduler n1))
                             (node-in-stnu (find-event-in-stnu fdc-stnu n1))
-                            (contingent-p (not (null (slot-value (or node-in-stnu node) 'tn:contingent-constraint))))
+                            (contingent-p (not (null (slot-value (either-event-or-error node-in-stnu node) 'tn:contingent-constraint))))
                             (event-contingent-pair (list n1 contingent-p)))
                        (setf enabled-events (cons event-contingent-pair enabled-events))))))
       enabled-events)))
@@ -626,6 +626,12 @@
     (when (equal (tn:name event) event-id)
       (return-from find-event-in-stnu event)))
   nil)
+
+(defun either-event-or-error (node node-in-stnu)
+  (handler-case
+      (or node node-in-stnu)
+    (error (e)
+      (error "Node not found in STNU"))))
 
 
 
