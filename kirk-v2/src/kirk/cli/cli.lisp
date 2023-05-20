@@ -354,11 +354,9 @@
 
                                          ;; events the rover receives
                                          (setf (gethash "+HUMAN-WAIT-ONE::START+" demo-event-mapping) "+HUMAN-SETUP-SCIENCE::END+")
-                                         (setf (gethash "+HUMAN-WAIT-TWO::START+" demo-event-mapping) "+HUMAN-FACETIME::END+")
 
                                          ;; events the astro receives
-                                         (setf (gethash "+ROVER-DRILLING::END+" demo-event-mapping) "+HUMAN-FACETIME::START+")
-                                         (setf (gethash "+ROVER-PUSHING::END+" demo-event-mapping) "+HUMAN-CLOSEOUT::START+")
+                                         (setf (gethash "+ROVER-DRILLING::END+" demo-event-mapping) "+HUMAN-CLOSEOUT-START::START+")
 
                                          ;; JSON should be in the form of {"event-id": "+FOO::START+"}
                                          (jsown:do-json-keys (keyword value)
