@@ -111,7 +111,7 @@
 
                 (declare (ignore full-rev-graph gamma))
 
-                (setf success-p controllable-p)
+                (setf success-p (or success-p controllable-p))
 
                 (if controllable-p
                     ;; the new STNU is controllable! let's use it because it can't be any worse than the
