@@ -10,8 +10,6 @@ RANDOM_STR=$(echo $RANDOM | md5sum | head -c 6; echo;)
 START_EVENT_NAME=$1
 END_EVENT_NAME="$2---$RANDOM_STR"
 
-echo "End event name sent is $END_EVENT_NAME"
-
 COMMAND="source /opt/ros/kinetic/setup.bash"
 
 if [ "$START_EVENT_NAME" = "+ROVER-HOME-TO-START::START+" ]; then
