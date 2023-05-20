@@ -25,7 +25,7 @@
 
 (define-control-program main ()
   (with-temporal-constraint (simple-temporal :upper-bound 480)
-    (sequence (:slack t)
+    (sequence (:slack nil)
       (human-setup-science)
       (rover-drilling)
       (rover-poweroff))))

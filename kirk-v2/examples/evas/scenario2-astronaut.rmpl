@@ -11,7 +11,7 @@
 
 (define-control-program human-wait-one ()
   (declare (primitive)
-           (duration (simple :lower-bound 5 :upper-bound 15)
+           (duration (simple :lower-bound 5 :upper-bound 20)
                      :contingent t)))
 
 (define-control-program rover-drilling () ;; 24 seconds nominal
