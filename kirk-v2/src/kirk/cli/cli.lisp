@@ -194,7 +194,7 @@
                   (sleep sleep-time))
 
                 (cl-ansi-text:with-color (:blue :effect :bright)
-                  (format t "Sending peers observation of ~A~%" event-id))
+                  (format t "Sending peer ~A observation of ~A~%" peer-address event-id))
 
                 (handler-case
                     (multiple-value-bind (body status-code headers uri stream must-close reason-phrase)
@@ -328,14 +328,14 @@
                                               (json-obj (jsown:parse data-string))
                                               (recorded ())
                                               ;; HACK see below
-                                              (exogenous-event-mapping (make-hash-table :test #'equal))
+                                              ;; (exogenous-event-mapping (make-hash-table :test #'equal))
                                               maybe-event-ids
                                               receivers)
 
                                          ;; TODO remove! this is a HACK for Cam's HW demo.
                                          ;; mapping received contingent events to our event
                                          ;; names should be a CLI arg of some kind
-                                         (setf (gethash "+FACETIME-WITH-PRESIDENT::END+" exogenous-event-mapping) "+HUMAN-FACETIME::END+")
+                                         ;; (setf (gethash "+FACETIME-WITH-PRESIDENT::END+" exogenous-event-mapping) "+HUMAN-FACETIME::END+")
 
                                          ;; JSON should be in the form of {"event-id": "+FOO::START+"}
                                          (jsown:do-json-keys (keyword value)
@@ -351,13 +351,14 @@
                                              (format t "CLI: received observation ~A~%" maybe-event-ids)))
 
                                          (loop :for maybe-event-id :in maybe-event-ids
-                                               :do (let ((actual-event-id (or (gethash maybe-event-id exogenous-event-mapping)
-                                                                              maybe-event-id)))
-                                                     (when (mtk-executive:observe-event! kirk actual-event-id)
+                                               :do (let (;; (actual-event-id (or (gethash maybe-event-id exogenous-event-mapping)
+                                                         ;;                      maybe-event-id))
+                                                         )
+                                                     (when (mtk-executive:observe-event! kirk maybe-event-id)
                                                        (push maybe-event-id recorded)
 
                                                        ;; tell other kirks about this event
-                                                       (broadcast-event actual-event-id
+                                                       (broadcast-event maybe-event-id
                                                                         :peer-addresses (set-difference peer-addresses receivers)
                                                                         :my-address my-address
                                                                         :fake-gammabar nil))))

@@ -147,24 +147,26 @@
     (unless (or (null executed-events) (null peer-addresses))
       ;; we successfully executed 1+ events and peers want to know about them
       (loop :for peer-address :in peer-addresses
-            :do (handler-case
-                    (multiple-value-bind (body status-code headers uri stream must-close reason-phrase)
-                        (drakma:http-request peer-address
-                                             :method :post
-                                             :content-type "application/json"
-                                             :content (jsown:to-json
-                                                       (jsown:new-js
-                                                         ("event-ids" executed-events)
-                                                         ("receivers" receivers)))
-                                             :redirect t
-                                             :want-stream nil)
+            :do (progn
+                  (format t "Sending peer ~A observation of ~A~%" peer-address executed-events)
+                  (handler-case
+                      (multiple-value-bind (body status-code headers uri stream must-close reason-phrase)
+                          (drakma:http-request peer-address
+                                               :method :post
+                                               :content-type "application/json"
+                                               :content (jsown:to-json
+                                                         (jsown:new-js
+                                                           ("event-ids" executed-events)
+                                                           ("receivers" receivers)))
+                                               :redirect t
+                                               :want-stream nil)
 
-                      (declare (ignore body headers uri stream must-close reason-phrase))
+                        (declare (ignore body headers uri stream must-close reason-phrase))
 
-                      (when (> status-code 299)
-                        (cl-ansi-text:with-color (:yellow :effect :bright)
-                          (format t "Received status code ~A sending events ~A to peer ~A (ignored)~%" status-code executed-events peer-address))))
+                        (when (> status-code 299)
+                          (cl-ansi-text:with-color (:yellow :effect :bright)
+                            (format t "Received status code ~A sending events ~A to peer ~A (ignored)~%" status-code executed-events peer-address))))
 
-                  (error (e)
-                    (cl-ansi-text:with-color (:yellow :effect :bright)
-                      (format t "Error sending events ~A to peer ~A: ~A (ignored)~%" executed-events peer-address e))))))))
+                    (error (e)
+                      (cl-ansi-text:with-color (:yellow :effect :bright)
+                        (format t "Error sending events ~A to peer ~A: ~A (ignored)~%" executed-events peer-address e)))))))))
