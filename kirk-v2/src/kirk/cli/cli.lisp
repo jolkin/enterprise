@@ -186,7 +186,7 @@
           :do (when (not (null fake-gammabar))
                 ;; FIXME this all needs to be removed after Cam's demo
                 ;; Do not use if there is more than one peer
-                (let ((sleep-time (+ (first fake-gammabar) (random (apply #'- (reverse fake-gammabar))))))
+                (let ((sleep-time 6))
                   ;; sleep a random amount of time in the fake observation delay range before sending
                   (cl-ansi-text:with-color (:red :effect :bright)
                     (format t "Faking delay of ~A for ~A~%" sleep-time event-id))
@@ -353,10 +353,10 @@
                                          ;; 4: +ROVER-PUSHING::END+
 
                                          ;; events the rover receives
-                                         (setf (gethash "+HUMAN-WAIT-ONE::START+" demo-event-mapping) "+HUMAN-SETUP-SCIENCE::END+")
+                                         ;; (setf (gethash "+SYNC-ONE::START+" demo-event-mapping) "+ROVER-DRILLING::START+")
 
                                          ;; events the astro receives
-                                         (setf (gethash "+ROVER-DRILLING::END+" demo-event-mapping) "+HUMAN-CLOSEOUT-START::START+")
+                                         ;; (setf (gethash "+ROVER-POWEROFF::START+" demo-event-mapping) "+HUMAN-CLOSEOUT-START::START+")
 
                                          ;; JSON should be in the form of {"event-id": "+FOO::START+"}
                                          (jsown:do-json-keys (keyword value)
@@ -379,7 +379,7 @@
                                                                  mapped-event-id
                                                                  maybe-event-id))))
 
-                                                     (format t "HACK:---- mapped ~A to ~A~%" maybe-event-id revised-event-id)
+                                                     ;; (format t "HACK:---- mapped ~A to ~A~%" maybe-event-id revised-event-id)
 
                                                      (when (mtk-executive:observe-event! kirk revised-event-id)
                                                        (push maybe-event-id recorded)
