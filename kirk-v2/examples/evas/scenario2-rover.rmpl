@@ -11,6 +11,10 @@
                              :max-observation-delay 15)
                      :contingent t)))
 
+(define-control-program sync ()
+  (declare (primitive)
+           (duration (simple :lower-bound 0 :upper-bound 15))))
+
 (define-control-program rover-drilling () ;; 24 seconds nominal
   (declare (primitive)
            (duration (simple :lower-bound 22 :upper-bound 26
@@ -27,5 +31,6 @@
   (with-temporal-constraint (simple-temporal :upper-bound 480)
     (sequence (:slack nil)
       (human-setup-science)
+      (sync)
       (rover-drilling)
       (rover-poweroff))))
