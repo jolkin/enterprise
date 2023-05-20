@@ -110,6 +110,9 @@
                   (sched:is-delay-controllable scheduler new-vdc-stnu)
 
                 (declare (ignore full-rev-graph gamma))
+
+                (setf success-p controllable-p)
+
                 (if controllable-p
                     ;; the new STNU is controllable! let's use it because it can't be any worse than the
                     ;; old one
@@ -120,8 +123,6 @@
                            (commitments (sched:get-commitments new-scheduler))
                            (normalized-lower-bound-event-id (format nil "++LOWER-~A-REWOL++" event-id))
                            (normalized-lower-bound-event-time (first (gethash (list normalized-lower-bound-event-id nil) commitments))))
-
-                      (setf success-p t)
 
                       ;; get the new scheduler up to speed. this h-t of partial assignments won't
                       ;; include the ctg event that was just observed
