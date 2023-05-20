@@ -186,7 +186,7 @@
           :do (when (not (null fake-gammabar))
                 ;; FIXME this all needs to be removed after Cam's demo
                 ;; Do not use if there is more than one peer
-                (let ((sleep-time 6))
+                (let ((sleep-time 8))
                   ;; sleep a random amount of time in the fake observation delay range before sending
                   (cl-ansi-text:with-color (:red :effect :bright)
                     (format t "Faking delay of ~A for ~A~%" sleep-time event-id))

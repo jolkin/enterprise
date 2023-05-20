@@ -494,10 +494,12 @@
                       (D_ZX (gethash (list +ZERO-POINT+ event-id) distances))
                       (lower (if (or (not contingent-p) already-executed-p)
                                  (- D_XZ)
-                                 (let* ((ctg-upper (slot-value contingent-constraint 'tn:upper-bound))
-                                        (ctg-lower (slot-value contingent-constraint 'tn:lower-bound))
-                                        (ctg-range (- ctg-upper ctg-lower)))
-                                   (- D_ZX ctg-range))))
+                                 ;; (let* ((ctg-upper (slot-value contingent-constraint 'tn:upper-bound))
+                                 ;;        (ctg-lower (slot-value contingent-constraint 'tn:lower-bound))
+                                 ;;        (ctg-range (- ctg-upper ctg-lower)))
+                                 ;;   (- D_ZX ctg-range))
+                                 D_ZX
+                                 ))
                       (upper D_ZX))
 
                  (setf (gethash (list event-id contingent-p) commitments)
