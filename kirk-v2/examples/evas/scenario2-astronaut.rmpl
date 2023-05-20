@@ -48,6 +48,6 @@
     (sequence (:slack t)
       (human-setup-science)
       (rover-drilling)
-      (human-facetime)
-      (rover-motion-plan-pushing)
+      ;; (human-facetime)
+      ;; (rover-motion-plan-pushing)
       (human-closeout))))
