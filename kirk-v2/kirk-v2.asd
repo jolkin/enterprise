@@ -27,6 +27,9 @@
                "alexandria"
                "cl-ansi-term"
                "cl-ansi-text"
+               "cl-json"
+               "cl-yaml"
+               "clingon"
                "easy-routes"
                "hunchentoot"
                "jsown"
@@ -36,9 +39,7 @@
                "kirk-v2/planner"
                "kirk-v2/dispatcher"
                "kirk-v2/scheduler"
-               "rmpl"
-               "cl-json"
-               "clingon")
+               "rmpl")
   :components ((:file "package")
                (:file "doc" :depends-on ("package"))
                (:file "cli/package" :depends-on ("package"))

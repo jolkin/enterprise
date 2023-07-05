@@ -1,6 +1,7 @@
 (uiop:define-package #:kirk-v2/cli
   (:use #:cl
         #:cl-json
+        #:cl-yaml
         #:clingon
         #:kirk-v2
         #:mtk-executive

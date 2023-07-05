@@ -105,6 +105,12 @@
   "Options for `run'"
   (list
    (clingon:make-option
+    :list
+    :long-name "peer"
+    :short-name #\a
+    :description "PROTOCOL://IP:PORT address of an executive that should receive messages when this agent executes a free (and real) event. Use this option multiple times if there are multiple peers. When used in conjunction with `-a', you should also use the `-m' option to provide your own address, else you risk infinitely recursing observations."
+    :key :peers)
+   (clingon:make-option
     :string
     :long-name "driver-command"
     :short-name #\d
@@ -126,13 +132,6 @@
     :initial-value nil
     :key :my-address)
    (clingon:make-option
-    :string
-    :long-name "package-name"
-    :short-name #\P
-    :description "Package name within RMPL script to call."
-    :initial-value "main"
-    :key :package-name)
-   (clingon:make-option
     :boolean/true
     :long-name "optimistic"
     :short-name #\o
@@ -150,15 +149,16 @@
     :integer
     :long-name "port"
     :short-name #\p
-    :description "Port to listen for contingent event observations on. Expects to receive POST messages to / with the POST body set to {'event-id': 'ACTUAL-EVENT-ID'}. If not set, contingent events are manually observed by pressing number keys or received through `-O/--observations'. When used in conjunction with `-P', you should also use the `-m' option to provide your own address, else you risk infinitely recursing observations."
+    :description "Port to listen for contingent event observations on. Expects to receive POST messages to / with the POST body set to {'event-id': 'ACTUAL-EVENT-ID'}. If not set, contingent events are manually observed by pressing number keys or received through `-O/--observations'. When used in conjunction with `-a', you should also use the `-m' option to provide your own address, else you risk infinitely recursing observations."
     :initial-value 0
     :key :port)
    (clingon:make-option
-    :list
-    :long-name "peer"
+    :string
+    :long-name "package-name"
     :short-name #\P
-    :description "PROTOCOL://IP:PORT address of an executive that should receive messages when this agent executes a free (and real) event. Use this option multiple times if there are multiple peers. When used in conjunction with `-p', you should also use the `-m' option to provide your own address, else you risk infinitely recursing observations."
-    :key :peers)
+    :description "Package name within RMPL script to call."
+    :initial-value "main"
+    :key :package-name)
    (clingon:make-option
     :boolean/true
     :long-name "simulate"
@@ -193,20 +193,11 @@
       (ignore-errors (read-line))
     (format t "~%")))
 
-(defun broadcast-event (event-id &key peer-addresses my-address fake-gammabar)
+(defun broadcast-event (event-id &key peer-addresses my-address)
   "Let peer Kirks know about an event that we observed"
   (let* ((receivers (alex:flatten (list peer-addresses my-address))))
     (loop :for peer-address :in peer-addresses
-          :do (when (not (null fake-gammabar))
-                ;; FIXME this all needs to be removed after Cam's demo
-                ;; Do not use if there is more than one peer
-                (let ((sleep-time 8))
-                  ;; sleep a random amount of time in the fake observation delay range before sending
-                  (cl-ansi-text:with-color (:red :effect :bright)
-                    (format t "Faking delay of ~A for ~A~%" sleep-time event-id))
-
-                  (sleep sleep-time))
-
+          :do (progn
                 (cl-ansi-text:with-color (:blue :effect :bright)
                   (format t "Sending peer ~A observation of ~A~%" peer-address event-id))
 
@@ -253,8 +244,10 @@
          (rmpl-package-name (intern (string-upcase package-name)))
          (clock (mtk-executive:make-clock (if simulate-p :simulated-clock :wall-clock)))
          (start-timestamp (mtk-executive:clock-timestamp clock))
-         ;; (should-output-p (not as-json))
-         (progress 0)
+         ;; default obs are stored as `{time: event-id}'
+         (ctg-event-default-obs (if (not (null observations))
+                                    (cl-yaml:parse (uiop:read-file-string observations))
+                                    (make-hash-table)))
          ;; can't serve if we're simulating
          (should-serve-p (and (not (equal port 0)) (not simulate-p)))
          (server (if should-serve-p
@@ -265,6 +258,9 @@
     (when (not (rmpl/package:find-package rmpl-package-name))
       (format t "Error: no such package: '~A'~%Kirk needs to know the package name of the RMPL you want to run~%" package-name)
       (clingon:exit 1))
+
+    (when (plusp (hash-table-count ctg-event-default-obs))
+      (format t "Found default observations file~%"))
 
     (flet ((context-callback (context message)
              ;; logging events that are dispatched. not all child executives are guaranteed to send
@@ -334,9 +330,6 @@
         ;; listen for keypresses
         (let* ((ctg-event-ids (kirk-v2/executive:list-ctg-events kirk))
 
-               (ctg-event-defaults (when (not (null observations))
-                                     (cl-yaml:parse (uiop:read-file-string observations))))
-
                (ctg-server-thread
                  (when should-serve-p
                    (bt:make-thread (lambda ()
@@ -370,8 +363,7 @@
                                                      ;; tell other kirks about this event
                                                      (broadcast-event revised-event-id
                                                                       :peer-addresses (set-difference peer-addresses receivers)
-                                                                      :my-address my-address
-                                                                      :fake-gammabar nil)))
+                                                                      :my-address my-address)))
 
                                          (format nil (jsown:to-json
                                                       (jsown:new-js
@@ -400,9 +392,7 @@
                                                    ;; tell other kirks about this observation
                                                    (broadcast-event maybe-event-id
                                                                     :peer-addresses peer-addresses
-                                                                    :my-address my-address
-                                                                    ;; HACK REMOVE! this is a hack for Cam's demo
-                                                                    :fake-gammabar (list 5 14))))))))))
+                                                                    :my-address my-address)))))))))
 
           ;; let the user know which contingent events are expected to be observed
           (when (plusp (length ctg-event-ids))
@@ -413,12 +403,25 @@
         ;; keep track of the time and keep the main thread alive while we schedule on one thread and
         ;; prompt for ctg events on another
         (loop :while (not donep)
-              :do (progn
-                    (when verbosep
-                      (format t "t=~d~%"
-                              (mtk-executive:seconds-elapsed start-timestamp (mtk-executive:clock-timestamp clock))))
+              :do (let* ((current-time (mtk-executive:seconds-elapsed
+                                        start-timestamp
+                                        (mtk-executive:clock-timestamp clock)))
+                         (maybe-event-id (gethash current-time ctg-event-default-obs)))
 
-                    ;; TODO check for ctg event defaults here
+                    (when verbosep
+                      (format t "t=~d~%" current-time))
+
+                    (when (and
+                           ;; the user included this event in the default observations file
+                           (not (null maybe-event-id))
+                           ;; the event has not been observed
+                           (not (gethash maybe-event-id (kirk-v2/executive::history-of kirk))))
+                      ;; schedule the event
+                      (when (mtk-executive:observe-event! kirk (string-upcase maybe-event-id))
+                        ;; tell other kirks about this observation
+                        (broadcast-event maybe-event-id
+                                         :peer-addresses peer-addresses
+                                         :my-address my-address)))
 
                     (sleep 1)))
 
