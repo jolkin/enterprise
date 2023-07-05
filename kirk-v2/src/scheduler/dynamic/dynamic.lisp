@@ -565,6 +565,7 @@
          (new-vdc-stnu (tn:copy old-vdc-stnu))
          (distances (slot-value scheduler 'distances)))
 
+    ;; TODO should we be applying the distances here too? eg. rewrite the constraints for everything we know? we could... maybe this goes in discussion?
     (tn:do-constraints (constraint new-vdc-stnu)
       (let ((to (tn:to-event constraint)))
         (when (equal (tn:name to) event-id)

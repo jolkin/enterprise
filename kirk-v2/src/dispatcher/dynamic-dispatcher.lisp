@@ -82,7 +82,9 @@
 
    Returns - bool success"
   (let* ((scheduler (scheduler-of dispatcher))
+         ;; FIXME assignments should be observations!
          (assignments (sched:partial-assignments scheduler))
+         (executed-events (slot-value scheduler '%KIRK-V2/SCHEDULER/DYNAMIC::executed-events))
          (optimistic-p (is-optimistic dispatcher))
          (clock (clock-of dispatcher))
          (elapsed-time (time:timestamp-difference (exec:clock-timestamp clock)
@@ -126,9 +128,15 @@
 
                       ;; get the new scheduler up to speed. this h-t of partial assignments won't
                       ;; include the ctg event that was just observed
+                      ;; FIXME if a fixed delay was subtracted before, wouldn't it get subtracted again??? use observations instead!
                       (maphash #'(lambda (past-event-id time)
                                    (sched:update-schedule! new-scheduler past-event-id time))
                                assignments)
+
+                      ;; mark executed events as executed to handle case where ctg events with inf
+                      ;; delay were marked executed but never assigned
+                      (setf (slot-value new-scheduler '%KIRK-V2/SCHEDULER/DYNAMIC::executed-events)
+                            (alex:copy-hash-table executed-events))
 
                       ;; now that we're sure the new scheduler is good and up to speed, commit it
                       (setf (scheduler-of dispatcher) new-scheduler)
@@ -266,6 +274,7 @@
 
     ;; double check we haven't already tried to dispatch this decision
     ;; TODO there might be a bug in the reduce loop. should it be an 'or' over all? and init with nil?
+    ;; TODO what if there is one event we've sent to the driver in the RTED but we haven't sent the other?
     (when (reduce #'(lambda (prev event-noop)
                       (and prev (gethash (first event-noop) (history-of dispatcher))))
                   (sched:rted-events (dispatch-status-next-rted status))
@@ -276,7 +285,6 @@
       (print-when-verbose dispatcher "We already tried to dispatch ~A~%" (dispatch-status-next-rted status))
       (return-from tick t))
 
-    ;; try to send the decision to the driver.
     (let ((elapsed-time (time:timestamp-difference (exec:clock-timestamp clock)
                                                    start-stamp))
           ;; `event-time' is relative to the start event

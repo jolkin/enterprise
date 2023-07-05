@@ -44,7 +44,8 @@
    #:narrow-bounds
    #:rewrite-stnu
    #:is-delay-controllable
-   #:partial-assignments)
+   #:partial-assignments
+   #:executed-events-of)
   ;; provided by delay/
   (:export
    #:delay-scheduler

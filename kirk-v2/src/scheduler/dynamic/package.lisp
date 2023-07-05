@@ -21,6 +21,7 @@
            #:rewrite-stnu
            #:is-delay-controllable
            #:partial-assignments
+           #:executed-events-of
 
            ;; RTEDs public API
            #:make-rted
