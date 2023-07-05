@@ -17,6 +17,7 @@
                           :cl-semver
                           :cl-singleton-mixin
                           :cl-store
+                          :cl-yaml
                           :cl+ssl
                           :clingon
                           :concrete-syntax-tree

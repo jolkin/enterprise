@@ -67,15 +67,21 @@
    :handler #'run/handler))
 
 (defun run/pre-hook (cmd)
-  "Check than `run' received 1 argument and it's a valid filepath"
+  "Check the validity of the arguments passed to `run', namely that filepaths are valid"
   (let ((args (clingon:command-arguments cmd)))
     (when (not (equal (length args) 1))
       (print "Error: `kirk' doesn't know what to run.")
       (print "You must provide the path to an RMPL file as an argument. For example: `kirk run path/to/file.rmpl'")
       (clingon:exit 1))
     (unless (uiop:file-exists-p (first args))
-      (format t "Error: no such file: '~A'~%" (first args))
+      (format t "Error: no such RMPL file: '~A'~%" (first args))
       (print "Kirk needs a valid path to an RMPL file to run")
+      (clingon:exit 1))
+    (when (and
+           (not (null (clingon:getopt cmd :observations-file)))
+           (not (uiop:file-exists-p (clingon:getopt cmd :observations-file))))
+      (format t "Error: no such observations file: '~A'~%" (first args))
+      (print "Kirk was run with -O/--observations but the path to the YAML file was not valid")
       (clingon:exit 1))))
 
 (defun run/handler (cmd)
@@ -91,6 +97,7 @@
                            :timestamp-p (clingon:getopt cmd :timestamp)
                            :as-json (clingon:getopt cmd :as-json)
                            :port (clingon:getopt cmd :port)
+                           :observations (clingon:getopt cmd :observations)
                            :my-address (clingon:getopt cmd :my-address)
                            :verbosep (clingon:getopt cmd :verbose))))
 
@@ -98,19 +105,33 @@
   "Options for `run'"
   (list
    (clingon:make-option
-    :integer
-    :long-name "port"
-    :short-name #\p
-    :description "Port to listen for contingent event observations on. Expects to receive POST messages to / with the POST body set to {'event-id': 'ACTUAL-EVENT-ID'}. If not set, contingent events are manually observed by pressing number keys. When used in conjunction with `-a', you should also use the `-m' option to provide your own address, else you risk infinitely recursing observations."
-    :initial-value 0
-    :key :port)
+    :string
+    :long-name "driver-command"
+    :short-name #\d
+    :description "Command to run as the driver. Use a lisp format string that gets filled in with the event name, eg. echo 'This event was dispatched: ~A'. The '~A' will become the event name in your command when it is run."
+    :initial-value ""
+    :key :driver)
    (clingon:make-option
     :boolean/true
-    :long-name "simulate"
-    :short-name #\s
-    :description "Use a simulated clock. If not set, we use a wall (real-time) clock."
+    :long-name "json"
+    :short-name #\j
+    :description "Output the schedule as JSON to STDOUT. Only works for strongly controllable schedules. This option will override --verbose."
     :initial-value nil
-    :key :simulate)
+    :key :as-json)
+   (clingon:make-option
+    :string
+    :long-name "my-address"
+    :short-name #\m
+    :description "protocol://ip:port address of this Kirk instance. Required if you want multiple Kirks to communicate safely."
+    :initial-value nil
+    :key :my-address)
+   (clingon:make-option
+    :string
+    :long-name "package-name"
+    :short-name #\P
+    :description "Package name within RMPL script to call."
+    :initial-value "main"
+    :key :package-name)
    (clingon:make-option
     :boolean/true
     :long-name "optimistic"
@@ -120,17 +141,31 @@
     :key :optimistic)
    (clingon:make-option
     :string
-    :long-name "driver-command"
-    :short-name #\d
-    :description "Command to run as the driver. Use a lisp format string that gets filled in with the event name, eg. echo 'This event was dispatched: ~A'. The '~A' will become the event name in your command when it is run."
-    :initial-value ""
-    :key :driver)
+    :long-name "observations"
+    :short-name #\O
+    :description "Path to a file with contingent event observation times as newline separated `time: event-id' pairs. These times are considered defaults. If a keypress or network request arrives for the same contingent event before the default, it will be used and the default in this file will be ignored."
+    :initial-value nil
+    :key :observations)
+   (clingon:make-option
+    :integer
+    :long-name "port"
+    :short-name #\p
+    :description "Port to listen for contingent event observations on. Expects to receive POST messages to / with the POST body set to {'event-id': 'ACTUAL-EVENT-ID'}. If not set, contingent events are manually observed by pressing number keys or received through `-O/--observations'. When used in conjunction with `-P', you should also use the `-m' option to provide your own address, else you risk infinitely recursing observations."
+    :initial-value 0
+    :key :port)
    (clingon:make-option
     :list
     :long-name "peer"
-    :short-name #\a
+    :short-name #\P
     :description "PROTOCOL://IP:PORT address of an executive that should receive messages when this agent executes a free (and real) event. Use this option multiple times if there are multiple peers. When used in conjunction with `-p', you should also use the `-m' option to provide your own address, else you risk infinitely recursing observations."
     :key :peers)
+   (clingon:make-option
+    :boolean/true
+    :long-name "simulate"
+    :short-name #\s
+    :description "Use a simulated clock. If not set, we use a wall (real-time) clock."
+    :initial-value nil
+    :key :simulate)
    (clingon:make-option
     :string
     :long-name "tolerance"
@@ -138,12 +173,6 @@
     :description "Amount of wiggle room, in seconds, for events to arrive around their expected time. For instance, a tolerance of 0.5 means that a free event that should have an assignment of 25 can be assigned anywhere in [24.5, 25.5]. If dispatched events have uncertainty around their execution (eg. due to network requests), you may want higher tolerances."
     :initial-value "0.1"
     :key :tolerance)
-   (clingon:make-option
-    :string
-    :long-name "pre-schedule"
-    :description "Amount of time, in seconds, to dispatch free events early. If there is unavoidable delay in executing a command, you should consider increasing this value."
-    :initial-value "0.1"
-    :key :epsilon)
    (clingon:make-option
     :boolean/true
     :long-name "timestamp"
@@ -153,25 +182,10 @@
     :key :timestamp)
    (clingon:make-option
     :string
-    :long-name "package-name"
-    :short-name #\P
-    :description "Package name within RMPL script to call."
-    :initial-value "main"
-    :key :package-name)
-   (clingon:make-option
-    :string
-    :long-name "my-address"
-    :short-name #\m
-    :description "protocol://ip:port address of this Kirk instance. Required if you want multiple Kirks to communicate safely."
-    :initial-value nil
-    :key :my-address)
-   (clingon:make-option
-    :boolean/true
-    :long-name "json"
-    :short-name #\j
-    :description "Output the schedule as JSON to STDOUT. Only works for strongly controllable schedules. This option will override --verbose."
-    :initial-value nil
-    :key :as-json)))
+    :long-name "pre-schedule"
+    :description "Amount of time, in seconds, to dispatch free events early. If there is unavoidable delay in executing a command, you should consider increasing this value."
+    :initial-value "0.1"
+    :key :epsilon)))
 
 (defun prompt (message)
   (format t "~A~%" message)
@@ -227,6 +241,7 @@
                                 as-json
                                 simulate-p
                                 timestamp-p
+                                observations
                                 port
                                 my-address
                                 verbosep)
@@ -318,6 +333,10 @@
         ;; figure out how we get contingent events monitored. either we spin up a server or we
         ;; listen for keypresses
         (let* ((ctg-event-ids (kirk-v2/executive:list-ctg-events kirk))
+
+               (ctg-event-defaults (when (not (null observations))
+                                     (cl-yaml:parse (uiop:read-file-string observations))))
+
                (ctg-server-thread
                  (when should-serve-p
                    (bt:make-thread (lambda ()
@@ -330,37 +349,10 @@
                                               maybe-event-ids
                                               receivers
 
-                                              ;; HACK remove all this mapping. it's just for Cam's demo
-                                              (demo-event-mapping (make-hash-table :test #'equal))
                                               revised-event-id)
 
-                                         ;; TODO remove! this is a HACK for Cam's HW demo.
-                                         ;; mapping received contingent events to our event
-                                         ;; names should be a CLI arg of some kind (at best)
-                                         ;; astro
-                                         ;; 0: +ROVER-PUSHING::START+
-                                         ;; 1: +WAIT-TWO::START+
-                                         ;; 2: +HUMAN-FACETIME::START+
-                                         ;; 3: +ROVER-DRILLING::START+
-                                         ;; 4: +WAIT-ONE::START+
-                                         ;; 5: +HUMAN-CLOSEOUT::START+
-                                         ;;
-                                         ;; rover
-                                         ;; 0: +HUMAN-FACETIME::END+
-                                         ;; 1: +WAIT-ONE:END+
-                                         ;; 2: +ROVER-DRILLING::END+
-                                         ;; 3: +HUMAN-SETUP-SCIENCE::END+
-                                         ;; 4: +ROVER-PUSHING::END+
-
-                                         ;; events the rover receives
-                                         ;; (setf (gethash "+SYNC-ONE::START+" demo-event-mapping) "+ROVER-DRILLING::START+")
-
-                                         ;; events the astro receives
-                                         ;; (setf (gethash "+ROVER-POWEROFF::START+" demo-event-mapping) "+HUMAN-CLOSEOUT-START::START+")
-
                                          ;; JSON should be in the form of {"event-id": "+FOO::START+"}
-                                         (jsown:do-json-keys (keyword value)
-                                                             json-obj
+                                         (jsown:do-json-keys (keyword value) json-obj
                                            (when (equal keyword "event-ids")
                                              (setf maybe-event-ids value))
                                            ;; track who sent what and who they sent it to
@@ -372,27 +364,18 @@
                                              (format t "CLI: received observation ~A (HTTP)~%" maybe-event-ids)))
 
                                          (loop :for maybe-event-id :in maybe-event-ids
-                                               :do (let ((revised-event-id
-                                                           (multiple-value-bind (mapped-event-id mapped-event-p)
-                                                               (gethash maybe-event-id demo-event-mapping)
-                                                             (if mapped-event-p
-                                                                 mapped-event-id
-                                                                 maybe-event-id))))
+                                               :do (when (mtk-executive:observe-event! kirk maybe-event-id)
+                                                     (push maybe-event-id recorded)
 
-                                                     ;; (format t "HACK:---- mapped ~A to ~A~%" maybe-event-id revised-event-id)
-
-                                                     (when (mtk-executive:observe-event! kirk revised-event-id)
-                                                       (push maybe-event-id recorded)
-
-                                                       ;; tell other kirks about this event
-                                                       (broadcast-event revised-event-id
-                                                                        :peer-addresses (set-difference peer-addresses receivers)
-                                                                        :my-address my-address
-                                                                        :fake-gammabar nil))))
+                                                     ;; tell other kirks about this event
+                                                     (broadcast-event revised-event-id
+                                                                      :peer-addresses (set-difference peer-addresses receivers)
+                                                                      :my-address my-address
+                                                                      :fake-gammabar nil)))
 
                                          (format nil (jsown:to-json
                                                       (jsown:new-js
-                                                        ("recorded" recorded))))))
+                                                       ("recorded" recorded))))))
 
                                      (hunchentoot:start server)))))
 
@@ -434,6 +417,9 @@
                     (when verbosep
                       (format t "t=~d~%"
                               (mtk-executive:seconds-elapsed start-timestamp (mtk-executive:clock-timestamp clock))))
+
+                    ;; TODO check for ctg event defaults here
+
                     (sleep 1)))
 
         (unless (null server)
