@@ -240,14 +240,10 @@
    event to the scheduler.
 
    Returns can-continue-p"
-  (print "tick dispatcher")
   (let* ((driver (driver-of dispatcher))
          (scheduler (scheduler-of dispatcher))
          (clock (clock-of dispatcher))
          (start-stamp (start-timestamp-of dispatcher)))
-
-    (format uiop:*stdout* "DISPATCHER Time: ~D~%" (time:timestamp-difference (exec:clock-timestamp clock)
-                                                                             start-stamp))
 
     (when (not (sched:has-unexecuted-events-p scheduler))
       ;; nothing left to do!
@@ -272,7 +268,6 @@
                                 ;; FYI `execution-time' is a timestamp. the scheduler uses time
                                 ;; relative to the start event, hence `elapsed-time'
                                 (let ((elapsed-time (time:timestamp-difference execution-time start-stamp)))
-                                  (format uiop:*stdout* "DISPATCHER: (~A, ~A)~%" event-id elapsed-time)
                                   (update-schedule! dispatcher event-id elapsed-time))))
 
              ;; invalidate next decision (if one exists) after updating the schedule

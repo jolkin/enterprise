@@ -346,19 +346,19 @@
                                     :plan (first kirk-plan)
                                     :clock clock
                                     :mailbox mailbox))
-             (dynamic-dispatcher (make-instance 'dispatcher::simulated-dispatcher
-                                                          :driver driver
-                                                          :clock clock
-                                                          :mailbox mailbox
-                                                          :optimistic optimistic-p
-                                                          :tolerance (parse-number:parse-number (if simulate-p
-                                                                                                    "0.5"
-                                                                                                    tolerance))
-                                                          :epsilon (parse-number:parse-number (if simulate-p
-                                                                                                  "0.25"
-                                                                                                  epsilon))
-                                                          :plan (first kirk-plan)
-                                                          :verbose verbosep))
+             (dynamic-dispatcher (make-instance 'dispatcher:dynamic-dispatcher
+                                                :driver driver
+                                                :clock clock
+                                                :mailbox mailbox
+                                                :optimistic optimistic-p
+                                                :tolerance (parse-number:parse-number (if simulate-p
+                                                                                          "0.5"
+                                                                                          tolerance))
+                                                :epsilon (parse-number:parse-number (if simulate-p
+                                                                                        "0.5"
+                                                                                        epsilon))
+                                                :plan (first kirk-plan)
+                                                :verbose verbosep))
 
              (ctg-event-ids (map 'list #'first (remove-if-not #'second
                                                               (dispatcher:all-events dynamic-dispatcher))))
