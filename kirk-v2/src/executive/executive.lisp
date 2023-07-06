@@ -81,7 +81,11 @@
     :accessor tolerance-of)
    (epsilon
     :initarg :epsilon
-    :accessor epsilon-of))
+    :accessor epsilon-of)
+   (ready
+    :initform nil
+    :accessor is-ready
+    :documentation "Whether the dispatch bridge has completed initialization"))
   (:documentation
    "The dispatcher implemented by KIRK-V2/DISPATCHER is tied to a specific
 plan. The dispatcher needed by MTK-EXECUTIVE is not. This class bridges the
@@ -97,6 +101,7 @@ gap."))
                                          :driver driver
                                          :plan (first plan))))
 
+    (setf (is-ready bridge) t)
     (dispatcher:run-dispatcher real-dispatcher)))
 
 (defclass dynamic-dispatch-bridge (dispatch-bridge)
@@ -129,6 +134,8 @@ gap."))
                                             (dispatcher:all-events real-dynamic-dispatcher))))
 
     (setf (dispatcher-of bridge) real-dynamic-dispatcher)
+    (dispatcher:set-start-timestamp real-dynamic-dispatcher)
+    (setf (is-ready bridge) t)
     (dispatcher:run-dispatcher real-dynamic-dispatcher)))
 
 (defclass simulated-dispatch-bridge (dispatch-bridge)
@@ -145,7 +152,7 @@ gap."))
                                 :plan (first plan)
                                 :clock clock
                                 :mailbox mailbox))
-         (real-dynamic-dispatcher (make-instance 'dispatcher::simulated-dispatcher
+         (simulated-dynamic-dispatcher (make-instance 'dispatcher::simulated-dispatcher
                                                  :driver driver
                                                  :clock clock
                                                  :mailbox mailbox
@@ -158,13 +165,14 @@ gap."))
     ;; track contingent event IDs so we can help the user monitor events
     (setf (ctg-event-ids bridge)
           (map 'list #'first (remove-if-not #'second
-                                            (dispatcher:all-events real-dynamic-dispatcher))))
+                                            (dispatcher:all-events simulated-dynamic-dispatcher))))
 
     ;; keep a reference to the actual dispatcher
-    (setf (dispatcher-of bridge) real-dynamic-dispatcher)
-
+    (setf (dispatcher-of bridge) simulated-dynamic-dispatcher)
+    (dispatcher:set-start-timestamp simulated-dynamic-dispatcher)
+    (setf (is-ready bridge) t)
     ;; kick off dispatching
-    (dispatcher:run-dispatcher real-dynamic-dispatcher)))
+    (dispatcher:run-dispatcher simulated-dynamic-dispatcher)))
 
 (defmethod exec:simple-executive-make-planner ((executive kirk-executive) context &key)
   (planner::make-planner (exec:goal-of context)))
@@ -207,6 +215,10 @@ gap."))
    Returns a list of strings"
   (ctg-event-ids (dispatch-bridge-of executive)))
 
+(defmethod ready-p ((executive kirk-executive))
+  "Whether the executive has completed the necessary steps to initialize and execute"
+  (is-ready (dispatch-bridge-of executive)))
+
 (defmethod current-commitments ())
 
 (defmethod exec:observe-event! ((executive kirk-executive) event-id)
@@ -230,3 +242,7 @@ gap."))
                                                (list (list key (round (gethash key history))))))) history)
     ;; TODO wouldn't be a bad idea to sort this in ascending order
     result))
+
+(defmethod start-timestamp-of ((executive kirk-executive))
+  "Get time clock time of the dispatcher when it started"
+  (dispatcher::start-timestamp-of (dispatcher-of (dispatch-bridge-of executive))))

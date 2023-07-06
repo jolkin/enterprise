@@ -33,6 +33,7 @@
                "easy-routes"
                "hunchentoot"
                "jsown"
+               "safe-queue"
                "mtk-executive"
                "mtk-executive+hunchentoot"
                "kirk-v2/executive"

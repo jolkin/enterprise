@@ -7,7 +7,14 @@
   (make-clock function))
 
 (defclass clock ()
-  ()
+  ((tick-callbacks
+    :initform nil
+    :accessor tick-callbacks-of
+    :documentation "A list of lambda functions to call when ticking")
+   (should-tick
+    :initform t
+    :accessor should-tick-p
+    :documentation "Whether the clock should run tick callbacks"))
   (:documentation "Base class for clock implementations."))
 
 (defgeneric clock-timestamp (clock)
@@ -17,6 +24,23 @@
 (defgeneric clock-sleep (clock seconds)
   (:documentation
    "Sleep for approximately SECONDS."))
+
+(defgeneric start-ticking (clock)
+  (:documentation "When applicable, start running clock tick callbacks."))
+
+(defgeneric stop-ticking (clock)
+  (:documentation "When applicable, stop running clock tick callbacks."))
+
+(defmethod register-tick ((my-clock clock) callback)
+  (with-slots (tick-callbacks) my-clock
+    (setf tick-callbacks (append tick-callbacks (list callback)))))
+
+(defmethod tick ((my-clock clock))
+  "Run all callbacks. If any returns `nil', ticks should stop"
+  (unless (reduce #'(lambda (prev curr) (and prev curr))
+                  (loop :for cb :in (tick-callbacks-of my-clock)
+                        :collect (funcall cb)))
+    (setf (should-tick-p my-clock) nil)))
 
 (defun make-clock (clock-description)
   "Make a clock from the description.

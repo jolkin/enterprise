@@ -67,11 +67,13 @@
    #:planning-time-exceeded-message
    #:plans-exhausted-message
    #:prometheus-mixin
+   #:pulse
    #:receive-event!
    #:registered-executive-class-names
    #:registered-exogenous-plan-class-names
    #:registered-goal-class-names
    #:registered-model-class-names
+   #:register-tick
    #:resume-planning!
    #:rmpl-control-program-goal
    #:rmpl-function-args
@@ -94,12 +96,15 @@
    #:simple-prometheus-mixin
    #:simulated-clock
    #:start-planning!
+   #:start-ticking
    #:start-time-of
    #:state-plan-exogenous-plan
    #:state-plan-goal
    #:state-plan-of
    #:stop-planning!
+   #:stop-ticking
    #:subprocess-executive
+   #:tick
    #:time-of
    #:wall-clock
    #:with-histogram.time))

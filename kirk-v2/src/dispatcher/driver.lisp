@@ -13,6 +13,11 @@
     :initform nil
     :accessor address-of
     :documentation "My protocol://ip:port address if this Kirk is listening for events on a port")
+   (simulate-p
+    :initarg :simulate-p
+    :initform nil
+    :reader simulate-p
+    :documentation "If `t', never use the child context. Immediately schedule all events")
    (%clock
     :initarg :clock
     :reader clock-of)

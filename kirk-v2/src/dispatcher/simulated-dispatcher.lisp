@@ -9,4 +9,4 @@
 (defmethod tick-callback((dispatcher simulated-dispatcher) status)
   "Update the clock"
   (let ((clock (clock-of dispatcher)))
-    (exec:clock-sleep clock 0.5)))
+    (exec:clock-sleep clock 0.25)))

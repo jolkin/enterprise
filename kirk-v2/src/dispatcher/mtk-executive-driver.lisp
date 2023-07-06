@@ -110,10 +110,16 @@
   (let ((immediately-executed-events ())
         (child-executed-events ())
         (time (exec:clock-timestamp (clock-of driver))))
+
     (dolist (event (events-of item))
+      (format uiop:*stdout* "DRIVER event ~A~%" event)
       (let ((child-context (child-context-of driver event)))
-        (if (null child-context)
-            ;; trivially tell the parent the event is executed if there is no child context
+
+        (format uiop:*stdout* "DRIVER context ~A~%" child-context)
+
+        (if (or (null child-context) (simulate-p driver))
+            ;; trivially tell the parent the event is executed if there is no child context or we're
+            ;; simulating a run
             (let ((msg-to-parent (make-instance 'exec:event-executed-message
                                                 :time time
                                                 :event-name event)))

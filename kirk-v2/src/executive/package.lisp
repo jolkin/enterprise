@@ -5,6 +5,8 @@
                     (#:dispatcher #:kirk-v2/dispatcher))
   (:export #:kirk-executive
            #:waiting-for-ctg?
-           #:list-ctg-events))
+           #:list-ctg-events
+           #:ready-p
+           #:start-timestamp-of))
 
 (in-package #:kirk-v2/executive)

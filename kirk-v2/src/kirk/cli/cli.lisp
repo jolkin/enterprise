@@ -4,13 +4,21 @@
         #:clingon
         #:kirk-v2
         #:mtk-executive
-        #:mtk-executive-hunchentoot)
+        #:mtk-executive-hunchentoot
+        #:safe-queue)
   (:local-nicknames (#:alex #:alexandria)
+                    (#:dispatcher #:kirk-v2/dispatcher)
                     (#:sched #:kirk-v2/scheduler))
   (:export #:main))
 
 (in-package #:kirk-v2/cli)
 
+
+(defmethod print-hash-table ((object hash-table) stream)
+  (format stream "#HASH{~{~{(~a : ~a)~}~^ ~}}"
+          (loop for key being the hash-keys of object
+                using (hash-value value)
+                collect (list key value))))
 
 (defun main ()
   "The main entrypoint for the `kirk' CLI"
@@ -114,14 +122,14 @@
     :string
     :long-name "driver-command"
     :short-name #\d
-    :description "Command to run as the driver. Use a lisp format string that gets filled in with the event name, eg. echo 'This event was dispatched: ~A'. The '~A' will become the event name in your command when it is run."
+    :description "Command to run as the driver. Use a lisp format string that gets filled in with the event name, eg. echo 'This event was dispatched: ~A'. The '~A' will become the event name in your command when it is run. Will be ignored if `--simulate' is used"
     :initial-value ""
     :key :driver)
    (clingon:make-option
     :boolean/true
     :long-name "json"
     :short-name #\j
-    :description "Output the schedule as JSON to STDOUT. Only works for strongly controllable schedules. This option will override --verbose."
+    :description "Output the schedule as JSON to STDOUT. Only works for strongly controllable schedules. This option will override `--verbose'."
     :initial-value nil
     :key :as-json)
    (clingon:make-option
@@ -170,7 +178,7 @@
     :string
     :long-name "tolerance"
     :short-name #\t
-    :description "Amount of wiggle room, in seconds, for events to arrive around their expected time. For instance, a tolerance of 0.5 means that a free event that should have an assignment of 25 can be assigned anywhere in [24.5, 25.5]. If dispatched events have uncertainty around their execution (eg. due to network requests), you may want higher tolerances."
+    :description "Amount of wiggle room, in seconds, for events to arrive around their expected time. For instance, a tolerance of 0.5 means that a free event that should have an assignment of 25 can be assigned anywhere in [24.5, 25.5]. If dispatched events have uncertainty around their execution (eg. due to network requests), you may want higher tolerances. Ignored when running with `--simulate'."
     :initial-value "0.1"
     :key :tolerance)
    (clingon:make-option
@@ -183,7 +191,7 @@
    (clingon:make-option
     :string
     :long-name "pre-schedule"
-    :description "Amount of time, in seconds, to dispatch free events early. If there is unavoidable delay in executing a command, you should consider increasing this value."
+    :description "Amount of time, in seconds, to dispatch free events early. If there is unavoidable delay in executing a command, you should consider increasing this value. Ignored when running with `--simulate'."
     :initial-value "0.1"
     :key :epsilon)))
 
@@ -243,7 +251,9 @@
   (let* ((rmpl:*environment* (rmpl:make-environment))
          (rmpl-package-name (intern (string-upcase package-name)))
          (clock (mtk-executive:make-clock (if simulate-p :simulated-clock :wall-clock)))
-         (start-timestamp (mtk-executive:clock-timestamp clock))
+         (start-timestamp (mtk-executive:clock-timestamp clock)) ; this won't be the same timestamp
+                                        ; recorded in the clock. will need
+                                        ; to be updated further down
          ;; default obs are stored as `{time: event-id}'
          (ctg-event-default-obs (if (not (null observations))
                                     (cl-yaml:parse (uiop:read-file-string observations))
@@ -253,7 +263,8 @@
          (server (if should-serve-p
                      (make-instance 'easy-routes:routes-acceptor :port port)
                      nil))
-         donep)
+         runningp
+         done-p)
 
     (when (not (rmpl/package:find-package rmpl-package-name))
       (format t "Error: no such package: '~A'~%Kirk needs to know the package name of the RMPL you want to run~%" package-name)
@@ -273,15 +284,18 @@
                                       ((typep message 'mtk-executive:execution-finished-message)
                                        "+End-Execution+")))
                     (event-timestamp (mtk-executive:time-of message))
-                    (elapsed-time (mtk-executive:seconds-elapsed start-timestamp event-timestamp))
+                    (elapsed-time (mtk-executive:seconds-elapsed
+                                   start-timestamp
+                                   event-timestamp))
                     (event-time (if timestamp-p event-timestamp elapsed-time)))
+               ;; (event-time event-timestamp))
 
                (cl-ansi-text:with-color (:green :effect :bright)
                  (format t "Confirmed execution: ~A at t=~A~%" event-name event-time))
 
                ;; this is what actually kills execution and all the threads that are created below
                (when (equal event-name "+End-Execution+")
-                 (setf donep t))))
+                 (setf done-p t))))
 
            (subprocess-command (&key start-event-id (end-event-id ""))
              ;; use a template string create to the subprocess command to run based on the event being
@@ -300,8 +314,12 @@
                                   :optimistic optimistic-p
                                   :dynamic-p t
                                   :simulate-p simulate-p
-                                  :tolerance (parse-number:parse-number tolerance)
-                                  :epsilon (parse-number:parse-number epsilon)
+                                  :tolerance (parse-number:parse-number (if simulate-p
+                                                                            "0.5"
+                                                                            tolerance))
+                                  :epsilon (parse-number:parse-number (if simulate-p
+                                                                          "0.25"
+                                                                          epsilon))
                                   :verbose verbosep))
              (kirk-goal (make-instance 'mtk-executive:rmpl-control-program-goal
                                        :env rmpl:*environment*
@@ -318,118 +336,161 @@
              (kirk-context (mtk-executive:make-execution-context
                             kirk kirk-model kirk-goal kirk-init #'context-callback))
              (kirk-planner (mtk-executive:simple-executive-make-planner kirk kirk-context))
-             (kirk-plan (mtk-executive:simple-executive-planner-next-plans kirk-planner)))
+             (kirk-plan (mtk-executive:simple-executive-planner-next-plans kirk-planner))
 
-        (mtk-executive:execute-plan! kirk-context kirk-plan)
+             (mailbox (safe-queue:make-mailbox))
+             (driver (make-instance 'dispatcher::mtk-executive-event-driver
+                                    :simulate-p simulate-p
+                                    :child-executive child-executive
+                                    :context kirk-context
+                                    :plan (first kirk-plan)
+                                    :clock clock
+                                    :mailbox mailbox))
+             (dynamic-dispatcher (make-instance 'dispatcher::simulated-dispatcher
+                                                          :driver driver
+                                                          :clock clock
+                                                          :mailbox mailbox
+                                                          :optimistic optimistic-p
+                                                          :tolerance (parse-number:parse-number (if simulate-p
+                                                                                                    "0.5"
+                                                                                                    tolerance))
+                                                          :epsilon (parse-number:parse-number (if simulate-p
+                                                                                                  "0.25"
+                                                                                                  epsilon))
+                                                          :plan (first kirk-plan)
+                                                          :verbose verbosep))
 
-        ;; HACK we need to query the dispatcher to get pending ctg events. it takes a couple cycles
-        ;; for the executive to create the dispatcher get ready to schedule on another thread
-        (sleep 1)
+             (ctg-event-ids (map 'list #'first (remove-if-not #'second
+                                                              (dispatcher:all-events dynamic-dispatcher))))
 
-        ;; figure out how we get contingent events monitored. either we spin up a server or we
-        ;; listen for keypresses
-        (let* ((ctg-event-ids (kirk-v2/executive:list-ctg-events kirk))
+             (has-run-this-second (make-hash-table :test #'equal)))
 
-               (ctg-server-thread
-                 (when should-serve-p
-                   (bt:make-thread (lambda ()
-                                     (cl-ansi-text:with-color (:blue :effect :bright)
-                                       (format t "Listening for event observations on port ~A~%" port))
-                                     (easy-routes:defroute receive-observation ("/" :method :post) ()
-                                       (let* ((data-string (hunchentoot:raw-post-data :force-text t))
-                                              (json-obj (jsown:parse data-string))
-                                              (recorded ())
-                                              maybe-event-ids
-                                              receivers
+        ;; log times, check for default ctg events
+        (flet ((follow-up-every-tick ()
+                 (let* ((elapsed-time (mtk-executive:seconds-elapsed
+                                       start-timestamp
+                                       (mtk-executive:clock-timestamp clock)))
+                        (rounded-time (round elapsed-time)))
 
-                                              revised-event-id)
+                   ;; only run the rest of this method if we haven't yet this second
+                   (unless (not (null (gethash rounded-time has-run-this-second)))
+                     (setf (gethash rounded-time has-run-this-second) t)
 
-                                         ;; JSON should be in the form of {"event-id": "+FOO::START+"}
-                                         (jsown:do-json-keys (keyword value) json-obj
-                                           (when (equal keyword "event-ids")
-                                             (setf maybe-event-ids value))
-                                           ;; track who sent what and who they sent it to
-                                           (when (equal keyword "receivers")
-                                             (setf receivers value)))
+                     (when verbosep
+                       (format uiop:*stdout* "t=~d~%" rounded-time))
 
-                                         (when verbosep
-                                           (cl-ansi-text:with-color (:blue :effect :bright)
-                                             (format t "CLI: received observation ~A (HTTP)~%" maybe-event-ids)))
+                     (let ((maybe-event-id (gethash rounded-time ctg-event-default-obs)))
+                       (when (and
+                              ;; the user included this event in the default observations file
+                              (not (null maybe-event-id))
+                              ;; the event has not been observed
+                              (not (gethash maybe-event-id (dispatcher::history-of dynamic-dispatcher))))
+                         ;; schedule the event
+                         (when (dispatcher:observe-event! dynamic-dispatcher (string-upcase maybe-event-id))
+                           ;; tell other kirks about this observation
+                           (broadcast-event maybe-event-id
+                                            :peer-addresses peer-addresses
+                                            :my-address my-address)))))
+                   t))
 
-                                         (loop :for maybe-event-id :in maybe-event-ids
-                                               :do (when (mtk-executive:observe-event! kirk maybe-event-id)
-                                                     (push maybe-event-id recorded)
+               (spin-up-server ()
+                 (cl-ansi-text:with-color (:blue :effect :bright)
+                   (format t "Listening for event observations on port ~A~%" port))
+                 (easy-routes:defroute receive-observation ("/" :method :post) ()
+                   (let* ((data-string (hunchentoot:raw-post-data :force-text t))
+                          (json-obj (jsown:parse data-string))
+                          (recorded ())
+                          maybe-event-ids
+                          receivers
 
-                                                     ;; tell other kirks about this event
-                                                     (broadcast-event revised-event-id
-                                                                      :peer-addresses (set-difference peer-addresses receivers)
-                                                                      :my-address my-address)))
+                          revised-event-id)
 
-                                         (format nil (jsown:to-json
-                                                      (jsown:new-js
-                                                       ("recorded" recorded))))))
+                     ;; JSON should be in the form of {"event-id": "+FOO::START+"}
+                     (jsown:do-json-keys (keyword value) json-obj
+                       (when (equal keyword "event-ids")
+                         (setf maybe-event-ids value))
+                       ;; track who sent what and who they sent it to
+                       (when (equal keyword "receivers")
+                         (setf receivers value)))
 
-                                     (hunchentoot:start server)))))
+                     (when verbosep
+                       (cl-ansi-text:with-color (:blue :effect :bright)
+                         (format t "CLI: received observation ~A (HTTP)~%" maybe-event-ids)))
 
-               ;; allow users to press a number to observe a ctg event
-               (ctg-keypress-thread
-                 (bt:make-thread (lambda ()
-                                   (loop :while (not donep)
-                                         :do (let* ((keyboard-event (read-event))
-                                                    (maybe-number (digit-char-p (keypress-character keyboard-event)))
-                                                    (maybe-event-id (if (not (null maybe-number))
-                                                                        (nth maybe-number ctg-event-ids)
-                                                                        nil))
-                                                    (event-time (format nil "~d"
-                                                                        (mtk-executive:seconds-elapsed start-timestamp (mtk-executive:clock-timestamp clock)))))
+                     (loop :for maybe-event-id :in maybe-event-ids
+                           :do (when (mtk-executive:observe-event! kirk maybe-event-id)
+                                 (push maybe-event-id recorded)
 
-                                               (when (not (null maybe-event-id))
-                                                 (when verbosep
-                                                   (cl-ansi-text:with-color (:blue :effect :bright)
-                                                     (format t "CLI: received observation ~A (keypress)~%" maybe-event-id)))
+                                 ;; tell other kirks about this event
+                                 (broadcast-event revised-event-id
+                                                  :peer-addresses (set-difference peer-addresses receivers)
+                                                  :my-address my-address)))
 
-                                                 (when (mtk-executive:observe-event! kirk maybe-event-id)
-                                                   ;; tell other kirks about this observation
-                                                   (broadcast-event maybe-event-id
-                                                                    :peer-addresses peer-addresses
-                                                                    :my-address my-address)))))))))
+                     (format nil (jsown:to-json
+                                  (jsown:new-js
+                                    ("recorded" recorded))))))
+
+                 (hunchentoot:start server))
+
+               (listen-for-keypresses ()
+                 (loop :until done-p
+                       :do (let* ((keyboard-event (read-event))
+                                  (maybe-number (digit-char-p (keypress-character keyboard-event)))
+                                  (maybe-event-id (if (not (null maybe-number))
+                                                      (nth maybe-number ctg-event-ids)
+                                                      nil))
+                                  (event-time (format nil "~d"
+                                                      (mtk-executive:seconds-elapsed
+                                                       (kirk-v2/executive:start-timestamp-of kirk)
+                                                       (mtk-executive:clock-timestamp clock)))))
+
+                             (when (not (null maybe-event-id))
+                               (when verbosep
+                                 (cl-ansi-text:with-color (:blue :effect :bright)
+                                   (format t "CLI: received observation ~A (keypress)~%" maybe-event-id)))
+
+                               (when (mtk-executive:observe-event! kirk maybe-event-id)
+                                 ;; tell other kirks about this observation
+                                 (broadcast-event maybe-event-id
+                                                  :peer-addresses peer-addresses
+                                                  :my-address my-address)))))))
+
+          ;; prints the time, checks for default contingent events to be executed
+          (mtk-executive:register-tick clock #'follow-up-every-tick)
+
+          ;; listen for contingent events
+          (when should-serve-p
+            (bt:make-thread #'spin-up-server))
+
+          ;; allow users to press a number to observe a ctg event
+          (bt:make-thread #'listen-for-keypresses)
 
           ;; let the user know which contingent events are expected to be observed
           (when (plusp (length ctg-event-ids))
             (format t "Contingent Events:~%")
             (loop :for e :from 0 :to (- (length ctg-event-ids) 1)
-                  :do (format t "  ~d: ~a~%" e (nth e ctg-event-ids)))))
+                  :do (format t "  ~d: ~a~%" e (nth e ctg-event-ids))))
 
-        ;; keep track of the time and keep the main thread alive while we schedule on one thread and
-        ;; prompt for ctg events on another
-        (loop :while (not donep)
-              :do (let* ((current-time (mtk-executive:seconds-elapsed
-                                        start-timestamp
-                                        (mtk-executive:clock-timestamp clock)))
-                         (maybe-event-id (gethash current-time ctg-event-default-obs)))
+          ;; start dispatching
+          (mtk-executive:start-ticking clock)
+          ;; (setf runningp t)
 
-                    (when verbosep
-                      (format t "t=~d~%" current-time))
+          (loop :until (dispatcher::done-p dynamic-dispatcher))
+          (mtk-executive:stop-ticking clock)
+          (setf done-p t)
 
-                    (when (and
-                           ;; the user included this event in the default observations file
-                           (not (null maybe-event-id))
-                           ;; the event has not been observed
-                           (not (gethash maybe-event-id (kirk-v2/executive::history-of kirk))))
-                      ;; schedule the event
-                      (when (mtk-executive:observe-event! kirk (string-upcase maybe-event-id))
-                        ;; tell other kirks about this observation
-                        (broadcast-event maybe-event-id
-                                         :peer-addresses peer-addresses
-                                         :my-address my-address)))
+          (unless (null server)
+            (hunchentoot:stop server))
 
-                    (sleep 1)))
-
-        (unless (null server)
-          (hunchentoot:stop server))
-
-        ;; where did these numbers come from? trial and error trying to make the table look decent
-        (term:table (kirk-v2/executive::history-list-of kirk) :column-width (list 48 9))))))
+          ;; where did these numbers come from? trial and error trying to make the table look decent
+          (let ((history (dispatcher::history-of dynamic-dispatcher))
+                (result (list '("What" "When (s)"))))
+            (alexandria:maphash-keys #'(lambda (key)
+                                         (setf result
+                                               (append result
+                                                       (list (list key (round (gethash key history))))))) history)
+            ;; TODO wouldn't be a bad idea to sort this in ascending order
+            (term:table result :column-width (list 48 9))))))))
 
 (defun @json (next)
   (setf (hunchentoot:content-type*) "application/json")

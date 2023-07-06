@@ -51,6 +51,10 @@
     "Should the dispatcher try to rewrite the VDC STNU after receiving early contingent events, with the
      goal of finding a new VDC STNU that is also controllable and has a shorter overall makespan.
      Defaults to `nil'")
+   (done-p
+    :initform nil
+    :accessor done-p
+    :documentation "Whether the dispatcher is done executing a plan")
    (verbose
     :initarg :verbose
     :initform nil
@@ -74,7 +78,12 @@
   (setf (slot-value dispatcher '%scheduler)
         (make-instance 'sched:dynamic-scheduler :state-plan plan
                                                 :tolerance (tolerance-of dispatcher)
-                                                :verbose (verbosep dispatcher))))
+                                                :verbose (verbosep dispatcher)))
+  (let* ((status (make-dispatch-status)))
+    (when (null (start-timestamp-of dispatcher))
+      (set-start-timestamp dispatcher))
+    (mtk-executive:register-tick (clock-of dispatcher)
+                                 #'(lambda () (tick dispatcher status)))))
 
 (defmethod observe-event! ((dispatcher dynamic-dispatcher) event-id)
   "A contingent event has been seen and we need to update the schedule accordingly. Mark the
@@ -195,18 +204,25 @@
   message
   next-rted)
 
+(defmethod set-start-timestamp ((dispatcher dynamic-dispatcher))
+  (let* ((clock (clock-of dispatcher))
+         (start-stamp (exec:clock-timestamp clock)))
+
+    (setf (start-timestamp-of dispatcher) start-stamp)))
+
 (defmethod run-dispatcher ((dispatcher dynamic-dispatcher))
   "Ask the scheduler which events should be sent to the driver to be executed"
-  (let* ((clock (clock-of dispatcher))
-         ;; allocate a status object outside the dispatch loop
-         (start-stamp (exec:clock-timestamp clock))
-         (status (make-dispatch-status)))
+  ;; allocate a status object outside the dispatch loop
+  (print "run-dispatcher")
+  (let* ((status (make-dispatch-status)))
 
-    (setf (start-timestamp-of dispatcher) start-stamp)
+    (when (null (start-timestamp-of dispatcher))
+      (set-start-timestamp dispatcher))
 
-    ;; run until `tick' says we don't have any more events to dispatch
-    ;; TODO is this going to block other calls? eg. observe-event!?
-    (loop :while (tick dispatcher status))))
+    (mtk-executive:register-tick (clock-of dispatcher)
+                                 #'(lambda () (tick dispatcher status)))
+    ;; this method needs to block mtk-executive:execute-plan!
+    (loop :until (done-p dispatcher))))
 
 (defmethod tick ((dispatcher dynamic-dispatcher) status)
   "The logic for deciding what to dispatch next. Use a mailbox to communicate with a driver. The
@@ -224,13 +240,18 @@
    event to the scheduler.
 
    Returns can-continue-p"
+  (print "tick dispatcher")
   (let* ((driver (driver-of dispatcher))
          (scheduler (scheduler-of dispatcher))
          (clock (clock-of dispatcher))
          (start-stamp (start-timestamp-of dispatcher)))
 
-    (if (not (sched:has-unexecuted-events-p scheduler))
+    (format uiop:*stdout* "DISPATCHER Time: ~D~%" (time:timestamp-difference (exec:clock-timestamp clock)
+                                                                             start-stamp))
+
+    (when (not (sched:has-unexecuted-events-p scheduler))
       ;; nothing left to do!
+      (setf (done-p dispatcher) t)
       (return-from tick nil))
 
     ;;; Step 1 - updating schedule after confirming execution from the driver
@@ -251,6 +272,7 @@
                                 ;; FYI `execution-time' is a timestamp. the scheduler uses time
                                 ;; relative to the start event, hence `elapsed-time'
                                 (let ((elapsed-time (time:timestamp-difference execution-time start-stamp)))
+                                  (format uiop:*stdout* "DISPATCHER: (~A, ~A)~%" event-id elapsed-time)
                                   (update-schedule! dispatcher event-id elapsed-time))))
 
              ;; invalidate next decision (if one exists) after updating the schedule
@@ -325,9 +347,9 @@
         ;; events were definitely dispatched. return t to indicate we can continue
         t))))
 
-(defmethod tick :after ((dispatcher dynamic-dispatcher) status)
-  "Run code after each tick of the dispatcher"
-  (tick-callback dispatcher status))
+;; (defmethod tick :after ((dispatcher dynamic-dispatcher) status)
+;;   "Run code after each tick of the dispatcher"
+;;   (tick-callback dispatcher status))
 
 (defmethod print-when-verbose ((dispatcher dynamic-dispatcher) &rest message)
   "Print something if the user wants a lot of timestamped debug info"
@@ -337,6 +359,6 @@
            (start-stamp (start-timestamp-of dispatcher))
            (elapsed-time (time:timestamp-difference (exec:clock-timestamp clock)
                                                     start-stamp)))
-      (format t "DISP: t=~d: " (round elapsed-time))
-      (apply 'format t message)
+      (format uiop:*stdout* "DISP: t=~d: " (round elapsed-time))
+      (apply 'format uiop:*stdout* message)
       (setf (last-message dispatcher) message))))

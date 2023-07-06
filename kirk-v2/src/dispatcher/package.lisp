@@ -15,6 +15,7 @@
            #:confirm-execution!
            #:waiting?
            #:all-events
-           #:commitments))
+           #:commitments
+           #:set-start-timestamp))
 
 (in-package #:kirk-v2/dispatcher)
