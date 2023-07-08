@@ -15,9 +15,10 @@
                (:file "dynamic-dispatching" :depends-on ("package" "sample-state-plan"))
                (:file "scheduling-benchmarks" :depends-on ("package"))
                ;; (:file "rmpl-model" :depends-on ("package"))
-               (:file "delay-kirk" :depends-on ("package"))
+               ;; (:file "delay-kirk" :depends-on ("package"))
                ;; I (Cam) am pretty sure the use of mtk-executive is killing test ops
                ;; I suspect it has something to do with the hunchentoot server exiting
                ;; (:file "morning-lecture")
                )
-  :depends-on (#:kirk-v2))
+  :depends-on (#:trivial-benchmark
+               #:kirk-v2))

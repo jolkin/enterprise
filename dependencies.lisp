@@ -54,6 +54,7 @@
                           :shasht
                           :split-sequence
                           :str
+                          :trivial-benchmark
                           :trivial-cltl2
                           :trivial-features
                           :trivial-garbage
