@@ -146,8 +146,7 @@
 
 (defun generate-xeva-parallel-install-stnu-with-random-links (num-activities num-ev)
   "Generate a parallel dish installation with random-ish links"
-  (let* ((stnu (tn:make-simple-temporal-network-with-uncertainty :random))
-         (delay-mappings (make-hash-table :test 'equal))
+  (let* ((stnu (tn:make-simple-temporal-network-with-uncertainty :stnu))
          (all-activities (loop :for i :from 0 :to (1- num-ev)
                                :collect (loop :for j :from 0 :to (1- num-activities)
                                               :collect (make-symbols-hash-parallel-install i j))))
@@ -157,7 +156,7 @@
     (make-instance 'tn:simple-temporal-constraint
                    :network stnu
                    :from-event (intern "ALL:START")
-                   :to-event (intern "ALL:END:~A")
+                   :to-event (intern "ALL:END")
                    :lower-bound 0
                    :upper-bound limiting-consumable)
 
@@ -171,98 +170,101 @@
                              :from-event (intern "ALL:START")
                              :to-event (gethash 'start activities)
                              :lower-bound 0
-                             :upper-bound +inf+))))
+                             :upper-bound +inf+)))
 
-      ;; traverse
-      (let* ((lower-bound (random 1))
-             (upper-bound (+ 10 (random 11))))
-        (let ((activities (elt (elt all-activities i) j))
-              (make-instance 'tn:simple-contingent-temporal-constraint
-                             :network stnu
-                             :from-event (gethash 'start activities)
-                             :to-event (gethash 'traverse activities)
-                             :lower-bound lower-bound
-                             :upper-bound upper-bound))))
+        ;; traverse
+        (let* ((lower-bound (random 1))
+               (upper-bound (+ 10 (random 11)))
+               (activities (elt (elt all-activities i) j)))
+          (make-instance 'tn:simple-contingent-temporal-constraint
+                         :network stnu
+                         :from-event (gethash 'start activities)
+                         :to-event (gethash 'traverse activities)
+                         :lower-bound lower-bound
+                         :upper-bound upper-bound))
 
-      ;; install the dish
-      (let* ((lower-bound (random 1))
-             (upper-bound (+ lower-bound 10 (random 6))))
-        (let ((activities (elt (elt all-activities i) j)))
+        ;; install the dish
+        (let* ((lower-bound (random 1))
+               (upper-bound (+ lower-bound 10 (random 6)))
+               (activities (elt (elt all-activities i) j)))
           (make-instance 'tn:simple-temporal-constraint
                          :network stnu
                          :from-event (gethash 'traverse activities)
                          :to-event (gethash 'install activities)
                          :lower-bound lower-bound
-                         :upper-bound upper-bound)))
+                         :upper-bound upper-bound))
 
-      ;; confirm the installation
-      (let* ((max-obs-delay (* 1 (random-exponential 7.5d0)))
-             (upper-bound (random 21)))
-        (make-instance 'tn:simple-contingent-temporal-constraint
-                       :network stnu
-                       :from-event (gethash 'install (elt (elt (elt all-activities 3) i) j))
-                       :to-event (gethash 'confirm (elt (elt (elt all-activities 3) i) j))
-                       :lower-bound 0
-                       :upper-bound upper-bound
-                       :min-observation-delay 0
-                       :max-observation-delay max-obs-delay))
+        ;; confirm the installation
+        (let* ((max-obs-delay (* 1 (cl-randist:random-exponential 7.5d0)))
+               (upper-bound (random 21)))
+          (make-instance 'tn:simple-contingent-temporal-constraint
+                         :network stnu
+                         :from-event (gethash 'install (elt (elt all-activities i) j))
+                         :to-event (gethash 'confirm (elt (elt all-activities i) j))
+                         :lower-bound 0
+                         :upper-bound upper-bound
+                         :min-observation-delay 0
+                         :max-observation-delay max-obs-delay))
 
-      ;; let the next EV know they can confirm so long as its not the first EV on the first activity
-      (if (and
-           ;; its not the last EV on the last activity
-           (< j (1- num-activities)) (< i (1- num-ev)))
-          (let* ((other-i (mod (1+ i) num-ev)) ;; the next EV in the list
-                 (other-j (if (= other-i 0) (1+ j) j)) ;; if the next EV is the first, then increment the activity
-                 (activities (elt (elt all-activities i) j))
-                 (other-activities (elt (elt all-activities other-i) other-j)))
-            (make-instance 'tn:simple-temporal-constraint
-                           :network stnu
-                           :from-event (gethash 'confirm activities)
-                           :to-event (gethash 'install other-activities)
-                           :lower-bound 0
-                           :upper-bound +inf+)))
-
-      (if (< j (1- num-activities))
-          ;; wrap up this activity
-          (let* ((lower-bound (random 11))
-                 ;; ub - lb must be >= than the confirmation delay for DelC
-                 (upper-bound (+ lower-bound 4 (random 7))))
-            (let ((activities (elt (elt all-activities i) j))
-                  (next-event (gethash 'start (elt (elt all-activities i) (1+ j)))))
+        ;; let the next EV know they can confirm so long as its not the first EV on the first activity
+        (if (and
+             ;; its not the last EV on the last activity
+             (< j (1- num-activities)) (< i (1- num-ev)))
+            (let* ((other-i (mod (1+ i) num-ev)) ;; the next EV in the list
+                   (other-j (if (= other-i 0) (1+ j) j)) ;; if the next EV is the first, then increment the activity
+                   (activities (elt (elt all-activities i) j))
+                   (other-activities (elt (elt all-activities other-i) other-j)))
               (make-instance 'tn:simple-temporal-constraint
                              :network stnu
                              :from-event (gethash 'confirm activities)
-                             :to-event next-event
-                             :lower-bound lower-bound
-                             :upper-bound upper-bound))))
+                             :to-event (gethash 'install other-activities)
+                             :lower-bound 0
+                             :upper-bound +inf+)))
 
-      ;; this is the last activity so take your time wrapping up the EVA
-      (let ((activities (elt (elt all-activities i) j)))
-        (make-instance 'tn:simple-temporal-constraint
-                       :network stnu
-                       :from-event (gethash 'confirm activities)
-                       :to-event (intern (format nil "ALL:END:~A" s))
-                       :lower-bound 0
-                       :upper-bound +inf+)))
+        (if (< j (1- num-activities))
+            ;; wrap up this activity
+            (let* ((lower-bound (random 11))
+                   ;; ub - lb must be >= than the confirmation delay for DelC
+                   (upper-bound (+ lower-bound 4 (random 7))))
+              (let ((activities (elt (elt all-activities i) j))
+                    (next-event (gethash 'start (elt (elt all-activities i) (1+ j)))))
+                (make-instance 'tn:simple-temporal-constraint
+                               :network stnu
+                               :from-event (gethash 'confirm activities)
+                               :to-event next-event
+                               :lower-bound lower-bound
+                               :upper-bound upper-bound)))
+
+            ;; this is the last activity so take your time wrapping up the EVA
+            (let ((activities (elt (elt all-activities i) j)))
+              (make-instance 'tn:simple-temporal-constraint
+                             :network stnu
+                             :from-event (gethash 'confirm activities)
+                             :to-event (intern "ALL:END")
+                             :lower-bound 0
+                             :upper-bound +inf+)))))
 
     (values stnu
-            (tc:variable-delay-controllable? stnu)
-            (tc:delay-controllable? min-stnu)
-            (tc:delay-controllable? med-stnu)
-            (tc:delay-controllable? max-stnu)
-            (tc:dynamically-controllable? extended-stnu))))
+            (tc:variable-delay-controllable? stnu))))
 
 (fiveam:def-test benchmark-satellite-installation ()
-  (let* ((vdc-stnu (generate-xeva-parallel-install-stnu-with-random-links 1 1))
-         (scheduler (make-instance 'sched:dynamic-scheduler :vdc-stnu vdc-stnu))
-         (timer (benchmark:make-timer)))
 
-    (loop :for i :upto 99
-          :do (benchmark:with-sampling (timer))
-              (sched:is-delay-controllable scheduler vdc-stnu))
+  (let (vdc-stnu)
+    (loop :when (multiple-value-bind (maybe-vdc-stnu controllable-p)
+                    (generate-xeva-parallel-install-stnu-with-random-links 4 4)
+                  (when controllable-p
+                    (setf vdc-stnu maybe-vdc-stnu))
+                  controllable-p)
+            :do (let* ((scheduler (make-instance 'sched:dynamic-scheduler :vdc-stnu vdc-stnu))
+                       (timer (benchmark:make-timer)))
 
-    ;; in seconds
-    (benchmark:report timer)
-    (benchmark:do-metrics (metric timer)
-      (format t "~A Average: ~A~%" (class-of metric)
-              (benchmark:compute :average metric)))))
+                  (loop :for i :upto 99
+                        :do (benchmark:with-sampling (timer))
+                            (tc:variable-delay-controllable? vdc-stnu))
+
+                  ;; in seconds
+                  (benchmark:report timer)
+                  (benchmark:do-metrics (metric timer)
+                    (format t "~A Average: ~A~%" (class-of metric)
+                            (benchmark:compute :average metric)))
+                  (is-true nil)))))

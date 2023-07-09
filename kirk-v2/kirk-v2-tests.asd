@@ -20,5 +20,6 @@
                ;; I suspect it has something to do with the hunchentoot server exiting
                ;; (:file "morning-lecture")
                )
-  :depends-on (#:trivial-benchmark
+  :depends-on (#:cl-randist
+               #:trivial-benchmark
                #:kirk-v2))
