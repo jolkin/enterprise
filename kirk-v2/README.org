@@ -75,3 +75,7 @@ OLD
 
 ** Running Kirk
 https://wiki.mers.csail.mit.edu/enterprise/kirk
+
+** Run Benchmarks
+
+: (asdf:load-system :kirk-v2/benchmarks) (kirk-v2/benchmarks:run)

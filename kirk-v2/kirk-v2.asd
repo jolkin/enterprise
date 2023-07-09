@@ -152,3 +152,15 @@
                ;;               ;(:file "amc" :depends-on ("package"))
                ;;               ))
                ))
+
+(defsystem #:kirk-v2/benchmarks
+  :version (:read-file-form "src/version.lisp" :at (2 2))
+  :pathname "benchmarks"
+  :serial t
+  :components ((:file "package")
+               (:file "stnu-generators" :depends-on ("package"))
+               (:file "scheduling" :depends-on ("package" "stnu-generators"))
+               (:file "main" :depends-on ("package" "stnu-generators" "scheduling")))
+  :depends-on (#:cl-randist
+               #:trivial-benchmark
+               #:kirk-v2))
