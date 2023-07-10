@@ -83,8 +83,8 @@
     (multiple-value-bind (controllable-p fdc-stnu full-rev-graph gamma)
         (sched:is-delay-controllable scheduler vdc-stnu)
 
-      ;; we're assuming the input STNU is VDC
-      (declare (ignore controllable-p))
+      (unless controllable-p
+        (error "Uncontrollable variable-delay STNU passed to dynamic scheduler"))
 
       (setf (vdc-stnu-of scheduler) vdc-stnu)
       (setf (fdc-stnu-of scheduler) fdc-stnu)

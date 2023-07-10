@@ -1,6 +1,7 @@
 (uiop:define-package #:kirk-v2/dispatcher
   (:use #:cl)
   (:local-nicknames (#:alex #:alexandria)
+                    (#:benchmark #:trivial-benchmark)
                     (#:doc #:40ants-doc)
                     (#:exec #:mtk-executive)
                     (#:queue #:safe-queue)
@@ -8,7 +9,11 @@
                     (#:tn #:temporal-networks)
                     (#:time #:local-time))
   (:export #:dynamic-dispatcher
-           #:simulated-dispatcher
+           #:benchmarking-dynamic-dispatcher
+           #:dispatch-driver
+           #:mtk-executive-event-driver
+
+           ;; dispatcher methods
            #:run-dispatcher
            #:observe-event!
            #:execute-now!
@@ -16,6 +21,7 @@
            #:waiting?
            #:all-events
            #:commitments
-           #:set-start-timestamp))
+           #:set-start-timestamp
+           #:done-p))
 
 (in-package #:kirk-v2/dispatcher)

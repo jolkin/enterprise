@@ -14,7 +14,11 @@
 (in-package #:kirk-v2/dispatcher)
 
 (defclass dynamic-dispatcher (dispatcher)
-  ((%scheduler)
+  ((%scheduler
+    :initarg :scheduler
+    :initform nil
+    :accessor scheduler-of
+    :documentation "Dynamic scheduler. If provided, will override a given plan")
    (start-timestamp
     :initform nil
     :accessor start-timestamp-of
@@ -72,18 +76,24 @@
     simply result in an updated schedule."))
 
 (defmethod initialize-instance :after ((dispatcher dynamic-dispatcher) &key (plan nil))
-  (when (not (null plan)) (init-scheduler dispatcher plan)))
+  ;; only create a scheduler if one wasn't provided and we have a state plan
+  (when (and (null (slot-value dispatcher '%scheduler))
+             (not (null plan)))
+    (init-scheduler dispatcher plan))
 
-(defmethod init-scheduler ((dispatcher dynamic-dispatcher) plan)
-  (setf (slot-value dispatcher '%scheduler)
-        (make-instance 'sched:dynamic-scheduler :state-plan plan
-                                                :tolerance (tolerance-of dispatcher)
-                                                :verbose (verbosep dispatcher)))
+  ;; tell the clock how to run the dispatcher
   (let* ((status (make-dispatch-status)))
     (when (null (start-timestamp-of dispatcher))
       (set-start-timestamp dispatcher))
     (mtk-executive:register-tick (clock-of dispatcher)
                                  #'(lambda () (tick dispatcher status)))))
+
+(defmethod init-scheduler ((dispatcher dynamic-dispatcher) plan)
+  (when (null (slot-value dispatcher '%scheduler))
+    (setf (slot-value dispatcher '%scheduler)
+          (make-instance 'sched:dynamic-scheduler :state-plan plan
+                                                  :tolerance (tolerance-of dispatcher)
+                                                  :verbose (verbosep dispatcher)))))
 
 (defmethod observe-event! ((dispatcher dynamic-dispatcher) event-id)
   "A contingent event has been seen and we need to update the schedule accordingly. Mark the
@@ -341,10 +351,6 @@
 
         ;; events were definitely dispatched. return t to indicate we can continue
         t))))
-
-;; (defmethod tick :after ((dispatcher dynamic-dispatcher) status)
-;;   "Run code after each tick of the dispatcher"
-;;   (tick-callback dispatcher status))
 
 (defmethod print-when-verbose ((dispatcher dynamic-dispatcher) &rest message)
   "Print something if the user wants a lot of timestamped debug info"

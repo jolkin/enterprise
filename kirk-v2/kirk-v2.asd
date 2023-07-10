@@ -76,7 +76,7 @@
   :defsystem-depends-on ((:version #:mtk-asdf "0.1.1"))
   :pathname "src/dispatcher"
   :depends-on ("40ants-doc"
-               "bordeaux-threads" "cl-ansi-text" "drakma" "jsown" "safe-queue"
+               "bordeaux-threads" "cl-ansi-text" "drakma" "jsown" "safe-queue" "trivial-benchmark"
                "odo" "temporal-networks"
                "kirk-v2/scheduler")
   :components ((:file "package")
@@ -84,7 +84,7 @@
                (:file "driver" :depends-on ("package"))
                (:file "event-dispatcher" :depends-on ("base"))
                (:file "dynamic-dispatcher" :depends-on ("base" "event-dispatcher"))
-               (:file "simulated-dispatcher" :depends-on ("base" "event-dispatcher" "dynamic-dispatcher"))
+               (:file "benchmarking-dynamic-dispatcher" :depends-on ("base" "event-dispatcher" "dynamic-dispatcher"))
                (:file "mtk-executive-driver" :depends-on ("driver" "event-dispatcher" "dynamic-dispatcher"))))
 
 (defsystem #:kirk-v2/planner
@@ -161,6 +161,7 @@
                (:file "stnu-generators" :depends-on ("package"))
                (:file "scheduling" :depends-on ("package" "stnu-generators"))
                (:file "main" :depends-on ("package" "stnu-generators" "scheduling")))
-  :depends-on (#:cl-randist
+  :depends-on (#:bordeaux-threads
+               #:cl-randist
                #:trivial-benchmark
                #:kirk-v2))

@@ -9,11 +9,13 @@
                           :cffi
                           :cl-ansi-term
                           :cl-ansi-text
+                          :cl-csv
                           :cl-dot
                           :cl-fad
                           :cl-heap
                           :cl-json
                           :cl-ppcre
+                          :cl-randist
                           :cl-semver
                           :cl-singleton-mixin
                           :cl-store

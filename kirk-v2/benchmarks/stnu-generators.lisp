@@ -13,13 +13,17 @@
           (make-symbol (format nil "Confirm:~A:~A" i j)))
     activities))
 
-(defun generate-xeva-parallel-install-stnu-with-random-links (num-activities num-ev)
+(defun randint (max)
+  "Get a random integer in [0, max]"
+  (round (* max (cl-randist:random-uniform))))
+
+(defun make-random-installation-stnu (num-activities num-ev)
   "Generate a parallel dish installation with random-ish links"
   (let* ((stnu (tn:make-simple-temporal-network-with-uncertainty :stnu))
          (all-activities (loop :for i :from 0 :to (1- num-ev)
                                :collect (loop :for j :from 0 :to (1- num-activities)
                                               :collect (make-symbols-hash-parallel-install i j))))
-         (limiting-consumable (* num-activities (+ 50 (random 11)))))
+         (limiting-consumable (* num-activities (+ 50 (randint 10)))))
 
     ;; limiting consumable across the whole STNU
     (make-instance 'tn:simple-temporal-constraint
@@ -42,8 +46,8 @@
                              :upper-bound +inf+)))
 
         ;; traverse
-        (let* ((lower-bound (random 1))
-               (upper-bound (+ 10 (random 11)))
+        (let* ((lower-bound 0)
+               (upper-bound (+ 10 (randint 10)))
                (activities (elt (elt all-activities i) j)))
           (make-instance 'tn:simple-contingent-temporal-constraint
                          :network stnu
@@ -53,8 +57,8 @@
                          :upper-bound upper-bound))
 
         ;; install the dish
-        (let* ((lower-bound (random 1))
-               (upper-bound (+ lower-bound 10 (random 6)))
+        (let* ((lower-bound (randint 1))
+               (upper-bound (+ lower-bound 10 (randint 5)))
                (activities (elt (elt all-activities i) j)))
           (make-instance 'tn:simple-temporal-constraint
                          :network stnu
@@ -64,8 +68,8 @@
                          :upper-bound upper-bound))
 
         ;; confirm the installation
-        (let* ((max-obs-delay (* 1 (cl-randist:random-exponential 7.5d0)))
-               (upper-bound (random 21)))
+        (let* ((max-obs-delay (randint 9))
+               (upper-bound (randint 20)))
           (make-instance 'tn:simple-contingent-temporal-constraint
                          :network stnu
                          :from-event (gethash 'install (elt (elt all-activities i) j))
@@ -92,9 +96,9 @@
 
         (if (< j (1- num-activities))
             ;; wrap up this activity
-            (let* ((lower-bound (random 11))
+            (let* ((lower-bound (randint 10))
                    ;; ub - lb must be >= than the confirmation delay for DelC
-                   (upper-bound (+ lower-bound 4 (random 7))))
+                   (upper-bound (+ lower-bound 4 (randint 6))))
               (let ((activities (elt (elt all-activities i) j))
                     (next-event (gethash 'start (elt (elt all-activities i) (1+ j)))))
                 (make-instance 'tn:simple-temporal-constraint
@@ -113,5 +117,4 @@
                              :lower-bound 0
                              :upper-bound +inf+)))))
 
-    (values stnu
-            (tc:variable-delay-controllable? stnu))))
+    (values stnu (tc:variable-delay-controllable? stnu))))

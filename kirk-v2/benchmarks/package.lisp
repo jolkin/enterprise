@@ -5,7 +5,8 @@
           #:kirk-v2
           #:rmpl
           #:%kirk-v2/scheduler/dynamic)
-    (:local-nicknames (#:benchmark #:trivial-benchmark)
+    (:local-nicknames (#:bt #:bordeaux-threads)
+                      (#:benchmark #:trivial-benchmark)
                       (#:utils #:%kirk-v2/scheduler/utils)
                       (#:sched #:kirk-v2/scheduler)
                       (#:disp #:kirk-v2/dispatcher)
