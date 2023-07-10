@@ -58,14 +58,16 @@
                    controllable-p))
     vdc-stnu))
 
-;; TODO write to a CSV
-
 (defun dynamic-scheduling-1 ()
-  (let* ((results (make-hash-table :test #'equal)))
+  (let* ((csv-name #p"scheduling-tick-stats.csv")
+         (results (list (list "Events" "Avg Runtime" "Max Runtime")))
+         (stats (make-hash-table :test #'equal)))
     (loop :for i :from 1 :upto 5 :do
       (loop :for j :from 1 :upto 5 :do
         (let* ((timer (benchmark:make-timer))
-               (vdc-stnu (find-vdc-stnu i j)))
+               (vdc-stnu (find-vdc-stnu i j))
+               (num-events (+ 2 (* 4 i j))) ; 4 events per activity
+               (row ()))
           (format t "Found ~Dx~D STNU~%" i j)
           (loop :repeat 1
                 :do (let* ((clock (exec:make-clock (list :simulated-clock
@@ -77,9 +79,20 @@
                       (exec:stop-ticking clock)))
 
           ;; in seconds
-          (format t "REPORT ---------------- ~D Activities, ~D Astronauts ---------------~%" i j)
-          (benchmark:report timer)
-          ;; (benchmark:do-metrics (metric timer)
-          ;;   (format t "~A Average: ~A~%" (class-of metric)
-          ;;           (benchmark:compute :average metric)))
-          )))))
+          ;; (format t "REPORT ---------------- ~D Activities, ~D Astronauts ---------------~%" i j)
+          ;; (benchmark:report timer)
+
+          (benchmark:do-metrics (metric timer)
+            (when (equal (type-of metric) 'benchmark:user-run-time)
+
+              ;; (print (mapcar (lambda (a)
+              ;;                  (typecase a
+              ;;                    (symbol (format NIL "~a" a))
+              ;;                    (fixnum (format NIL "~d" a))
+              ;;                    (T (format NIL "~f" (benchmark:round-to a 9)))))
+              ;;                (benchmark:compute benchmark:*default-computations* metric)))
+
+              (format t "Average: ~f, Max ~f, stdev ~f~%"
+                      (benchmark:compute :average metric)
+                      (benchmark:compute :maximum metric)
+                      (benchmark:compute :deviation metric)))))))))
