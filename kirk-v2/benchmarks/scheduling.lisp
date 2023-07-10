@@ -59,21 +59,21 @@
     vdc-stnu))
 
 (defun dynamic-scheduling-1 ()
-  (let* ((csv-name #p"scheduling-tick-stats.csv")
-         (results (list (list "Events" "Avg Runtime" "Max Runtime")))
-         (stats (make-hash-table :test #'equal)))
-    (loop :for i :from 1 :upto 5 :do
-      (loop :for j :from 1 :upto 5 :do
+  (let* ((csv-name #p"schedule-update-tick-stats.csv")
+         (results (list (list "Events" "Avg Runtime" "Max Runtime" "Std Dev")))
+         ;; (stats (make-hash-table :test #'equal))
+         )
+    (loop :for i :from 1 :upto 8 :do
+      (loop :for j :from 1 :upto 8 :do
         (let* ((timer (benchmark:make-timer))
                (vdc-stnu (find-vdc-stnu i j))
-               (num-events (+ 2 (* 4 i j))) ; 4 events per activity
-               (row ()))
+               (num-events (+ 2 (* 4 i j)))) ; 4 events per activity
           (format t "Found ~Dx~D STNU~%" i j)
-          (loop :repeat 1
+          (loop :repeat 10
                 :do (let* ((clock (exec:make-clock (list :simulated-clock
                                                          :sleep-duration 0.5)))
                            (dynamic-dispatcher (make-dispatcher clock vdc-stnu)))
-                      (setf (disp::tick-timer-of dynamic-dispatcher) timer)
+                      (setf (disp::schedule-update-timer-of dynamic-dispatcher) timer)
                       (exec:start-ticking clock)
                       (loop :until (disp:done-p dynamic-dispatcher))
                       (exec:stop-ticking clock)))
@@ -92,7 +92,11 @@
               ;;                    (T (format NIL "~f" (benchmark:round-to a 9)))))
               ;;                (benchmark:compute benchmark:*default-computations* metric)))
 
-              (format t "Average: ~f, Max ~f, stdev ~f~%"
-                      (benchmark:compute :average metric)
-                      (benchmark:compute :maximum metric)
-                      (benchmark:compute :deviation metric)))))))))
+              (setf results
+                    (append results (list
+                                     (list num-events
+                                           (format nil "~f" (benchmark:compute :average metric))
+                                           (format nil "~f" (benchmark:compute :maximum metric))
+                                           (format nil "~f" (benchmark:compute :deviation metric)))))))))))
+
+    (cl-csv:write-csv results :stream csv-name)))

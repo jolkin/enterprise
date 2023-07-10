@@ -1,23 +1,33 @@
 (in-package #:kirk-v2/dispatcher)
 
 (defclass benchmarking-dynamic-dispatcher (dynamic-dispatcher)
-  ((tick-timer
-    :initarg :tick-timer
+  ((observe-event-timer
+    :initarg :observe-event-timer
     :initform nil
-    :accessor tick-timer-of
-    :documentation "Optional benchmarking timer for ticks")
+    :accessor observe-event-timer-of
+    :documentation "Optional benchmarking timer for observing events")
    (schedule-update-timer
     :initarg :schedule-update-timer
     :initform nil
     :accessor schedule-update-timer-of
-    :documentation "Optional benchmarking timer for schedule-updates"))
+    :documentation "Optional benchmarking timer for schedule updates"))
   (:documentation
    "A dynamic dispatcher that runs with a simulated clock. Good for simulating a schedule without
     waiting for real time to elapse"))
 
-(defmethod tick :around ((dispatcher benchmarking-dynamic-dispatcher) status)
-  "Benchmark a tick"
-  (let ((timer (tick-timer-of dispatcher)))
+(defmethod update-schedule! ((dispatcher benchmarking-dynamic-dispatcher) event-id elapsed-time)
+  "Benchmark a schedule update"
+  (let ((timer (schedule-update-timer-of dispatcher)))
+    (if (not (null timer))
+        ;; time it
+        (benchmark:with-sampling (timer)
+          (call-next-method))
+        ;; don't time it
+        (call-next-method))))
+
+(defmethod observe-event! ((dispatcher benchmarking-dynamic-dispatcher) event-id)
+  "Benchmark event observations"
+  (let ((timer (observe-event-timer-of dispatcher)))
     (if (not (null timer))
         ;; time it
         (benchmark:with-sampling (timer)
