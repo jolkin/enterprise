@@ -162,6 +162,7 @@
                (:file "scheduling" :depends-on ("package" "stnu-generators"))
                (:file "main" :depends-on ("package" "stnu-generators" "scheduling")))
   :depends-on (#:bordeaux-threads
+               #:cl-csv
                #:cl-randist
                #:trivial-benchmark
                #:kirk-v2))

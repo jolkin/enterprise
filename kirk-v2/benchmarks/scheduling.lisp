@@ -59,44 +59,62 @@
     vdc-stnu))
 
 (defun dynamic-scheduling-1 ()
-  (let* ((csv-name #p"schedule-update-tick-stats.csv")
-         (results (list (list "Events" "Avg Runtime" "Max Runtime" "Std Dev")))
-         ;; (stats (make-hash-table :test #'equal))
-         )
-    (loop :for i :from 1 :upto 8 :do
-      (loop :for j :from 1 :upto 8 :do
-        (let* ((timer (benchmark:make-timer))
-               (vdc-stnu (find-vdc-stnu i j))
-               (num-events (+ 2 (* 4 i j)))) ; 4 events per activity
-          (format t "Found ~Dx~D STNU~%" i j)
-          (loop :repeat 10
-                :do (let* ((clock (exec:make-clock (list :simulated-clock
-                                                         :sleep-duration 0.5)))
-                           (dynamic-dispatcher (make-dispatcher clock vdc-stnu)))
-                      (setf (disp::schedule-update-timer-of dynamic-dispatcher) timer)
-                      (exec:start-ticking clock)
-                      (loop :until (disp:done-p dynamic-dispatcher))
-                      (exec:stop-ticking clock)))
+  (let* ((results (list (list "N" "K" "Avg Runtime" "Max Runtime" "Total Runtime" "Std Dev")))
+         (max-i 8)
+         (max-j 8)
+         (results-lock (bt:make-lock))
+         (completed 0)
+         (csv-name #p"schedule-update-tick-stats-8x8-v2.csv"))
+    (loop :for i :from 1 :upto max-i :do
+      (loop :for j :from 1 :upto max-j :do
+        (bt:make-thread
+         (lambda ()
+           (let* ((my-i i)
+                  (my-j j)
+                  (timer (benchmark:make-timer))
+                  (vdc-stnu (find-vdc-stnu my-i my-j))
+                  (N (+ 2 (* 4 my-i my-j))) ; 4 events per activity + all:start + all:end
+                  (K (* 2 my-i my-j))) ; 2 ctg events per activity
+             (format t "Found ~Dx~D STNU~%" my-i my-j)
+             (loop :repeat 1
+                   :do (let* ((clock (exec:make-clock (list :simulated-clock
+                                                            :sleep-duration 0.5)))
+                              (dynamic-dispatcher (make-dispatcher clock vdc-stnu)))
+                         (setf (disp::schedule-update-timer-of dynamic-dispatcher) timer)
+                         (exec:start-ticking clock)
+                         (loop :until (disp:done-p dynamic-dispatcher))
+                         (exec:stop-ticking clock)))
 
-          ;; in seconds
-          ;; (format t "REPORT ---------------- ~D Activities, ~D Astronauts ---------------~%" i j)
-          ;; (benchmark:report timer)
+             ;; TODO could make the constraints easier to satisfy for the purpose of benchmarking
 
-          (benchmark:do-metrics (metric timer)
-            (when (equal (type-of metric) 'benchmark:user-run-time)
+             ;; in seconds
+             (format t "---------------- ~D Activities, ~D Astronauts ---------------~%"
+                     my-i my-j)
+             (benchmark:report timer)
 
-              ;; (print (mapcar (lambda (a)
-              ;;                  (typecase a
-              ;;                    (symbol (format NIL "~a" a))
-              ;;                    (fixnum (format NIL "~d" a))
-              ;;                    (T (format NIL "~f" (benchmark:round-to a 9)))))
-              ;;                (benchmark:compute benchmark:*default-computations* metric)))
+             (benchmark:do-metrics (metric timer)
+               (when (equal (type-of metric) 'benchmark:user-run-time)
 
-              (setf results
-                    (append results (list
-                                     (list num-events
-                                           (format nil "~f" (benchmark:compute :average metric))
-                                           (format nil "~f" (benchmark:compute :maximum metric))
-                                           (format nil "~f" (benchmark:compute :deviation metric)))))))))))
+                 ;; (print (mapcar (lambda (a)
+                 ;;                  (typecase a
+                 ;;                    (symbol (format NIL "~a" a))
+                 ;;                    (fixnum (format NIL "~d" a))
+                 ;;                    (T (format NIL "~f" (benchmark:round-to a 9)))))
+                 ;;                (benchmark:compute benchmark:*default-computations* metric)))
 
+                 (let ((new-row (list
+                                 (list N K
+                                       (format nil "~f" (benchmark:compute :average metric))
+                                       (format nil "~f" (benchmark:compute :maximum metric))
+                                       (format nil "~f" (benchmark:compute :total metric))
+                                       (format nil "~f" (benchmark:compute :deviation metric))))))
+                   ;; (format t "~A~%" new-row)
+                   (bt:with-lock-held (results-lock)
+                     (setf results (append results new-row))
+                     (incf completed)
+                     (format t "Completed: ~D/~D" completed (* max-i max-j)))))))))))
+
+    (loop :until (equal completed (* max-i max-j)))
     (cl-csv:write-csv results :stream csv-name)))
+
+;; (1/4) N (N + 1)^2
