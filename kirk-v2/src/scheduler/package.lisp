@@ -30,6 +30,7 @@
   (:export
    #:dynamic-scheduler
    #:update-schedule!
+   #:print-stnus
    #:freeze-ctg
    #:get-next-rted
    #:get-commitments
@@ -45,7 +46,8 @@
    #:rewrite-stnu
    #:is-delay-controllable
    #:partial-assignments
-   #:executed-events-of)
+   #:executed-events-of
+   #:gamma-of)
   ;; provided by delay/
   (:export
    #:delay-scheduler

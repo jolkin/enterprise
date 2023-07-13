@@ -84,6 +84,7 @@
    #:scaled-wall-clock
    #:seconds-elapsed
    #:send-message
+   #:set-clock-time
    #:simple-error-message
    #:simple-execution-context-class
    #:simple-executive

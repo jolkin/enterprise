@@ -1,16 +1,4 @@
-(uiop:define-package #:kirk-v2-tests/dynamic-dispatching
-    (:use #:cl
-          #:alexandria
-          #:fiveam
-          #:kirk-v2
-          #:%kirk-v2/scheduler/dynamic
-          #:kirk-v2-tests)
-    (:local-nicknames (#:sched #:kirk-v2/scheduler)
-                      (#:disp #:kirk-v2/dispatcher)
-                      (#:exec #:mtk-executive))
-    (:import-from #:fiveam #:is #:is-true #:is-false))
-
-(in-package #:kirk-v2-tests/dynamic-dispatching)
+(in-package #:kirk-v2-tests)
 
 (fiveam:def-suite :kirk-v2/dynamic-dispatching :in :kirk-v2)
 (fiveam:in-suite :kirk-v2/dynamic-dispatching)
@@ -377,3 +365,113 @@
 
     (is-true (equal (gethash "GET-COFFEE" (history-of driver)) 40)
              "GET-COFFEE should have been executed at 40")))
+
+(defun make-dispatcher (clock vdc-stnu &key (verbose nil))
+  "Make a dispatcher with a simulated clock and driver that immediately confirms execution"
+  (let* ((mailbox (safe-queue:make-mailbox))
+         (driver (make-instance 'disp:dispatch-driver
+                                :clock clock
+                                :mailbox mailbox))
+         (scheduler (make-instance 'sched:dynamic-scheduler
+                                   :vdc-stnu vdc-stnu
+                                   :tolerance 0.5
+                                   :verbose verbose))
+         (dynamic-dispatcher (make-instance 'disp:benchmarking-dynamic-dispatcher
+                                            :scheduler scheduler
+                                            :driver driver
+                                            :clock clock
+                                            :mailbox mailbox
+                                            :optimistic t
+                                            :tolerance 0.5
+                                            :epsilon 0.5
+                                            :verbose verbose)))
+    dynamic-dispatcher))
+
+(fiveam:def-test dynamic-dispatcher-optimistic-rescheduling-deep-dive ()
+  ;; test that each iteration of the dispatcher is doing what it should when it tries to rewrite the STNU
+
+  (let* ((vdc-stnu (get-installation-stnu))
+         (clock (exec:make-clock :simulated-clock))
+         (dispatcher (make-dispatcher clock vdc-stnu))
+         (start-stamp (exec:clock-timestamp clock))
+         (status (disp::make-dispatch-status))
+         (history (disp::history-of dispatcher)))
+
+    (sched::print-stnus (disp::scheduler-of dispatcher))
+    (maphash #'(lambda (event-ctg bounds)
+                 (format t "~A in ~A~%" event-ctg bounds))
+             (disp:commitments dispatcher))
+
+    ;;; Useful for seeing nominal schedule
+    ;; (exec:start-ticking clock)
+    ;; (loop :until (disp:done-p dispatcher))
+    ;; (exec:stop-ticking clock)
+    ;;
+    ;; (maphash #'(lambda (event-id time)
+    ;;              (format t "~A at ~A~%" event-id time))
+    ;;          (disp::history-of dispatcher))
+    ;;
+    ;;; Nominal Schedule
+    ;; ALL:START at 0
+    ;; Start:0:0 0
+    ;; Start:1:0 0
+    ;; ++LOWER-Traverse:1:0-REWOL++ 0
+    ;; ++LOWER-Traverse:0:0-REWOL++ 0
+    ;; Install:0:0 15
+    ;; Traverse:1:0 15
+    ;; Traverse:0:0 15
+    ;; ++LOWER-Confirm:0:0-REWOL++ 20
+    ;; Install:1:0 25
+    ;; Start:0:1 25
+    ;; Confirm:0:0 25
+    ;; ++LOWER-Traverse:0:1-REWOL++ 25
+    ;; ++LOWER-Confirm:1:0-REWOL++ 30
+    ;; Start:1:1 35
+    ;; ++LOWER-Traverse:1:1-REWOL++ 35
+    ;; Confirm:1:0 35
+    ;; Install:0:1 40
+    ;; Traverse:0:1 40
+    ;; ++LOWER-Confirm:0:1-REWOL++ 45
+    ;; Install:1:1 50
+    ;; Confirm:0:1 50
+    ;; Traverse:1:1 50
+    ;; ++LOWER-Confirm:1:1-REWOL++ 55
+    ;; ALL:END at 60
+
+    ;; t = 0
+    (exec:tick clock)
+
+    (is-true (exec::should-tick-p clock)
+             "The dispatcher can continue after the first tick")
+
+    (is-true (equal (hash-table-count history) 5)
+             "First 5 events scheduled")
+
+    (exec:set-clock-time clock 14)
+    (exec:tick clock)
+
+    (is-true (equal (hash-table-count history) 5)
+             "No more events scheduled yet")
+
+    (exec:set-clock-time clock 14.5)
+    (exec:tick clock)
+
+    (is-true (equal (hash-table-count history) 8)
+             "Next 3 events scheduled b/c preempt is 0.5")
+
+    (exec:set-clock-time clock 15)
+    (exec:tick clock)
+
+    (is-true (equal (hash-table-count history) 8)
+             "Still at 8 events scheduled")
+
+    (exec:set-clock-time clock 20)
+    (exec:tick clock)
+
+    (is-true (disp:observe-event! dispatcher "Confirm:0:0")
+             "We can observe Confirm:0:0 early")
+
+    (is-true (equal (hash-table-count history) 10)
+             "Confirm:0:0 and lower normalized Confirm:0:0 scheduled")
+
+    ))

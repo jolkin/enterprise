@@ -44,3 +44,6 @@ be addressed."))
 
 (defmethod stop-ticking ((clock simulated-clock))
   (setf (should-tick-p clock) nil))
+
+(defmethod set-clock-time ((clock simulated-clock) seconds)
+  (setf (simulated-clock-time clock) seconds))

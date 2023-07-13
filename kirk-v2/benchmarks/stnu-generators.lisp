@@ -23,6 +23,7 @@
          (all-activities (loop :for i :from 0 :to (1- num-ev)
                                :collect (loop :for j :from 0 :to (1- num-activities)
                                               :collect (make-symbols-hash-parallel-install i j))))
+         (early-observations (make-hash-table :test #'equal))
          (limiting-consumable (* num-activities (+ 50 (randint 10)))))
 
     ;; limiting consumable across the whole STNU
@@ -67,17 +68,24 @@
                          :lower-bound lower-bound
                          :upper-bound upper-bound))
 
-        ;; confirm the installation
+        ;; confirm the installation. lemma 3 or 4 will apply depending on obs delay and upper bound
         (let* ((max-obs-delay (randint 9))
-               (upper-bound (randint 20)))
+               (upper-bound (randint 20))
+               (install-event (gethash 'install (elt (elt all-activities i) j)))
+               (confirm-event (gethash 'confirm (elt (elt all-activities i) j)))
+               (lemma-4-p (and (plusp max-obs-delay) (> upper-bound max-obs-delay))))
           (make-instance 'tn:simple-contingent-temporal-constraint
                          :network stnu
-                         :from-event (gethash 'install (elt (elt all-activities i) j))
-                         :to-event (gethash 'confirm (elt (elt all-activities i) j))
+                         :from-event install-event
+                         :to-event confirm-event
                          :lower-bound 0
                          :upper-bound upper-bound
                          :min-observation-delay 0
-                         :max-observation-delay max-obs-delay))
+                         :max-observation-delay max-obs-delay)
+          ;; record an observation time that would cause buffering
+          (when lemma-4-p
+            (setf (gethash (string install-event) early-observations)
+                  (list (string confirm-event) (1- max-obs-delay)))))
 
         ;; let the next EV know they can confirm so long as its not the first EV on the first activity
         (if (and
@@ -117,4 +125,8 @@
                              :lower-bound 0
                              :upper-bound +inf+)))))
 
-    (values stnu (tc:variable-delay-controllable? stnu))))
+    (values stnu (tc:variable-delay-controllable? stnu) early-observations)))
+
+(defun make-alternating-series (num-activities)
+  "Make a string of predictable (non-random), alternating free and ctg constraints"
+  )

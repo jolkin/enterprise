@@ -1,0 +1,118 @@
+(in-package #:kirk-v2-tests)
+
+(defun make-symbols-hash-parallel-install (i j)
+  "Create a hash of all the symbols for EV i activity j"
+  (let ((activities (make-hash-table)))
+    (setf (gethash 'start activities)
+          (make-symbol (format nil "Start:~A:~A" i j)))
+    (setf (gethash 'traverse activities)
+          (make-symbol (format nil "Traverse:~A:~A" i j)))
+    (setf (gethash 'install activities)
+          (make-symbol (format nil "Install:~A:~A" i j)))
+    (setf (gethash 'confirm activities)
+          (make-symbol (format nil "Confirm:~A:~A" i j)))
+    activities))
+
+(defun get-installation-stnu ()
+  "A deterministic version of a 2x2 installation STNU"
+  (let* ((num-ev 2)
+         (num-activities 2)
+         (stnu (tn:make-simple-temporal-network-with-uncertainty :stnu))
+         (all-activities (loop :for i :from 0 :to num-ev
+                               :collect (loop :for j :from 0 :to num-activities
+                                              :collect (make-symbols-hash-parallel-install i j))))
+         (limiting-consumable (* num-activities 50)))
+
+    ;; limiting consumable across the whole STNU
+    (make-instance 'tn:simple-temporal-constraint
+                   :network stnu
+                   :from-event (intern "ALL:START")
+                   :to-event (intern "ALL:END")
+                   :lower-bound 0
+                   :upper-bound limiting-consumable)
+
+    (dotimes (i num-ev)
+      (dotimes (j num-activities)
+        (if (= j 0)
+            ;; The first activity for this EV should attach to the start of the STNU
+            (let ((activities (elt (elt all-activities i) j)))
+              (make-instance 'tn:simple-temporal-constraint
+                             :network stnu
+                             :from-event (intern "ALL:START")
+                             :to-event (gethash 'start activities)
+                             :lower-bound 0
+                             :upper-bound +inf+)))
+
+        ;; traverse
+        (let* ((lower-bound 0)
+               (upper-bound 15)
+               (activities (elt (elt all-activities i) j)))
+          (make-instance 'tn:simple-contingent-temporal-constraint
+                         :network stnu
+                         :from-event (gethash 'start activities)
+                         :to-event (gethash 'traverse activities)
+                         :lower-bound lower-bound
+                         :upper-bound upper-bound))
+
+        ;; install the dish
+        (let* ((lower-bound 0)
+               (upper-bound 10)
+               (activities (elt (elt all-activities i) j)))
+          (make-instance 'tn:simple-temporal-constraint
+                         :network stnu
+                         :from-event (gethash 'traverse activities)
+                         :to-event (gethash 'install activities)
+                         :lower-bound lower-bound
+                         :upper-bound upper-bound))
+
+        ;; confirm the installation
+        (let* ((max-obs-delay 5)
+               (upper-bound 10))
+          (make-instance 'tn:simple-contingent-temporal-constraint
+                         :network stnu
+                         :from-event (gethash 'install (elt (elt all-activities i) j))
+                         :to-event (gethash 'confirm (elt (elt all-activities i) j))
+                         :lower-bound 0
+                         :upper-bound upper-bound
+                         :min-observation-delay 0
+                         :max-observation-delay max-obs-delay))
+
+        ;; let the next EV know they can confirm so long as its not the first EV on the first activity
+        (if (and
+             ;; its not the last EV on the last activity
+             (< j (1- num-activities)) (< i (1- num-ev)))
+            (let* ((other-i (mod (1+ i) num-ev)) ;; the next EV in the list
+                   (other-j (if (= other-i 0) (1+ j) j)) ;; if the next EV is the first, then increment the activity
+                   (activities (elt (elt all-activities i) j))
+                   (other-activities (elt (elt all-activities other-i) other-j)))
+              (make-instance 'tn:simple-temporal-constraint
+                             :network stnu
+                             :from-event (gethash 'confirm activities)
+                             :to-event (gethash 'install other-activities)
+                             :lower-bound 0
+                             :upper-bound +inf+)))
+
+        (if (< j (1- num-activities))
+            ;; wrap up this activity
+            (let* ((lower-bound 0)
+                   ;; ub - lb must be >= than the confirmation delay for DelC
+                   (upper-bound 10))
+              (let ((activities (elt (elt all-activities i) j))
+                    (next-event (gethash 'start (elt (elt all-activities i) (1+ j)))))
+                (make-instance 'tn:simple-temporal-constraint
+                               :network stnu
+                               :from-event (gethash 'confirm activities)
+                               :to-event next-event
+                               :lower-bound lower-bound
+                               :upper-bound upper-bound)))
+
+            ;; this is the last activity so take your time wrapping up the EVA
+            (let ((activities (elt (elt all-activities i) j)))
+              (make-instance 'tn:simple-temporal-constraint
+                             :network stnu
+                             :from-event (gethash 'confirm activities)
+                             :to-event (intern "ALL:END")
+                             :lower-bound 0
+                             :upper-bound +inf+)))))
+
+    (values stnu (tc:variable-delay-controllable? stnu))))

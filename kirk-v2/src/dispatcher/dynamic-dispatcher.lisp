@@ -103,6 +103,7 @@
   (let* ((scheduler (scheduler-of dispatcher))
          ;; FIXME assignments should be observations!
          (assignments (sched:partial-assignments scheduler))
+         (history (history-of dispatcher))
          (executed-events (slot-value scheduler '%KIRK-V2/SCHEDULER/DYNAMIC::executed-events))
          (optimistic-p (is-optimistic dispatcher))
          (clock (clock-of dispatcher))
@@ -147,26 +148,28 @@
 
                       ;; get the new scheduler up to speed. this h-t of partial assignments won't
                       ;; include the ctg event that was just observed
-                      ;; FIXME if a fixed delay was subtracted before, wouldn't it get subtracted again??? use observations instead!
-                      (maphash #'(lambda (past-event-id time)
-                                   (sched:update-schedule! new-scheduler past-event-id time))
-                               assignments)
+                      (handler-bind ((error #'(lambda (e)
+                                                (print-when-verbose dispatcher "Optimistic update failed: error while scheduling: ~A~%" e))))
+                        (maphash #'(lambda (past-event-id time)
+                                     (sched:update-schedule! new-scheduler past-event-id time))
+                                 history)
 
-                      ;; mark executed events as executed to handle case where ctg events with inf
-                      ;; delay were marked executed but never assigned
-                      (setf (slot-value new-scheduler '%KIRK-V2/SCHEDULER/DYNAMIC::executed-events)
-                            (alex:copy-hash-table executed-events))
+                        ;; mark executed events as executed to handle case where ctg events with inf
+                        ;; delay were marked executed but never assigned
+                        (setf (slot-value new-scheduler '%KIRK-V2/SCHEDULER/DYNAMIC::executed-events)
+                              (alex:copy-hash-table executed-events))
 
-                      ;; now that we're sure the new scheduler is good and up to speed, commit it
-                      (setf (scheduler-of dispatcher) new-scheduler)
+                        ;; now that we're sure the new scheduler is good and up to speed, commit it
+                        (setf (scheduler-of dispatcher) new-scheduler)
 
-                      ;; in case the assignment to the old scheduler was buffered, update the
-                      ;; schedule again for both the contingent event and its normalized lower
-                      ;; bound. set the normalized lower bound to its lower bound. we aren't using
-                      ;; the dispatcher method for `update-schedule!' because we want to be sure the
-                      ;; new scheduler
-                      (update-schedule! dispatcher normalized-lower-bound-event-id normalized-lower-bound-event-time)
-                      (update-schedule! dispatcher event-id elapsed-time))
+                        ;; in case the assignment to the old scheduler was buffered, update the
+                        ;; schedule again for both the contingent event and its normalized lower
+                        ;; bound. set the normalized lower bound to its lower bound. we aren't using
+                        ;; the dispatcher method for `update-schedule!' because we want to be sure the
+                        ;; new scheduler
+                        (print-when-verbose dispatcher "Re-ran new STNU to the early event~%")
+                        (update-schedule! dispatcher normalized-lower-bound-event-id normalized-lower-bound-event-time)
+                        (update-schedule! dispatcher event-id elapsed-time)))
 
                     (print-when-verbose dispatcher "Optimistic update failed: not controllable~%")))
               (print-when-verbose dispatcher "Optimistic update failed: could not rewrite STNU~%"))))

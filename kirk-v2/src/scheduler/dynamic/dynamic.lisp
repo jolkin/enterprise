@@ -24,6 +24,7 @@
     :documentation "STNU with fixed observation delay that's being executed")
    (gamma
     :initform (make-hash-table :test #'equal)
+    :accessor sched:gamma-of
     :documentation "Gamma function. Fixed observation delay by event-id")
 
    (distances
@@ -90,31 +91,35 @@
       (setf (fdc-stnu-of scheduler) fdc-stnu)
 
       (when (verbosep scheduler)
-        (format t "~%VARIABLE-DELAY STNU:~%")
-        (tn:do-constraints (constraint vdc-stnu)
-          (format t "~A ~A ~A  [~A, ~A] ~A~%"
-                  (tn:name (tn:from-event constraint))
-                  (if (tn:controllable? (tn:to-event constraint)) "->" "=>")
-                  (tn:name (tn:to-event constraint))
-                  (tn:lower-bound constraint)
-                  (tn:upper-bound constraint)
-                  (if (tn:controllable? (tn:to-event constraint))
-                      " "
-                      (format nil "γ=[~A,~A]" (tn:min-observation-delay constraint) (tn:max-observation-delay constraint)))))
-
-        (format t "~%FIXED-DELAY STNU:~%")
-        (tn:do-constraints (constraint fdc-stnu)
-          (format t "~A ~A ~A  [~A, ~A] ~A~%"
-                  (tn:name (tn:from-event constraint))
-                  (if (tn:controllable? (tn:to-event constraint)) "->" "=>")
-                  (tn:name (tn:to-event constraint))
-                  (tn:lower-bound constraint)
-                  (tn:upper-bound constraint)
-                  (if (tn:controllable? (tn:to-event constraint))
-                      " "
-                      (format nil "γ=~A" (tn:min-observation-delay constraint))))))
+        (sched:print-stnus scheduler))
 
       (set-slots! scheduler fdc-stnu full-rev-graph gamma))))
+
+(defmethod sched:print-stnus ((scheduler sched:dynamic-scheduler))
+  (with-slots (vdc-stnu fdc-stnu) scheduler
+    (format t "~%VARIABLE-DELAY STNU:~%")
+    (tn:do-constraints (constraint vdc-stnu)
+      (format t "~A ~A ~A  [~A, ~A] ~A~%"
+              (tn:name (tn:from-event constraint))
+              (if (tn:controllable? (tn:to-event constraint)) "->" "=>")
+              (tn:name (tn:to-event constraint))
+              (tn:lower-bound constraint)
+              (tn:upper-bound constraint)
+              (if (tn:controllable? (tn:to-event constraint))
+                  " "
+                  (format nil "γ=[~A,~A]" (tn:min-observation-delay constraint) (tn:max-observation-delay constraint)))))
+
+    (format t "~%FIXED-DELAY STNU:~%")
+    (tn:do-constraints (constraint fdc-stnu)
+      (format t "~A ~A ~A  [~A, ~A] ~A~%"
+              (tn:name (tn:from-event constraint))
+              (if (tn:controllable? (tn:to-event constraint)) "->" "=>")
+              (tn:name (tn:to-event constraint))
+              (tn:lower-bound constraint)
+              (tn:upper-bound constraint)
+              (if (tn:controllable? (tn:to-event constraint))
+                  " "
+                  (format nil "γ=~A" (tn:min-observation-delay constraint)))))))
 
 (defmethod sched:is-delay-controllable ((scheduler sched:dynamic-scheduler) vdc-stnu)
   "Check delay controllability and return the FDC STNU, AllMax graph, and gamma"
@@ -384,12 +389,10 @@
           ;; TODO do we need to check this against the VDC STNU too?
           (when (< recorded-execution-time ctg-earliest-time)
             (setf early-ctg-event t)
-            (print-when-verbose scheduler "~A observed at ~A, earliest is ~A~%" event-id recorded-execution-time ctg-earliest-time)
+            (print-when-verbose scheduler "Might buffer - ~A observed at ~A, earliest is ~A~%" event-id recorded-execution-time ctg-earliest-time)
 
             ;; actually buffer the contingent event to its earliest time
             (setf recorded-execution-time ctg-earliest-time))))
-
-      (print-when-verbose scheduler "Scheduling ~A (~A) at ~A~%" event-id (if contingent-p "ctg" "free") recorded-execution-time)
 
       ;; enforce -D(X,Z) < T <= D(Z,X) for free events
       ;; enforce D(Z,X) - lower < T <= D(Z,X) for contingent events
@@ -409,6 +412,8 @@
                                   (too-late "Too late"))
                             (- D_XZ) D_ZX)
         (return-from %update-schedule! (values nil already-executed too-early too-late early-ctg-event nil)))
+
+      (print-when-verbose scheduler "Running Dijkstra update for ~A (~A) at ~A~%" event-id (if contingent-p "ctg" "free") recorded-execution-time)
 
       ;; mark the event executed
       (setf (gethash event-id executed-events) t)
@@ -577,12 +582,17 @@
                  (start-time (gethash (list +ZERO-POINT+ from-id) distances))
                  (elapsed-time (- execution-time start-time)))
 
-            (print-when-verbose scheduler "Before rewriting: starting with ~A [~A, ~A] gamma=[~A, ~A]~%" event-id original-lower original-upper original-gamma- original-gamma+)
+            (print-when-verbose scheduler "Before rewriting: ~A => ~A [~A, ~A] gamma=[~A, ~A]~%"
+                                from-id event-id original-lower original-upper original-gamma- original-gamma+)
 
             (destructuring-bind (lower upper gamma- gamma+ failed)
                 (sched:narrow-bounds elapsed-time original-lower original-upper original-gamma- original-gamma+)
-              (print-when-verbose scheduler "~A at ~A turns into [~A, ~A] gamma=[~A, ~A]~%" event-id execution-time lower upper gamma- gamma+)
+
+              (print-when-verbose scheduler "After rewriting: ~A => ~A [~A, ~A] gamma=[~A, ~A]~%"
+                                  from-id event-id lower upper gamma- gamma+)
+
               (when failed
+                (print-when-verbose scheduler "Failed rewrite~%")
                 (return-from sched:rewrite-stnu nil))
 
               (setf (tn:lower-bound constraint) lower)
@@ -721,12 +731,13 @@
                  (weight (tc:d-edge-weight e))
                  ;; rounding to avoid floating point errors
                  (next-weight (round-int (+ curr-distance weight))))
-            (if (< next-weight 0)
-                (progn
-                  (print "found a negative edge!")
-                  (tc:print-edge e)
-                  ;; TODO need to stop execution here otherwise we get bad error messages
-                  (return-from dijkstra-shortest-paths min-distances)))
+
+            (when (< next-weight 0)
+              (error (format nil "found a negative edge! ~A → ~A(~A) ~%"
+                             (tc::name (tc:d-edge-from-node e))
+                             (tc::name (tc:d-edge-to-node e))
+                             (tc::d-edge-weight e))))
+
             (when (or (not (second old-min-result))
                       (< next-weight (first old-min-result)))
               (setf (gethash (tn:name end) min-distances) next-weight)
