@@ -16,6 +16,7 @@
            ;; dispatcher methods
            #:run-dispatcher
            #:observe-event!
+           #:observations-of
            #:execute-now!
            #:confirm-execution!
            #:waiting?

@@ -17,6 +17,9 @@
   "Get a random integer in [0, max]"
   (round (* max (cl-randist:random-uniform))))
 
+(defun randint-in (lb ub)
+  (round (+ lb (* (- ub lb) (cl-randist:random-uniform)))))
+
 (defun make-random-installation-stnu (num-activities num-ev)
   "Generate a parallel dish installation with random-ish links"
   (let* ((stnu (tn:make-simple-temporal-network-with-uncertainty :stnu))
@@ -82,10 +85,11 @@
                          :upper-bound upper-bound
                          :min-observation-delay 0
                          :max-observation-delay max-obs-delay)
-          ;; record an observation time that would cause buffering
+          ;; record an observation time that would not cause buffering
           (when lemma-4-p
             (setf (gethash (string install-event) early-observations)
-                  (list (string confirm-event) (1- max-obs-delay)))))
+                  (list (string confirm-event)
+                        (min (1+ (randint-in max-obs-delay upper-bound)) upper-bound)))))
 
         ;; let the next EV know they can confirm so long as its not the first EV on the first activity
         (if (and

@@ -58,14 +58,14 @@
 (defun find-vdc-stnu (num-activities num-astronauts)
   "Keep generating installation STNUs of a given size until a controllable one is found"
   (let (vdc-stnu
-        early-observations)
-    (loop :until (multiple-value-bind (maybe-vdc-stnu controllable-p maybe-early-observations)
+        possible-observations)
+    (loop :until (multiple-value-bind (maybe-vdc-stnu controllable-p maybe-possible-observations)
                      (make-random-installation-stnu num-activities num-astronauts)
                    (when controllable-p
                      (setf vdc-stnu maybe-vdc-stnu)
-                     (setf early-observations maybe-early-observations))
+                     (setf possible-observations maybe-possible-observations))
                    controllable-p))
-    (values vdc-stnu early-observations)))
+    (values vdc-stnu possible-observations)))
 
 (defun dynamic-scheduling-1 ()
   (let* ((results (list (list "N" "K" "Avg Runtime" "Max Runtime" "Total Runtime" "Std Dev")))
@@ -128,10 +128,10 @@
     (cl-csv:write-csv results :stream csv-name)))
 
 (defun dynamic-scheduling-2 ()
-  "Runtime of optimistic rescheduling"
+  "Runtime of normal scheduling with observatons"
   (let* ((results (list (list "N" "K" "Samples" "Avg Runtime" "Max Runtime" "Total Runtime" "Std Dev")))
-         (max-i 1)
-         (max-j 1)
+         (max-i 5)
+         (max-j 5)
          (results-lock (bt:make-lock))
          (completed 0)
          (csv-name (make-pathname
@@ -147,62 +147,59 @@
                   (N (+ 2 (* 6 my-i my-j))) ; 4 events per activity + 2 normalized lower bounds + all:start + all:end
                   (K (* 2 my-i my-j))) ; 2 ctg events per activity
 
-             (multiple-value-bind (vdc-stnu early-observations) (find-vdc-stnu my-i my-j)
+             (multiple-value-bind (vdc-stnu possible-observations) (find-vdc-stnu my-i my-j)
                (format t "Found ~Dx~D STNU~%" my-i my-j)
-
-               (print early-obserations)
 
                (loop :repeat 1
                      :do (let* ((clock (exec:make-clock (list :simulated-clock
-                                                              :sleep-duration 1)))
+                                                              :sleep-duration 0.5)))
                                 (start-timestamp (exec:clock-timestamp clock))
-                                (dynamic-dispatcher (make-dispatcher clock vdc-stnu :verbose t))
-                                (already-triggered-early-obs))
+                                (dynamic-dispatcher (make-dispatcher clock vdc-stnu :verbose nil))
+                                (already-triggered-obs))
                            (setf (disp::observe-event-timer-of dynamic-dispatcher) timer)
 
                            ;; buffer contingent events to cause optimistic rescheduling
                            (flet ((trigger-optimistic-rescheduling ()
+                                    ;; (when already-triggered-early-obs
+                                    ;;   (return-from trigger-optimistic-rescheduling t))
 
-                                    ;; (print (disp::commitments dynamic-dispatcher))
-
-                                    (let* ((elapsed-time (exec::simulated-clock-time clock))
-                                           (history (disp::history-of dynamic-dispatcher))
-                                           (executed-events (alex:hash-table-keys history))
-                                           (early-obs-triggers (alex:hash-table-keys early-observations))
-                                           ;; all "install" events that are able to trigger early
-                                           ;; observation, have been executed, and have not already
-                                           ;; been used to trigger early execution
+                                    (let* ((observations (map 'list #'first
+                                                              (disp:observations-of dynamic-dispatcher)))
+                                           (obs-triggers (alex:hash-table-keys possible-observations))
+                                           ;; get all "install" events that are able to trigger
+                                           ;; an observation, have been executed, and have not
+                                           ;; already been used to trigger an execution
                                            (ready-install-events (set-difference
-                                                                  (intersection executed-events early-obs-triggers :test #'equal)
-                                                                  already-triggered-early-obs :test #'equal)))
+                                                                  (intersection observations obs-triggers :test #'equal)
+                                                                  already-triggered-obs :test #'equal))
+                                           (from-event-id (first ready-install-events)))
 
-                                      ;; (format t "Executed events: '~A'~%Early obs triggers: '~A'~%already triggered early obs: '~A'~%"
-                                      ;;         executed-events early-obs-triggers already-triggered-early-obs)
-                                      (format t "Time: ~D, events: ~A~%" elapsed-time ready-install-events)
-                                      ;; (loop :for evt :in ready-install-events :do
-                                      ;;       (let ))
-                                      (loop :for from-event-id :in ready-install-events :do
-                                        (destructuring-bind (to-event-id time-delta) (gethash from-event-id early-observations)
-                                          (let* ((event-ctg (list from-event-id nil)) ; we're always looking for a free event before the contingent event we want to observe early
+                                      ;; (format t "BENCH: Event to observe: ~A (+~A)~%"
+                                      ;;         from-event-id (if (not (null from-event-id))
+                                      ;;                           (second (gethash from-event-id possible-observations))
+                                      ;;                           "n/a"))
+
+                                      (when (not (null from-event-id))
+                                        (destructuring-bind (to-event-id time-delta)
+                                            (gethash from-event-id possible-observations)
+                                          (let* ((elapsed-time (exec::simulated-clock-time clock))
+                                                 (event-ctg (list from-event-id nil)) ; we're always looking for a free event before the contingent event we want to observe
                                                  (commitment (gethash event-ctg (disp::commitments dynamic-dispatcher)))
                                                  (from-event-execution-time
                                                    ;; after execution, the commitment should be (lb ub) where lb=ub
                                                    (first commitment))
-                                                 (early-obs-elapsed-time (+ from-event-execution-time time-delta))
-                                                 )
-                                            (format t "BENCHMARK: Time delta: ~D, Commitment: ~A~%" time-delta commitment)
-                                            (format t "BENCHMARK: Early obs time: ~A from ~A to ~A~%"
-                                                    early-obs-elapsed-time from-event-id to-event-id)
+                                                 (obs-elapsed-time (+ from-event-execution-time time-delta)))
 
+                                            ;; (format t "BENCH: T=~D~%" elapsed-time)
 
-                                            ;; TODO make the observation!
-                                            )
-                                          ))
-                                      )
-                                    ;; TODO check early observations. if event has been recorded, make observation
-                                    ;; if prior event is executed and its delay-1 time units after its commitment, then observe ctg event
+                                            ;; (break to-event-id)
 
-                                    ;; (disp:observe-event! dynamic-dispatcher ctg-event-id)
+                                            (when (= elapsed-time obs-elapsed-time)
+                                              (format t "BENCH: Attempting observation of ~A at ~A (~A)~%"
+                                                      to-event-id obs-elapsed-time time-delta)
+                                              (when (disp:observe-event! dynamic-dispatcher to-event-id)
+                                                (setf already-triggered-obs
+                                                      (append already-triggered-obs (list from-event-id)))))))))
 
                                     ;; tell the clock it can keep running
                                     t))

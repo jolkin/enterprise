@@ -47,6 +47,10 @@
     :documentation
     "Maps events to the times at which they were dispatched to the driver. This is not the same as
      scheduler assignments!")
+   (observations
+    :initform nil
+    :accessor observations-of
+    :documentation "Ordered list of (list event-id elapsed-time) in the order that observations were made")
    (optimistic-p
     :initarg :optimistic
     :initform nil
@@ -101,9 +105,7 @@
 
    Returns - bool success"
   (let* ((scheduler (scheduler-of dispatcher))
-         ;; FIXME assignments should be observations!
-         (assignments (sched:partial-assignments scheduler))
-         (history (history-of dispatcher))
+         (observations (observations-of dispatcher))
          (executed-events (slot-value scheduler '%KIRK-V2/SCHEDULER/DYNAMIC::executed-events))
          (optimistic-p (is-optimistic dispatcher))
          (clock (clock-of dispatcher))
@@ -150,14 +152,18 @@
                       ;; include the ctg event that was just observed
                       (handler-bind ((error #'(lambda (e)
                                                 (print-when-verbose dispatcher "Optimistic update failed: error while scheduling: ~A~%" e))))
-                        (maphash #'(lambda (past-event-id time)
-                                     (sched:update-schedule! new-scheduler past-event-id time))
-                                 history)
+                        (loop :for (prev-event-id prev-elapsed-time) :in observations
+                              :unless (equal prev-event-id normalized-lower-bound-event-id)
+                                :do
+                                   (progn (format t "RESCHED: ~A~%" prev-event-id) (sched:update-schedule! new-scheduler prev-event-id prev-elapsed-time)))
+                              ;; :else :do (format t "SKIPPED: ~A~%" prev-event-id))
 
                         ;; mark executed events as executed to handle case where ctg events with inf
                         ;; delay were marked executed but never assigned
                         (setf (slot-value new-scheduler '%KIRK-V2/SCHEDULER/DYNAMIC::executed-events)
                               (alex:copy-hash-table executed-events))
+
+                        ;; (setf (gethash normalized-lower-bound-event-id (slot-value '%KIRK-V2/SCHEDULER/DYNAMIC::executed-events new-scheduler)) t)
 
                         ;; now that we're sure the new scheduler is good and up to speed, commit it
                         (setf (scheduler-of dispatcher) new-scheduler)
@@ -173,6 +179,9 @@
 
                     (print-when-verbose dispatcher "Optimistic update failed: not controllable~%")))
               (print-when-verbose dispatcher "Optimistic update failed: could not rewrite STNU~%"))))
+
+      (setf (observations-of dispatcher)
+            (append (observations-of dispatcher) (list (list event-id elapsed-time))))
 
       ;; let the caller know whether scheduling worked
       success-p)))
@@ -191,7 +200,15 @@
                                     (too-late "too late")
                                     (inf-delay "γ = ∞")))
           (progn
+            ;; record that it was scheduled
             (setf (gethash event-id (history-of dispatcher)) elapsed-time)
+
+            ;; record the observation
+            (when (null (member event-id (observations-of dispatcher)
+                                :test #'(lambda (a b) (equal a (first b)))))
+              (setf (observations-of dispatcher)
+                    (append (observations-of dispatcher) (list (list event-id elapsed-time)))))
+
             (print-when-verbose dispatcher "~A execution confirmed~%" event-id)))
       (values recorded-p already-executed early-ctg-event))))
 
@@ -344,7 +361,7 @@
 
         ;; 3.b) Update the schedule with the noop events at the exact event time
         (loop :for event-id :in noop-events
-              :do (progn (sched:update-schedule! scheduler event-id event-time)
+              :do (progn (update-schedule! dispatcher event-id event-time)
                          ;; invalidate next decision (if one exists) after updating the schedule
                          (setf (dispatch-status-next-rted status) nil)))
 
@@ -363,6 +380,6 @@
            (start-stamp (start-timestamp-of dispatcher))
            (elapsed-time (time:timestamp-difference (exec:clock-timestamp clock)
                                                     start-stamp)))
-      (format uiop:*stdout* "DISP: t=~d: " (round elapsed-time))
-      (apply 'format uiop:*stdout* message)
+      (format t "DISP: t=~d: " (round elapsed-time))
+      (apply 'format t message)
       (setf (last-message dispatcher) message))))
