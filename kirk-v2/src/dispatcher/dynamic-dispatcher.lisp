@@ -338,7 +338,7 @@
           (event-time (sched:rted-time (dispatch-status-next-rted status)))
           (event-noops (sched:rted-events (dispatch-status-next-rted status))))
 
-      (when (not (<= (- event-time elapsed-time) (epsilon-of dispatcher)))
+      (when (> (- event-time elapsed-time) (epsilon-of dispatcher))
         ;; it's too early to dispatch the next decision, so run this loop again and hopefully enough
         ;; time passes
         (return-from tick t))
@@ -357,7 +357,10 @@
                 :do (setf real-events (cons event-id real-events)))
 
         ;; 3.a) Send the real events to the driver
-        (execute-now! driver (make-instance 'batch-dispatch-events :events real-events))
+        (if (not (null driver))
+            (execute-now! driver (make-instance 'batch-dispatch-events :events real-events))
+            (loop :for event-id :in real-events :do
+              (update-schedule! dispatcher event-id elapsed-time)))
 
         ;; 3.b) Update the schedule with the noop events at the exact event time
         (loop :for event-id :in noop-events

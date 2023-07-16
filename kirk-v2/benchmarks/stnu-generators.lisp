@@ -50,7 +50,7 @@
                              :upper-bound +inf+)))
 
         ;; traverse
-        (let* ((lower-bound 0)
+        (let* ((lower-bound 1)
                (upper-bound (+ 10 (randint 10)))
                (activities (elt (elt all-activities i) j)))
           (make-instance 'tn:simple-contingent-temporal-constraint
@@ -61,7 +61,7 @@
                          :upper-bound upper-bound))
 
         ;; install the dish
-        (let* ((lower-bound (randint 1))
+        (let* ((lower-bound 1)
                (upper-bound (+ lower-bound 10 (randint 5)))
                (activities (elt (elt all-activities i) j)))
           (make-instance 'tn:simple-temporal-constraint
@@ -81,15 +81,16 @@
                          :network stnu
                          :from-event install-event
                          :to-event confirm-event
-                         :lower-bound 0
+                         :lower-bound 1
                          :upper-bound upper-bound
-                         :min-observation-delay 0
+                         :min-observation-delay 1
                          :max-observation-delay max-obs-delay)
           ;; record an observation time that would not cause buffering
           (when lemma-4-p
+            ;; (format t "[~A, ~A] range of ~A~%" max-obs-delay upper-bound (string confirm-event))
             (setf (gethash (string install-event) early-observations)
                   (list (string confirm-event)
-                        (min (1+ (randint-in max-obs-delay upper-bound)) upper-bound)))))
+                        (max (min (1+ (randint-in max-obs-delay upper-bound)) upper-bound) max-obs-delay)))))
 
         ;; let the next EV know they can confirm so long as its not the first EV on the first activity
         (if (and

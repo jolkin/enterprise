@@ -13,6 +13,7 @@
 the dispatcher) to the main dispatch thread.")
    (%driver
     :initarg :driver
+    :initform nil
     :reader driver-of)
    (%scheduler
     :accessor scheduler-of))
