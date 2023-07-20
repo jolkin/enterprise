@@ -122,8 +122,8 @@
              (upper (sched:pending-ctg-upper pending-ctg)))
         (is-true (equal event-id "COFFEE-READY")
                  "We are waiting for `COFFEE-READY'")
-        (is-true (equal lower 30)
-                 "Lower bound of 30")
+        (is-true (equal lower 35)
+                 (format nil "Lower bound of 35. Found: ~A~%" lower))
         (is-true (equal upper 35)
                  "Upper bound of 35")))
 
@@ -366,24 +366,21 @@
     (is-true (equal (gethash "GET-COFFEE" (history-of driver)) 40)
              "GET-COFFEE should have been executed at 40")))
 
-(defun make-dispatcher (clock vdc-stnu &key (verbose nil))
+(defun make-dispatcher (clock vdc-stnu &key (epsilon 0.5) (verbose nil))
   "Make a dispatcher with a simulated clock and driver that immediately confirms execution"
   (let* ((mailbox (safe-queue:make-mailbox))
-         (driver (make-instance 'disp:dispatch-driver
-                                :clock clock
-                                :mailbox mailbox))
          (scheduler (make-instance 'sched:dynamic-scheduler
                                    :vdc-stnu vdc-stnu
                                    :tolerance 0.5
                                    :verbose verbose))
          (dynamic-dispatcher (make-instance 'disp:benchmarking-dynamic-dispatcher
                                             :scheduler scheduler
-                                            :driver driver
+                                            :driver nil
                                             :clock clock
                                             :mailbox mailbox
                                             :optimistic t
                                             :tolerance 0.5
-                                            :epsilon 0.5
+                                            :epsilon epsilon
                                             :verbose verbose)))
     dynamic-dispatcher))
 
@@ -473,5 +470,54 @@
 
     (is-true (equal (hash-table-count history) 10)
              "Confirm:0:0 and lower normalized Confirm:0:0 scheduled")
+    ))
 
+(defmacro is-equal (received expected message)
+  `(is-true (equal ,received ,expected)
+    (format nil "~A: Expected ~A, received ~A" ,message ,expected ,received)))
+
+(fiveam:def-test big-stnu ()
+  (let* ((vdc-stnu (big-installation-stnu))
+         (sleep-duration 1)
+         (clock (exec:make-clock :simulated-clock))
+         (dispatcher (make-dispatcher clock vdc-stnu
+                                      :epsilon 0
+                                      :verbose t))
+         (start-stamp (exec:clock-timestamp clock))
+         (status (disp::make-dispatch-status))
+         (history (disp::history-of dispatcher)))
+
+    ;; t = 0
+    (exec:tick clock)
+
+    (is-equal (hash-table-count history) 2
+              "Num first events scheduled")
+
+    (loop :until (>= (exec::simulated-clock-time clock) 35)
+          :do (progn
+                (exec:clock-sleep clock sleep-duration)
+                (exec:tick clock)))
+
+    ;; (is-equal (exec::simulated-clock-time clock) 35
+    ;;           "We've advanced to the right time")
+
+    (is-equal (hash-table-count history) 19
+              "Num events scheduled after the time jump")
+
+    ;; t = 35
+    (exec:tick clock)
+
+    ;; t = 36
+    (exec:clock-sleep clock 1)
+
+    (exec:tick clock)
+    (format t "TEST: observing Confirm:1:0 at 36~%")
+    (disp:observe-event! dispatcher "Confirm:1:0")
+
+    (loop :until (>= (exec::simulated-clock-time clock) 41)
+          :do (progn
+                (exec:tick clock)
+                (exec:clock-sleep clock sleep-duration)))
+
+    (print history)
     ))

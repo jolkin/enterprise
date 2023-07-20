@@ -116,3 +116,279 @@
                              :upper-bound +inf+)))))
 
     (values stnu (tc:variable-delay-controllable? stnu))))
+
+(defun big-installation-stnu ()
+  (let ((stnu (tn:make-simple-temporal-network-with-uncertainty :stnu)))
+    (make-instance 'tn:simple-temporal-constraint
+                   :network stnu
+                   :from-event (intern "ALL:START")
+                   :to-event (intern "ALL:END")
+                   :lower-bound 0
+                   :upper-bound 104)
+    (make-instance 'tn:simple-temporal-constraint
+                   :network stnu
+                   :from-event (intern "ALL:START")
+                   :to-event (intern "Start:0:0")
+                   :lower-bound 0
+                   :upper-bound +inf+)
+    (make-instance 'tn:simple-temporal-constraint
+                   :network stnu
+                   :from-event (intern "Traverse:0:0")
+                   :to-event (intern "Install:0:0")
+                   :lower-bound 1
+                   :upper-bound 12)
+    (make-instance 'tn:simple-temporal-constraint
+                   :network stnu
+                   :from-event (intern "Confirm:0:0")
+                   :to-event (intern "Install:1:0")
+                   :lower-bound 0
+                   :upper-bound +inf+)
+    (make-instance 'tn:simple-temporal-constraint
+                   :network stnu
+                   :from-event (intern "Confirm:0:0")
+                   :to-event (intern "Start:0:1")
+                   :lower-bound 2
+                   :upper-bound 7)
+    (make-instance 'tn:simple-temporal-constraint
+                   :network stnu
+                   :from-event (intern "Traverse:0:1")
+                   :to-event (intern "Install:0:1")
+                   :lower-bound 1
+                   :upper-bound 13)
+    (make-instance 'tn:simple-temporal-constraint
+                   :network stnu
+                   :from-event (intern "Confirm:0:1")
+                   :to-event (intern "ALL:END")
+                   :lower-bound 0
+                   :upper-bound +inf+)
+    (make-instance 'tn:simple-temporal-constraint
+                   :network stnu
+                   :from-event (intern "ALL:START")
+                   :to-event (intern "Start:1:0")
+                   :lower-bound 0
+                   :upper-bound +inf+)
+    (make-instance 'tn:simple-temporal-constraint
+                   :network stnu
+                   :from-event (intern "Traverse:1:0")
+                   :to-event (intern "Install:1:0")
+                   :lower-bound 1
+                   :upper-bound 15)
+    (make-instance 'tn:simple-temporal-constraint
+                   :network stnu
+                   :from-event (intern "Confirm:1:0")
+                   :to-event (intern "Install:2:0")
+                   :lower-bound 0
+                   :upper-bound +inf+)
+    (make-instance 'tn:simple-temporal-constraint
+                   :network stnu
+                   :from-event (intern "Confirm:1:0")
+                   :to-event (intern "Start:1:1")
+                   :lower-bound 3
+                   :upper-bound 12)
+    (make-instance 'tn:simple-temporal-constraint
+                   :network stnu
+                   :from-event (intern "Traverse:1:1")
+                   :to-event (intern "Install:1:1")
+                   :lower-bound 1
+                   :upper-bound 12)
+    (make-instance 'tn:simple-temporal-constraint
+                   :network stnu
+                   :from-event (intern "Confirm:1:1")
+                   :to-event (intern "ALL:END")
+                   :lower-bound 0
+                   :upper-bound +inf+)
+    (make-instance 'tn:simple-temporal-constraint
+                   :network stnu
+                   :from-event (intern "ALL:START")
+                   :to-event (intern "Start:2:0")
+                   :lower-bound 0
+                   :upper-bound +inf+)
+    (make-instance 'tn:simple-temporal-constraint
+                   :network stnu
+                   :from-event (intern "Traverse:2:0")
+                   :to-event (intern "Install:2:0")
+                   :lower-bound 1
+                   :upper-bound 11)
+    (make-instance 'tn:simple-temporal-constraint
+                   :network stnu
+                   :from-event (intern "Confirm:2:0")
+                   :to-event (intern "Install:3:0")
+                   :lower-bound 0
+                   :upper-bound +inf+)
+    (make-instance 'tn:simple-temporal-constraint
+                   :network stnu
+                   :from-event (intern "Confirm:2:0")
+                   :to-event (intern "Start:2:1")
+                   :lower-bound 2
+                   :upper-bound 10)
+    (make-instance 'tn:simple-temporal-constraint
+                   :network stnu
+                   :from-event (intern "Traverse:2:1")
+                   :to-event (intern "Install:2:1")
+                   :lower-bound 1
+                   :upper-bound 12)
+    (make-instance 'tn:simple-temporal-constraint
+                   :network stnu
+                   :from-event (intern "Confirm:2:1")
+                   :to-event (intern "ALL:END")
+                   :lower-bound 0
+                   :upper-bound +inf+)
+    (make-instance 'tn:simple-temporal-constraint
+                   :network stnu
+                   :from-event (intern "ALL:START")
+                   :to-event (intern "Start:3:0")
+                   :lower-bound 0
+                   :upper-bound +inf+)
+    (make-instance 'tn:simple-temporal-constraint
+                   :network stnu
+                   :from-event (intern "Traverse:3:0")
+                   :to-event (intern "Install:3:0")
+                   :lower-bound 1
+                   :upper-bound 12)
+    (make-instance 'tn:simple-temporal-constraint
+                   :network stnu
+                   :from-event (intern "Confirm:3:0")
+                   :to-event (intern "Start:3:1")
+                   :lower-bound 5
+                   :upper-bound 11)
+    (make-instance 'tn:simple-temporal-constraint
+                   :network stnu
+                   :from-event (intern "Traverse:3:1")
+                   :to-event (intern "Install:3:1")
+                   :lower-bound 1
+                   :upper-bound 15)
+    (make-instance 'tn:simple-temporal-constraint
+                   :network stnu
+                   :from-event (intern "Confirm:3:1")
+                   :to-event (intern "ALL:END")
+                   :lower-bound 0
+                   :upper-bound +inf+)
+    (make-instance 'tn:simple-contingent-temporal-constraint
+                   :network stnu
+                   :from-event (intern "Start:0:0")
+                   :to-event (intern "Traverse:0:0")
+                   :lower-bound 1
+                   :upper-bound 18
+                   :min-observation-delay 0
+                   :max-observation-delay 0)
+    (make-instance 'tn:simple-contingent-temporal-constraint
+                   :network stnu
+                   :from-event (intern "Install:0:0")
+                   :to-event (intern "Confirm:0:0")
+                   :lower-bound 1
+                   :upper-bound 7
+                   :min-observation-delay 1
+                   :max-observation-delay 6)
+    (make-instance 'tn:simple-contingent-temporal-constraint
+                   :network stnu
+                   :from-event (intern "Start:0:1")
+                   :to-event (intern "Traverse:0:1")
+                   :lower-bound 1
+                   :upper-bound 12
+                   :min-observation-delay 0
+                   :max-observation-delay 0)
+    (make-instance 'tn:simple-contingent-temporal-constraint
+                   :network stnu
+                   :from-event (intern "Install:0:1")
+                   :to-event (intern "Confirm:0:1")
+                   :lower-bound 1
+                   :upper-bound 8
+                   :min-observation-delay 1
+                   :max-observation-delay 6)
+    (make-instance 'tn:simple-contingent-temporal-constraint
+                   :network stnu
+                   :from-event (intern "Start:1:0")
+                   :to-event (intern "Traverse:1:0")
+                   :lower-bound 1
+                   :upper-bound 10
+                   :min-observation-delay 0
+                   :max-observation-delay 0)
+    (make-instance 'tn:simple-contingent-temporal-constraint
+                   :network stnu
+                   :from-event (intern "Install:1:0")
+                   :to-event (intern "Confirm:1:0")
+                   :lower-bound 1
+                   :upper-bound 11
+                   :min-observation-delay 1
+                   :max-observation-delay 6)
+    (make-instance 'tn:simple-contingent-temporal-constraint
+                   :network stnu
+                   :from-event (intern "Start:1:1")
+                   :to-event (intern "Traverse:1:1")
+                   :lower-bound 1
+                   :upper-bound 15
+                   :min-observation-delay 0
+                   :max-observation-delay 0)
+    (make-instance 'tn:simple-contingent-temporal-constraint
+                   :network stnu
+                   :from-event (intern "Install:1:1")
+                   :to-event (intern "Confirm:1:1")
+                   :lower-bound 1
+                   :upper-bound 5
+                   :min-observation-delay 1
+                   :max-observation-delay 4)
+    (make-instance 'tn:simple-contingent-temporal-constraint
+                   :network stnu
+                   :from-event (intern "Start:2:0")
+                   :to-event (intern "Traverse:2:0")
+                   :lower-bound 1
+                   :upper-bound 19
+                   :min-observation-delay 0
+                   :max-observation-delay 0)
+    (make-instance 'tn:simple-contingent-temporal-constraint
+                   :network stnu
+                   :from-event (intern "Install:2:0")
+                   :to-event (intern "Confirm:2:0")
+                   :lower-bound 1
+                   :upper-bound 9
+                   :min-observation-delay 1
+                   :max-observation-delay 8)
+    (make-instance 'tn:simple-contingent-temporal-constraint
+                   :network stnu
+                   :from-event (intern "Start:2:1")
+                   :to-event (intern "Traverse:2:1")
+                   :lower-bound 1
+                   :upper-bound 14
+                   :min-observation-delay 0
+                   :max-observation-delay 0)
+    (make-instance 'tn:simple-contingent-temporal-constraint
+                   :network stnu
+                   :from-event (intern "Install:2:1")
+                   :to-event (intern "Confirm:2:1")
+                   :lower-bound 1
+                   :upper-bound 18
+                   :min-observation-delay 1
+                   :max-observation-delay 6)
+    (make-instance 'tn:simple-contingent-temporal-constraint
+                   :network stnu
+                   :from-event (intern "Start:3:0")
+                   :to-event (intern "Traverse:3:0")
+                   :lower-bound 1
+                   :upper-bound 14
+                   :min-observation-delay 0
+                   :max-observation-delay 0)
+    (make-instance 'tn:simple-contingent-temporal-constraint
+                   :network stnu
+                   :from-event (intern "Install:3:0")
+                   :to-event (intern "Confirm:3:0")
+                   :lower-bound 1
+                   :upper-bound 19
+                   :min-observation-delay 1
+                   :max-observation-delay 7)
+    (make-instance 'tn:simple-contingent-temporal-constraint
+                   :network stnu
+                   :from-event (intern "Start:3:1")
+                   :to-event (intern "Traverse:3:1")
+                   :lower-bound 1
+                   :upper-bound 18
+                   :min-observation-delay 0
+                   :max-observation-delay 0)
+    (make-instance 'tn:simple-contingent-temporal-constraint
+                   :network stnu
+                   :from-event (intern "Install:3:1")
+                   :to-event (intern "Confirm:3:1")
+                   :lower-bound 1
+                   :upper-bound 1
+                   :min-observation-delay 1
+                   :max-observation-delay 1)
+    stnu))

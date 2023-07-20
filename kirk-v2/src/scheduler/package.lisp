@@ -47,7 +47,8 @@
    #:is-delay-controllable
    #:partial-assignments
    #:executed-events-of
-   #:gamma-of)
+   #:gamma-of
+   #:distances)
   ;; provided by delay/
   (:export
    #:delay-scheduler

@@ -99,6 +99,9 @@
                                                   :tolerance (tolerance-of dispatcher)
                                                   :verbose (verbosep dispatcher)))))
 
+(defmethod distance-graph ((dispatcher dynamic-dispatcher))
+  (sched:distances (scheduler-of dispatcher)))
+
 (defmethod observe-event! ((dispatcher dynamic-dispatcher) event-id)
   "A contingent event has been seen and we need to update the schedule accordingly. Mark the
    current RTED invalidated

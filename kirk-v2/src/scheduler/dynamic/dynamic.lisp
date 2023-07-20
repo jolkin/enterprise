@@ -69,6 +69,9 @@
   (:documentation
    "Dynamically schedules events for online execution. Allows variable observation delay in the STNU"))
 
+(defmethod sched:distances ((scheduler sched:dynamic-scheduler))
+  (distances-of scheduler))
+
 (defmethod initialize-instance :after ((scheduler sched:dynamic-scheduler) &key)
   "Initialize the scheduler's slots if possible"
   (let* ((state-plan (input-state-plan-of scheduler))
@@ -268,11 +271,14 @@
 
    Returns an RTED struct, else nil if no rted remains"
 
-  (let ((enabled-events (get-enabled-events scheduler))
+  ;; TODO: don't use enabled events! just use unexecuted events! we don't care about neighbor to
+  ;; neighbor distances
+  (let (;; (enabled-events (get-enabled-events scheduler))
+        (unexecuted-events (get-unexecuted-events scheduler))
         (commitments (sched:get-commitments scheduler)))
-    (collect-rted enabled-events commitments)))
+    (collect-rted unexecuted-events commitments)))
 
-(defun collect-rted (enabled-events commitments)
+(defun collect-rted (unexecuted-events commitments)
   "Do the actual work of finding delay RTEDs. See get-next-rted for a description"
 
   ;; FYI the normalization routine in t-c creates very specific names for synthetic free events,
@@ -296,14 +302,9 @@
                     (noop-p (or contingent-p normalized-lower-p))
                     (event-noop (list event-id noop-p)))
 
-               (unless (or
-                        ;; no decisions about later free events
-                        (and (not contingent-p)
-                             (<= lower time))
-                        ;; no decisions about contingent events that could be observed before the
-                        ;; next decision
-                        (and contingent-p
-                             (<= upper time)))
+               ;; no decisions about later free events and no decisions about contingent
+               ;; events that could be observed before the next decision
+               (when (> event-time time)
                  (return-from update-rted))
 
                ;; at this point, we know the event should be scheduled. determine if it comes before
@@ -315,7 +316,7 @@
 
                (setf events (append events (list event-noop))))))
 
-      (loop :for event-contingent-pair :in enabled-events
+      (loop :for event-contingent-pair :in unexecuted-events
             :do (update-rted event-contingent-pair)))
 
     ;; return an RTED
@@ -534,6 +535,15 @@
                        (setf enabled-events (cons event-contingent-pair enabled-events))))))
       enabled-events)))
 
+(defmethod get-unexecuted-events ((scheduler sched:dynamic-scheduler))
+  (with-slots (events executed-events fdc-stnu) scheduler
+    (loop :for event-id :being the hash-keys :in events
+          :when (not (gethash event-id executed-events))
+            :collect (let* ((node (find-event scheduler event-id))
+                            (node-in-stnu (find-event-in-stnu fdc-stnu event-id))
+                            (contingent-p (not (null (slot-value (either-event-or-error node-in-stnu node) 'tn:contingent-constraint)))))
+                       (list event-id contingent-p)))))
+
 (defmacro set-bound (bound constraint original-value)
   `(setf (funcall ,bound ,constraint) ,original-value))
 
@@ -730,19 +740,25 @@
                  (old-min-result (multiple-value-list (gethash (tn:name end) min-distances)))
                  (weight (tc:d-edge-weight e))
                  ;; rounding to avoid floating point errors
-                 (next-weight (round-int (+ curr-distance weight))))
+                 (next-weight (+ curr-distance weight))
+                 ;; (rounded-weight (round-int next-weight))
+                 )
 
-            (when (< next-weight 0)
-              (error (format nil "found a negative edge! ~A → ~A(~A) ~%"
-                             (tc::name (tc:d-edge-from-node e))
-                             (tc::name (tc:d-edge-to-node e))
-                             (tc::d-edge-weight e))))
+            (multiple-value-bind (rounded-weight remainder) (round-int next-weight)
+              (when (and (< rounded-weight 0) (<= remainder 0.1))
+                (error (format nil "found a negative edge! ~A → ~A(~A) ~%"
+                               (tc::name (tc:d-edge-from-node e))
+                               (tc::name (tc:d-edge-to-node e))
+                               (tc::d-edge-weight e))))
 
-            (when (or (not (second old-min-result))
-                      (< next-weight (first old-min-result)))
-              (setf (gethash (tn:name end) min-distances) next-weight)
-              (qpush queue (make-dijkstra-struct :weight next-weight
-                                                 :node end)))))))
+              (when (and (< rounded-weight 0) (> remainder 0.1))
+                (format t "Close call! ~A -> ~A (~A)~%" next-weight rounded-weight remainder))
+
+              (when (or (not (second old-min-result))
+                        (< next-weight (first old-min-result)))
+                (setf (gethash (tn:name end) min-distances) rounded-weight)
+                (qpush queue (make-dijkstra-struct :weight rounded-weight
+                                                   :node end))))))))
     min-distances))
 
 (defmethod print-when-verbose ((scheduler sched:dynamic-scheduler) &rest message)

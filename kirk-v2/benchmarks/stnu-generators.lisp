@@ -20,7 +20,7 @@
 (defun randint-in (lb ub)
   (round (+ lb (* (- ub lb) (cl-randist:random-uniform)))))
 
-(defun make-random-installation-stnu (num-activities num-ev)
+(defun make-random-installation-stnu (num-activities num-ev early)
   "Generate a parallel dish installation with random-ish links"
   (let* ((stnu (tn:make-simple-temporal-network-with-uncertainty :stnu))
          (all-activities (loop :for i :from 0 :to (1- num-ev)
@@ -81,16 +81,21 @@
                          :network stnu
                          :from-event install-event
                          :to-event confirm-event
-                         :lower-bound 1
+                         :lower-bound 0
                          :upper-bound upper-bound
-                         :min-observation-delay 1
+                         :min-observation-delay 0
                          :max-observation-delay max-obs-delay)
           ;; record an observation time that would not cause buffering
           (when lemma-4-p
             ;; (format t "[~A, ~A] range of ~A~%" max-obs-delay upper-bound (string confirm-event))
             (setf (gethash (string install-event) early-observations)
                   (list (string confirm-event)
-                        (max (min (1+ (randint-in max-obs-delay upper-bound)) upper-bound) max-obs-delay)))))
+                        (if early
+                            ;; in [l^-, l^+]
+                            (max (randint (1- max-obs-delay)) 0)
+
+                            ;; in [l^+, u^-]
+                            (max (min (1+ (randint-in max-obs-delay upper-bound)) upper-bound) max-obs-delay))))))
 
         ;; let the next EV know they can confirm so long as its not the first EV on the first activity
         (if (and

@@ -41,6 +41,7 @@
            #:vdc-stnu-of
            #:maybe-reschedule
            #:narrow-bounds
-           #:gamma-of))
+           #:gamma-of
+           #:distances))
 
 (in-package #:%kirk-v2/scheduler/dynamic)
