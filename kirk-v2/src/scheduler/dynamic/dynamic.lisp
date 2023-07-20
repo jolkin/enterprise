@@ -302,7 +302,9 @@
                 (setf t_U (min t_U (if contingent-p utils:+double-inf+ upper)))
                 (setf t_ctg (min t_ctg (if contingent-p upper utils:+double-inf+)))))
 
-    (setf time (if (> t_L now) t_L (/ (+ t_U now) 2)))
+    (setf time (if (> t_L now)
+                   t_L
+                   (/ (+ t_U now) 2)))
 
     ;; get events
     (loop :for event-contingent-pair :in unexecuted-events
@@ -393,7 +395,7 @@
    Returns values:
     - bool - recorded
     - bool - already executed
-    - bool - did not schedule because it was too early
+    - int - did not schedule because it was too early. schedule at time X instead
     - bool - did not schedule because it was too late
     - bool - scheduled, but the contingent event with observation delay arrived early
     - bool - not scheduled because delay was infinite and we cannot trust the observation"
@@ -442,11 +444,11 @@
           ;; a contingent event with delay isn't respecting the lower bounds of its fixed-delay equivalent
           ;; TODO do we need to check this against the VDC STNU too?
           (when (< recorded-execution-time ctg-earliest-time)
-            (setf early-ctg-event t)
-            (print-when-verbose scheduler "Might buffer - ~A observed at ~A, earliest is ~A~%" event-id recorded-execution-time ctg-earliest-time)
+            (setf early-ctg-event ctg-earliest-time)
+            (print-when-verbose scheduler "Will buffer - ~A observed at ~A, earliest is ~A~%" event-id recorded-execution-time ctg-earliest-time)
 
-            ;; actually buffer the contingent event to its earliest time
-            (setf recorded-execution-time ctg-earliest-time))))
+            ;; return a new "RTED" for the buffered event
+            (return-from %update-schedule! (values nil already-executed too-early too-late early-ctg-event nil)))))
 
       ;; enforce -D(X,Z) < T <= D(Z,X) for free events
       ;; enforce D(Z,X) - lower < T <= D(Z,X) for contingent events
@@ -553,11 +555,11 @@
                       (D_ZX (gethash (list +ZERO-POINT+ event-id) distances))
                       (lower (if (or (not contingent-p) already-executed-p)
                                  (- D_XZ)
-                                 ;; (let* ((ctg-upper (slot-value contingent-constraint 'tn:upper-bound))
-                                 ;;        (ctg-lower (slot-value contingent-constraint 'tn:lower-bound))
-                                 ;;        (ctg-range (- ctg-upper ctg-lower)))
-                                 ;;   (- D_ZX ctg-range))
-                                 D_ZX
+                                 (let* ((ctg-upper (slot-value contingent-constraint 'tn:upper-bound))
+                                        (ctg-lower (slot-value contingent-constraint 'tn:lower-bound))
+                                        (ctg-range (- ctg-upper ctg-lower)))
+                                   (- D_ZX ctg-range))
+                                 ;; D_ZX
                                  ))
                       (upper D_ZX))
 

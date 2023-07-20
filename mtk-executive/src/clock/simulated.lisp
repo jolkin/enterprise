@@ -35,6 +35,7 @@ be addressed."))
   "Recursively keep ticking and sleeping until ticking should stop"
   (when (should-tick-p clock)
     (tick clock)
+    (tick clock)
     (clock-sleep clock (sleep-duration-of clock))
     (run clock)))
 

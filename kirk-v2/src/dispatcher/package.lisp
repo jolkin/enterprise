@@ -26,3 +26,6 @@
            #:done-p))
 
 (in-package #:kirk-v2/dispatcher)
+
+(defconstant +double-inf+ float-features:double-float-positive-infinity)
+(defconstant +double-negative-inf+ float-features:double-float-negative-infinity)
