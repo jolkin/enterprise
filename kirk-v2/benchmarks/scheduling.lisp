@@ -270,7 +270,7 @@
                                  (start-timestamp (exec:clock-timestamp clock))
                                  (dynamic-dispatcher (make-dispatcher clock vdc-stnu
                                                                       :tolerance 0
-                                                                      :verbose t))
+                                                                      :verbose nil))
                                  (already-triggered-obs))
                             (setf (disp::observe-event-timer-of dynamic-dispatcher) timer)
 

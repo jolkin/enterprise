@@ -40,7 +40,8 @@
    (buffered-events
     :initform (make-hash-table :test #'equal)
     :accessor buffered-events-of
-    :documentation "{time: (list event-id)} Buffered contingent events that arrived early. Execute them later")
+    :documentation
+    "{time: (list (event-id noop))} (`noop' will always be `t') Buffered contingent events that arrived early. Execute them later")
    (rted-invalidated-p
     :initform nil
     :accessor rted-invalidated-p
@@ -202,9 +203,10 @@
     (multiple-value-bind (recorded-p already-executed too-early too-late early-ctg-event inf-delay)
         (sched:update-schedule! scheduler event-id elapsed-time)
 
+      ;; save buffered events for later
       (when (not (null early-ctg-event))
         (setf (gethash early-ctg-event (buffered-events-of dispatcher))
-              (append (gethash early-ctg-event buffered-events) (list event-id))))
+              (append (gethash early-ctg-event buffered-events) (list (list event-id t)))))
 
       (if (not recorded-p)
           (print-when-verbose dispatcher "~A not scheduled: ~A~%" event-id
@@ -323,76 +325,77 @@
 
     ;; Step 2 - getting the next decision
 
-    ;; TODO need to check the buffered events too!
-
     ;; always ask for a new execution decision. a new contingent event may have come in
     (let ((last-rted (dispatch-status-next-rted status))
           (next-rted (sched:get-next-rted scheduler elapsed-time)))
 
+      ;; there's a better RTED
       (when (< (sched:rted-time next-rted)
                (if (not (null last-rted)) (sched:rted-time last-rted) +double-inf+))
         (setf (dispatch-status-next-rted status) next-rted)
-        (print-when-verbose dispatcher "Next Decision: ~{~a~^, ~} at ~d~%"
+        (print-when-verbose dispatcher "Next RTED: ~{~a~^, ~} at ~d~%"
                             (map 'list #'(lambda (event-noop) (first event-noop))
                                  (sched:rted-events next-rted))
                             (sched:rted-time next-rted))))
 
-    ;; double check we haven't already tried to dispatch this decision
-    ;; TODO there might be a bug in the reduce loop. should it be an 'or' over all? and init with nil?
-    ;; TODO what if there is one event we've sent to the driver in the RTED but we haven't sent the other(s)?
-    (when (reduce #'(lambda (prev event-noop)
-                      (and prev (gethash (first event-noop) (history-of dispatcher))))
-                  (append (sched:rted-events (dispatch-status-next-rted status))
-                          (gethash elapsed-time (gethash elapsed-time buffered-events)))
-                  :initial-value t)
+    (setf events-to-dispatch (sched:rted-events (dispatch-status-next-rted status)))
+    (setf time-to-dispatch (sched:rted-time (dispatch-status-next-rted status)))
 
-      ;; we need to wait for the driver to let us know these events have been executed. they should
-      ;; (hopefully) be showing up in the messages momentarily
-      (print-when-verbose dispatcher "We already tried to dispatch ~A~%" (dispatch-status-next-rted status))
+    ;; merge the RTED and buffered events if necessary
+    (when (and (= time-to-dispatch elapsed-time)
+               (not (null (gethash elapsed-time buffered-events))))
+      (setf events-to-dispatch
+            (append events-to-dispatch (gethash elapsed-time buffered-events))))
+
+    ;; filter any events that have already been dispatched
+    (setf events-to-dispatch
+          (loop :for (event-id noop) :in events-to-dispatch
+                :when (null (gethash event-id (history-of dispatcher)))
+                  :collecting (list event-id noop)
+                :else :do (print-when-verbose dispatcher "Already dispatched ~A~%" event-id)))
+
+    ;; no need to continue if there aren't events to possibly dispatch
+    (when (zerop (length events-to-dispatch))
       (return-from tick t))
 
-    ;; `event-time' is relative to the start event
-    (let ((event-time (sched:rted-time (dispatch-status-next-rted status)))
-          (event-noops (sched:rted-events (dispatch-status-next-rted status))))
-
-      (when (> (- event-time elapsed-time) (epsilon-of dispatcher))
-        ;; it's too early to dispatch the next decision, so run this loop again and hopefully enough
-        ;; time passes
-        (return-from tick t))
+    (when (> (- time-to-dispatch elapsed-time) (epsilon-of dispatcher))
+      ;; it's too early to dispatch the next decision, so run this loop again and hopefully enough
+      ;; time passes
+      (return-from tick t))
 
       ;;; Step 3 - initiating execution
 
-      (print-when-verbose dispatcher "Dispatching ~{~a~^, ~}~%" event-noops)
+    (print-when-verbose dispatcher "Dispatching ~{~a~^, ~}~%" events-to-dispatch)
 
-      ;; separate events that actually need to be executed vs noops
-      (let* (real-events
-             noop-events)
-        (loop :for (event-id noop) :in event-noops
-              :if noop
-                :do (setf noop-events (cons event-id noop-events))
-              :else
-                :do (setf real-events (cons event-id real-events)))
+    ;; separate events that actually need to be executed vs noops
+    (let* (real-events
+           noop-events)
+      (loop :for (event-id noop) :in events-to-dispatch
+            :if noop
+              :do (setf noop-events (cons event-id noop-events))
+            :else
+              :do (setf real-events (cons event-id real-events)))
 
-        ;; 3.a) Send the real events to the driver
-        (if (not (null driver))
-            (execute-now! driver (make-instance 'batch-dispatch-events :events real-events))
-            (loop :for event-id :in real-events
-                  :do (progn (update-schedule! dispatcher event-id elapsed-time)
-                             ;; invalidate next decision (if one exists) after updating the schedule
-                             (setf (dispatch-status-next-rted status) nil))))
+      ;; 3.a) Send the real events to the driver
+      (if (not (null driver))
+          (execute-now! driver (make-instance 'batch-dispatch-events :events real-events))
+          (loop :for event-id :in real-events
+                :do (progn (update-schedule! dispatcher event-id elapsed-time)
+                           ;; invalidate next decision (if one exists) after updating the schedule
+                           (setf (dispatch-status-next-rted status) nil))))
 
-        ;; 3.b) Update the schedule with the noop events at the exact event time
-        (loop :for event-id :in noop-events
-              :do (progn (update-schedule! dispatcher event-id event-time)
-                         ;; invalidate next decision (if one exists) after updating the schedule
-                         (setf (dispatch-status-next-rted status) nil)))
+      ;; 3.b) Update the schedule with the noop events at the exact event time
+      (loop :for event-id :in noop-events
+            :do (progn (update-schedule! dispatcher event-id time-to-dispatch)
+                       ;; invalidate next decision (if one exists) after updating the schedule
+                       (setf (dispatch-status-next-rted status) nil)))
 
-        ;; track when events were dispatched
-        (mapc (lambda (e) (setf (gethash e (history-of dispatcher)) elapsed-time))
-              (nconc real-events noop-events))
+      ;; track when events were dispatched
+      (mapc (lambda (e) (setf (gethash e (history-of dispatcher)) elapsed-time))
+            (nconc real-events noop-events))
 
-        ;; events were definitely dispatched. return t to indicate we can continue
-        t))))
+      ;; events were definitely dispatched. return t to indicate we can continue
+      t)))
 
 (defmethod print-when-verbose ((dispatcher dynamic-dispatcher) &rest message)
   "Print something if the user wants a lot of timestamped debug info"
