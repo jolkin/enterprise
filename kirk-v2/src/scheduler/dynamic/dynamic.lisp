@@ -254,7 +254,7 @@
              gamma)
     new-gamma))
 
-(defmethod sched:get-next-rted ((scheduler sched:dynamic-scheduler))
+(defmethod sched:get-next-rted ((scheduler sched:dynamic-scheduler) now)
   "Get the next event that should be scheduled. The types of events in decisions may be as follows:
 
     - an executable free event with a lower bound in the future
@@ -276,51 +276,103 @@
   (let (;; (enabled-events (get-enabled-events scheduler))
         (unexecuted-events (get-unexecuted-events scheduler))
         (commitments (sched:get-commitments scheduler)))
-    (collect-rted unexecuted-events commitments)))
+    (collect-rted unexecuted-events commitments now)))
 
-(defun collect-rted (unexecuted-events commitments)
+(defun collect-rted (unexecuted-events commitments now)
   "Do the actual work of finding delay RTEDs. See get-next-rted for a description"
 
   ;; FYI the normalization routine in t-c creates very specific names for synthetic free events,
   ;; like `++LOWER-CTG-EVENT-NAME-REWOL++'
-  (let ((normalized-lower-pattern (ppcre:create-scanner "^\\+\\+LOWER-.+-REWOL\\+\\+$"))
-        (time utils:+double-inf+)
-        events)
+  (let* ((normalized-lower-pattern (ppcre:create-scanner "^\\+\\+LOWER-.+-REWOL\\+\\+$"))
+         (t_L utils:+double-inf+)
+         (t_U utils:+double-inf+)
+         (t_ctg utils:+double-inf+)
+         time
+         events
+         events_ctg)
 
-    (flet ((update-rted (event-contingent-pair)
-             (let* ((event-id (first event-contingent-pair))
-                    (contingent-p (second event-contingent-pair))
-                    (bounds (gethash event-contingent-pair commitments))
-                    (lower (first bounds))
-                    (upper (second bounds))
-                    ;; we schedule against the upper bounds of contingent events, lower bounds of
-                    ;; free events
-                    (event-time (if contingent-p upper lower))
-                    ;; whether or not this a noop free event derived from the lower bound of a
-                    ;; normalized contingent event
-                    (normalized-lower-p (not (null (ppcre:scan normalized-lower-pattern event-id))))
-                    (noop-p (or contingent-p normalized-lower-p))
-                    (event-noop (list event-id noop-p)))
+    ;; get times
+    (loop :for event-contingent-pair :in unexecuted-events
+          :do (let* ((event-id (first event-contingent-pair))
+                     (contingent-p (second event-contingent-pair))
+                     (bounds (gethash event-contingent-pair commitments))
+                     (lower (first bounds))
+                     (upper (second bounds)))
+                (setf t_L (min t_L (if contingent-p utils:+double-inf+ lower)))
+                (setf t_U (min t_U (if contingent-p utils:+double-inf+ upper)))
+                (setf t_ctg (min t_ctg (if contingent-p upper utils:+double-inf+)))))
 
-               ;; no decisions about later free events and no decisions about contingent
-               ;; events that could be observed before the next decision
-               (when (> event-time time)
-                 (return-from update-rted))
+    (setf time (if (> t_L now) t_L (/ (+ t_U now) 2)))
 
-               ;; at this point, we know the event should be scheduled. determine if it comes before
-               ;; any events that were already found in the loop. if so, clear out the old events,
-               ;; update the time
-               (when (< event-time time)
-                 (setf time event-time)
-                 (setf events nil))
+    ;; get events
+    (loop :for event-contingent-pair :in unexecuted-events
+          :do (let* ((event-id (first event-contingent-pair))
+                     (contingent-p (second event-contingent-pair))
+                     (bounds (gethash event-contingent-pair commitments))
+                     (lower (first bounds))
+                     (upper (second bounds))
+                     (normalized-lower-p (not (null (ppcre:scan normalized-lower-pattern event-id))))
+                     (noop-p (or contingent-p normalized-lower-p))
+                     (event-noop (list event-id noop-p)))
+                (if contingent-p
+                    (when (= upper t_ctg)
+                      (setf events_ctg (append events_ctg (list event-noop))))
+                    (when (= lower t_L)
+                      (setf events (append events (list event-noop)))))))
 
-               (setf events (append events (list event-noop))))))
+    (when (< time t_ctg)
+      (return-from collect-rted (make-rted :time time :events events)))
+    (when (= time t_ctg)
+      (return-from collect-rted (make-rted :time time :events (append events events_ctg))))
+    (when (> time t_ctg)
+      (return-from collect-rted (make-rted :time t_ctg :events events_ctg)))))
 
-      (loop :for event-contingent-pair :in unexecuted-events
-            :do (update-rted event-contingent-pair)))
+    ;; (flet ((update-rted (event-contingent-pair)
+    ;;          (let* ((event-id (first event-contingent-pair))
+    ;;                 (contingent-p (second event-contingent-pair))
+    ;;                 (bounds (gethash event-contingent-pair commitments))
+    ;;                 (lower (first bounds))
+    ;;                 (upper (second bounds))
+    ;;                 ;; whether or not this a noop free event derived from the lower bound of a
+    ;;                 ;; normalized contingent event
+    ;;                 (normalized-lower-p (not (null (ppcre:scan normalized-lower-pattern event-id))))
+    ;;                 (noop-p (or contingent-p normalized-lower-p))
+    ;;                 (event-noop (list event-id noop-p)))
 
-    ;; return an RTED
-    (make-rted :time time :events events)))
+    ;;            (when contingent-p
+    ;;              (when (< upper t_ctg)
+    ;;                (setf x_c nil))
+
+    ;;              (setf t_ctg (min t_ctg upper))
+
+    ;;              (when (> upper t_ctg)
+    ;;                (return-from update-rted))
+
+    ;;              (setf x_c (append x_c (list event-noop)))
+
+    ;;              (return-from update-rted))
+
+    ;;            ;; at this point, we know the event should be scheduled. determine if it comes before
+    ;;            ;; any events that were already found in the loop. if so, clear out the old events,
+    ;;            ;; update the time
+    ;;            (when (< lower t_L)
+    ;;              (setf events nil))
+
+    ;;            (setf t_L (min t_L lower))
+    ;;            (setf t_U (min t_U upper))
+
+    ;;            ;; no decisions about later free events and no decisions about contingent
+    ;;            ;; events that could be observed before the next decision
+    ;;            (when (> lower t_L)
+    ;;              (return-from update-rted))
+
+    ;;            (setf events (append events (list event-noop))))))
+
+    ;;   (loop :for event-contingent-pair :in unexecuted-events
+    ;;         :do (update-rted event-contingent-pair)))
+
+    ;; ;; the time math is to make sure the RTED time is in the future
+    ;; (make-rted :time (if (> time now) t_L (/ (+ now t_U) 2)) :events events)))
 
 (defmethod sched:update-schedule! ((scheduler sched:dynamic-scheduler) event-id execution-time)
   "Record the time when an event occurred. Update remaining commitments. May be free or contingent
@@ -378,13 +430,14 @@
         (setf (gethash event-id executed-events) t)
         (return-from %update-schedule! (values nil already-executed too-early too-late early-ctg-event t)))
 
-      ;; If a contingent event arrives too early, "buffer" it until the window from VDC, which is
-      ;; its lower bound + observation delay
+      ;; If a contingent event arrives too early, "buffer" it. the only events that should ever
+      ;; arrive early are generated by VDC Lemma 4 with no fixed-delay fn
       (when contingent-p
         (let* ((ctg-upper (slot-value contingent-constraint 'tn:upper-bound))
                (ctg-lower (slot-value contingent-constraint 'tn:lower-bound))
                (ctg-range (- ctg-upper ctg-lower))
-               (ctg-earliest-time (- D_ZX ctg-range)))
+               (ctg-earliest-time (+ (- D_ZX ctg-range) tolerance)) ; back out the tolerance fudge factor!
+               )
 
           ;; a contingent event with delay isn't respecting the lower bounds of its fixed-delay equivalent
           ;; TODO do we need to check this against the VDC STNU too?
@@ -749,7 +802,7 @@
                 (error (format nil "found a negative edge! ~A → ~A(~A) ~%"
                                (tc::name (tc:d-edge-from-node e))
                                (tc::name (tc:d-edge-to-node e))
-                               (tc::d-edge-weight e))))
+                               rounded-weight)))
 
               (when (and (< rounded-weight 0) (> remainder 0.1))
                 (format t "Close call! ~A -> ~A (~A)~%" next-weight rounded-weight remainder))

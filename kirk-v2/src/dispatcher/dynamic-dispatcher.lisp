@@ -276,7 +276,8 @@
   (let* ((driver (driver-of dispatcher))
          (scheduler (scheduler-of dispatcher))
          (clock (clock-of dispatcher))
-         (start-stamp (start-timestamp-of dispatcher)))
+         (start-stamp (start-timestamp-of dispatcher))
+         (elapsed-time (time:timestamp-difference (exec:clock-timestamp clock) start-stamp)))
 
     (when (not (sched:has-unexecuted-events-p scheduler))
       ;; nothing left to do!
@@ -300,8 +301,8 @@
                              :do
                                 ;; FYI `execution-time' is a timestamp. the scheduler uses time
                                 ;; relative to the start event, hence `elapsed-time'
-                                (let ((elapsed-time (time:timestamp-difference execution-time start-stamp)))
-                                  (update-schedule! dispatcher event-id elapsed-time))))
+                                (let ((event-elapsed-time (time:timestamp-difference execution-time start-stamp)))
+                                  (update-schedule! dispatcher event-id event-elapsed-time))))
 
              ;; invalidate next decision (if one exists) after updating the schedule
              (setf (dispatch-status-next-rted status) nil))))))
@@ -313,7 +314,7 @@
     ;; we're running the dispatcher threaded. eg. if setting the flag happens at the wrong point in
     ;; the loop, the dispatch-status may not get updated
     (let ((last-rted (dispatch-status-next-rted status))
-          (next-rted (sched:get-next-rted scheduler)))
+          (next-rted (sched:get-next-rted scheduler elapsed-time)))
       (setf (dispatch-status-next-rted status) next-rted)
 
       (when (not (equal last-rted next-rted))
@@ -335,10 +336,8 @@
       (print-when-verbose dispatcher "We already tried to dispatch ~A~%" (dispatch-status-next-rted status))
       (return-from tick t))
 
-    (let ((elapsed-time (time:timestamp-difference (exec:clock-timestamp clock)
-                                                   start-stamp))
-          ;; `event-time' is relative to the start event
-          (event-time (sched:rted-time (dispatch-status-next-rted status)))
+    ;; `event-time' is relative to the start event
+    (let ((event-time (sched:rted-time (dispatch-status-next-rted status)))
           (event-noops (sched:rted-events (dispatch-status-next-rted status))))
 
       (when (> (- event-time elapsed-time) (epsilon-of dispatcher))

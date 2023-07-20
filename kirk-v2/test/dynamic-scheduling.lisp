@@ -22,7 +22,7 @@
     ;; we'll make sure that the following RTEDs make sense
     (loop named fake-dispatcher
           :do
-             (let* ((rted (sched:get-next-rted scheduler))
+             (let* ((rted (sched:get-next-rted scheduler 0))
                     (time (rted-time rted))
                     (events (rted-events rted)))
 
@@ -93,7 +93,7 @@
     ;; we'll make sure that the following RTEDs make sense
     (loop named fake-dispatcher
           :do
-             (let* ((rted (sched:get-next-rted scheduler))
+             (let* ((rted (sched:get-next-rted scheduler 0))
                     (events (rted-events rted)))
                (when (typep rted 'wait)
                  (return-from fake-dispatcher))
@@ -125,7 +125,7 @@
 ;;; getting RTEDs
 
 (fiveam:def-test dynamic-scheduler-make-rted ()
-  (let* ((enabled-events (list (list "EVENT-ONE" nil) ; format of (event-id contingent-p)
+  (let* ((unexecuted-events (list (list "EVENT-ONE" nil) ; format of (event-id contingent-p)
                                (list "EVENT-TWO" t)
                                (list "EVENT-THREE" nil)
                                (list "++LOWER-EVENT-FOUR-REWOL++" nil))))
@@ -133,12 +133,12 @@
     (let ((commitments (make-hash-table :test #'equal)))
 
       ;; the lower bounds of the first event makes it the next decision
-      (setf (gethash (first enabled-events) commitments) (list 1 2))
-      (setf (gethash (second enabled-events) commitments) (list 2 3))
-      (setf (gethash (third enabled-events) commitments) (list 3 4))
-      (setf (gethash (fourth enabled-events) commitments) (list 4 5))
+      (setf (gethash (first unexecuted-events) commitments) (list 1 2))
+      (setf (gethash (second unexecuted-events) commitments) (list 2 3))
+      (setf (gethash (third unexecuted-events) commitments) (list 3 4))
+      (setf (gethash (fourth unexecuted-events) commitments) (list 4 5))
 
-      (let* ((rted (collect-rted enabled-events commitments))
+      (let* ((rted (collect-rted unexecuted-events commitments 0))
              (time (rted-time rted))
              (events (rted-events rted)))
 
@@ -146,17 +146,17 @@
                  "The first free event should be the first to be scheduled at earliest time")
         (is-true (equal (length events) 1)
                  "Only one event has a lower bounds of 1")
-        (is-true (equal (first events) (first enabled-events))
-                 "The first enabled event should be scheduled")))
+        (is-true (equal (first events) (first unexecuted-events))
+                 "The first unexecuted event should be scheduled")))
 
     (let ((commitments (make-hash-table :test #'equal)))
       ;; the lower bounds of the third event makes it the next decision
-      (setf (gethash (first enabled-events) commitments) (list 3 4))
-      (setf (gethash (second enabled-events) commitments) (list 5 9))
-      (setf (gethash (third enabled-events) commitments) (list 2 4))
-      (setf (gethash (fourth enabled-events) commitments) (list 4 5))
+      (setf (gethash (first unexecuted-events) commitments) (list 3 4))
+      (setf (gethash (second unexecuted-events) commitments) (list 5 9))
+      (setf (gethash (third unexecuted-events) commitments) (list 2 4))
+      (setf (gethash (fourth unexecuted-events) commitments) (list 4 5))
 
-      (let* ((rted (collect-rted enabled-events commitments))
+      (let* ((rted (collect-rted unexecuted-events commitments 0))
              (time (rted-time rted))
              (events (rted-events rted)))
 
@@ -164,17 +164,17 @@
                  "EVENT-THREE starts at the earliest time")
         (is-true (equal (length events) 1)
                  "Only one event has a lower bounds of 2")
-        (is-true (equal (first events) (third enabled-events))
+        (is-true (equal (first events) (third unexecuted-events))
                  "The third event is the one that should be scheduled")))
 
     (let ((commitments (make-hash-table :test #'equal)))
       ;; the upper bounds of the second (contingent) event makes it the next decision
-      (setf (gethash (first enabled-events) commitments) (list 3 4))
-      (setf (gethash (second enabled-events) commitments) (list 1 2))
-      (setf (gethash (third enabled-events) commitments) (list 3 4))
-      (setf (gethash (fourth enabled-events) commitments) (list 4 5))
+      (setf (gethash (first unexecuted-events) commitments) (list 3 4))
+      (setf (gethash (second unexecuted-events) commitments) (list 1 2))
+      (setf (gethash (third unexecuted-events) commitments) (list 3 4))
+      (setf (gethash (fourth unexecuted-events) commitments) (list 4 5))
 
-      (let* ((rted (collect-rted enabled-events commitments))
+      (let* ((rted (collect-rted unexecuted-events commitments 0))
              (time (rted-time rted))
              (events (rted-events rted)))
 
@@ -182,17 +182,17 @@
                  "EVENT-TWO must be observed by its upper bound")
         (is-true (equal (length events) 1)
                  "Only one event has a time of 2")
-        (is-true (equal (first events) (second enabled-events))
+        (is-true (equal (first events) (second unexecuted-events))
                  "The second event is the one that should be scheduled")))
 
     (let ((commitments (make-hash-table :test #'equal)))
       ;; two free events should be dispatched simultaneously
-      (setf (gethash (first enabled-events) commitments) (list 1 2))
-      (setf (gethash (second enabled-events) commitments) (list 2 3))
-      (setf (gethash (third enabled-events) commitments) (list 1 3))
-      (setf (gethash (fourth enabled-events) commitments) (list 4 5))
+      (setf (gethash (first unexecuted-events) commitments) (list 1 2))
+      (setf (gethash (second unexecuted-events) commitments) (list 2 3))
+      (setf (gethash (third unexecuted-events) commitments) (list 1 3))
+      (setf (gethash (fourth unexecuted-events) commitments) (list 4 5))
 
-      (let* ((rted (collect-rted enabled-events commitments))
+      (let* ((rted (collect-rted unexecuted-events commitments 0))
              (time (rted-time rted))
              (events (rted-events rted)))
 
@@ -200,18 +200,18 @@
                  "EVENT-ONE and EVENT-THREE have the same lower bound")
         (is-true (equal (length events) 2)
                  "Two events have the same lower bound")
-        (is-true (and (equal (first events) (first enabled-events))
-                      (equal (second events) (third enabled-events)))
+        (is-true (and (equal (first events) (first unexecuted-events))
+                      (equal (second events) (third unexecuted-events)))
                  "The first and third events should be scheduled")))
 
     (let ((commitments (make-hash-table :test #'equal)))
       ;; the synthetic event should be marked as a noop
-      (setf (gethash (first enabled-events) commitments) (list 2 2))
-      (setf (gethash (second enabled-events) commitments) (list 2 3))
-      (setf (gethash (third enabled-events) commitments) (list 2 3))
-      (setf (gethash (fourth enabled-events) commitments) (list 1 5))
+      (setf (gethash (first unexecuted-events) commitments) (list 2 2))
+      (setf (gethash (second unexecuted-events) commitments) (list 2 3))
+      (setf (gethash (third unexecuted-events) commitments) (list 2 3))
+      (setf (gethash (fourth unexecuted-events) commitments) (list 1 5))
 
-      (let* ((rted (collect-rted enabled-events commitments))
+      (let* ((rted (collect-rted unexecuted-events commitments 0))
              (time (rted-time rted))
              (events (rted-events rted)))
 
@@ -224,12 +224,12 @@
 
     (let ((commitments (make-hash-table :test #'equal)))
       ;; mixing contingent upper bounds and free lower bounds is fine
-      (setf (gethash (first enabled-events) commitments) (list 2 3))
-      (setf (gethash (second enabled-events) commitments) (list 1 2))
-      (setf (gethash (third enabled-events) commitments) (list 5 7))
-      (setf (gethash (fourth enabled-events) commitments) (list 6 5))
+      (setf (gethash (first unexecuted-events) commitments) (list 2 3))
+      (setf (gethash (second unexecuted-events) commitments) (list 1 2))
+      (setf (gethash (third unexecuted-events) commitments) (list 5 7))
+      (setf (gethash (fourth unexecuted-events) commitments) (list 6 5))
 
-      (let* ((rted (collect-rted enabled-events commitments))
+      (let* ((rted (collect-rted unexecuted-events commitments 0))
              (time (rted-time rted))
              (events (rted-events rted)))
 
@@ -237,8 +237,8 @@
                  "The next decision should be at time 2")
         (is-true (equal (length events) 2)
                  "The lower bounds of the first event and the upper of the second match")
-        (is-true (and (equal (first events) (first enabled-events))
-                      (equal (second events) (second enabled-events)))
+        (is-true (and (equal (first events) (first unexecuted-events))
+                      (equal (second events) (second unexecuted-events)))
                  "A free and a (noop) contingent event will be dispatched together")))))
 
 ;;; Freezing contingent events
