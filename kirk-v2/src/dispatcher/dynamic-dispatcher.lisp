@@ -204,7 +204,8 @@
         (sched:update-schedule! scheduler event-id elapsed-time)
 
       ;; save buffered events for later
-      (when (and (not (null early-ctg-event))
+      (when (and (not recorded-p)
+                 (not (null early-ctg-event))
                  (not (member (list event-id t) (gethash early-ctg-event buffered-events))))
         (setf (gethash early-ctg-event (buffered-events-of dispatcher))
               (append (gethash early-ctg-event buffered-events) (list (list event-id t)))))
