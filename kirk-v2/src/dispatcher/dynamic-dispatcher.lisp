@@ -198,17 +198,20 @@
   "Try to schedule an event
 
    Returns: (values recorded already-executed was-early)"
-  (let ((scheduler (scheduler-of dispatcher))
-        (buffered-events (buffered-events-of dispatcher)))
+  (let ((scheduler (scheduler-of dispatcher)))
     (multiple-value-bind (recorded-p already-executed too-early too-late early-ctg-event inf-delay)
         (sched:update-schedule! scheduler event-id elapsed-time)
 
       ;; save buffered events for later
       (when (and (not recorded-p)
                  (not (null early-ctg-event))
-                 (not (member (list event-id t) (gethash early-ctg-event buffered-events))))
+                 (not (member event-id (map 'list #'first (gethash early-ctg-event (buffered-events-of dispatcher))))))
+
+        (print-when-verbose dispatcher "Buffering event ~A to time ~A~%"
+                            event-id early-ctg-event)
+
         (setf (gethash early-ctg-event (buffered-events-of dispatcher))
-              (append (gethash early-ctg-event buffered-events) (list (list event-id t)))))
+              (append (gethash early-ctg-event (buffered-events-of dispatcher)) (list (list event-id t)))))
 
       (if (not recorded-p)
           (print-when-verbose dispatcher "~A not scheduled: ~A~%" event-id
