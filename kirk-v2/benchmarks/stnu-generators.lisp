@@ -81,7 +81,7 @@
                          :network stnu
                          :from-event install-event
                          :to-event confirm-event
-                         :lower-bound 0
+                         :lower-bound 1
                          :upper-bound upper-bound
                          :min-observation-delay 0
                          :max-observation-delay max-obs-delay)

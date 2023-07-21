@@ -54,7 +54,7 @@
 
 (fiveam:def-test scheduling-morning-coffee-lower-bound ()
   (let* ((state-plan (make-coffee-state-plan "test morning coffee"))
-         (scheduler (make-instance 'sched:dynamic-scheduler :state-plan state-plan))
+         (scheduler (make-instance 'sched:dynamic-scheduler :state-plan state-plan :tolerance 0))
          (events-observed 0)
          ;; use our own (simplified) decisions after the coffee observation arrives at its lower bound
          (our-rteds (list (list "COFFEE-START" 0)
@@ -78,7 +78,7 @@
 
 (fiveam:def-test scheduling-morning-coffee-early-ctg ()
   (let* ((state-plan (make-coffee-state-plan "test morning coffee"))
-         (scheduler (make-instance 'sched:dynamic-scheduler :state-plan state-plan))
+         (scheduler (make-instance 'sched:dynamic-scheduler :state-plan state-plan :tolerance 0))
          (events-observed 0)
          last-event
          (last-event-changed t)
@@ -107,8 +107,18 @@
                              (return-from fake-dispatcher))
                            (setf last-event event-id)
 
-                           (is-true (sched:update-schedule! scheduler event-id time)
-                                    (format nil "~A should have been successfully executed at ~A~%" event-id time))
+                           (if (equal event-id "COFFEE-READY")
+                               (multiple-value-bind (recorded-p already-executed too-early too-late early-ctg-event inf-delay)
+                                   (sched:update-schedule! scheduler event-id time)
+                                 (is-false recorded-p
+                                           "Cannot schedule COFFEE-READY at 20")
+                                 (is-true (equal early-ctg-event 30)
+                                          (format nil "The scheduler should have said COFFEE-READY should be buffered to 30. Got ~A"
+                                                  early-ctg-event))
+                                 (is-true (sched:update-schedule! scheduler "COFFEE-READY" early-ctg-event)
+                                          "We should have been able to schedule COFFEE-READY at the buffered time of 30"))
+                             (is-true (sched:update-schedule! scheduler event-id time)
+                                      (format nil "~A should have been successfully executed at ~A~%" event-id time)))
 
                            (incf events-observed)))))
 

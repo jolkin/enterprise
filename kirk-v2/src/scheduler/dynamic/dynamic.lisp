@@ -302,9 +302,11 @@
                 (setf t_U (min t_U (if contingent-p utils:+double-inf+ upper)))
                 (setf t_ctg (min t_ctg (if contingent-p upper utils:+double-inf+)))))
 
-    (setf time (if (> t_L now)
-                   t_L
-                   (/ (+ t_U now) 2)))
+    ;; TODO: remove! we're allowing JIT dispatching for benchmarks
+    (setf time t_L)
+    ;; (setf time (if (> t_L now)
+    ;;                t_L
+    ;;                (/ (+ t_U now) 2)))
 
     ;; get events
     (loop :for event-contingent-pair :in unexecuted-events
@@ -328,53 +330,6 @@
       (return-from collect-rted (make-rted :time time :events (append events events_ctg))))
     (when (> time t_ctg)
       (return-from collect-rted (make-rted :time t_ctg :events events_ctg)))))
-
-    ;; (flet ((update-rted (event-contingent-pair)
-    ;;          (let* ((event-id (first event-contingent-pair))
-    ;;                 (contingent-p (second event-contingent-pair))
-    ;;                 (bounds (gethash event-contingent-pair commitments))
-    ;;                 (lower (first bounds))
-    ;;                 (upper (second bounds))
-    ;;                 ;; whether or not this a noop free event derived from the lower bound of a
-    ;;                 ;; normalized contingent event
-    ;;                 (normalized-lower-p (not (null (ppcre:scan normalized-lower-pattern event-id))))
-    ;;                 (noop-p (or contingent-p normalized-lower-p))
-    ;;                 (event-noop (list event-id noop-p)))
-
-    ;;            (when contingent-p
-    ;;              (when (< upper t_ctg)
-    ;;                (setf x_c nil))
-
-    ;;              (setf t_ctg (min t_ctg upper))
-
-    ;;              (when (> upper t_ctg)
-    ;;                (return-from update-rted))
-
-    ;;              (setf x_c (append x_c (list event-noop)))
-
-    ;;              (return-from update-rted))
-
-    ;;            ;; at this point, we know the event should be scheduled. determine if it comes before
-    ;;            ;; any events that were already found in the loop. if so, clear out the old events,
-    ;;            ;; update the time
-    ;;            (when (< lower t_L)
-    ;;              (setf events nil))
-
-    ;;            (setf t_L (min t_L lower))
-    ;;            (setf t_U (min t_U upper))
-
-    ;;            ;; no decisions about later free events and no decisions about contingent
-    ;;            ;; events that could be observed before the next decision
-    ;;            (when (> lower t_L)
-    ;;              (return-from update-rted))
-
-    ;;            (setf events (append events (list event-noop))))))
-
-    ;;   (loop :for event-contingent-pair :in unexecuted-events
-    ;;         :do (update-rted event-contingent-pair)))
-
-    ;; ;; the time math is to make sure the RTED time is in the future
-    ;; (make-rted :time (if (> time now) t_L (/ (+ now t_U) 2)) :events events)))
 
 (defmethod sched:update-schedule! ((scheduler sched:dynamic-scheduler) event-id execution-time)
   "Record the time when an event occurred. Update remaining commitments. May be free or contingent
@@ -680,7 +635,8 @@
 (defmethod sched:has-unexecuted-events-p ((scheduler sched:dynamic-scheduler))
   "Are we done yet?"
   (with-slots (executed-events events) scheduler
-    (< (hash-table-count executed-events) (hash-table-count events))))
+    ;; subtract 1 from the number of executed events because it includes ++ZERO-POINT++, which we don't care about
+    (< (1- (hash-table-count executed-events)) (hash-table-count events))))
 
 (defmethod find-event ((scheduler sched:dynamic-scheduler) event-id)
   "Find an event in the d-graph. This method exists because the STNU and the edges in a scheduler use

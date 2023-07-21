@@ -163,7 +163,7 @@
                         (loop :for (prev-event-id prev-elapsed-time) :in observations
                               :unless (equal prev-event-id normalized-lower-bound-event-id)
                                 :do
-                                   (progn (format t "RESCHED: ~A~%" prev-event-id) (sched:update-schedule! new-scheduler prev-event-id prev-elapsed-time)))
+                                   (progn (print-when-verbose dispatcher "RESCHED: ~A~%" prev-event-id) (sched:update-schedule! new-scheduler prev-event-id prev-elapsed-time)))
                               ;; :else :do (format t "SKIPPED: ~A~%" prev-event-id))
 
                         ;; mark executed events as executed to handle case where ctg events with inf
@@ -204,7 +204,8 @@
         (sched:update-schedule! scheduler event-id elapsed-time)
 
       ;; save buffered events for later
-      (when (not (null early-ctg-event))
+      (when (and (not (null early-ctg-event))
+                 (not (member (list event-id t) (gethash early-ctg-event buffered-events))))
         (setf (gethash early-ctg-event (buffered-events-of dispatcher))
               (append (gethash early-ctg-event buffered-events) (list (list event-id t)))))
 
@@ -296,7 +297,7 @@
          time-to-dispatch)
 
     (when (not (sched:has-unexecuted-events-p scheduler))
-      ;; nothing left to do!
+      (print-when-verbose dispatcher "No unexecuted events remaining!~%")
       (setf (done-p dispatcher) t)
       (return-from tick nil))
 
@@ -333,29 +334,29 @@
       (when (< (sched:rted-time next-rted)
                (if (not (null last-rted)) (sched:rted-time last-rted) +double-inf+))
         (setf (dispatch-status-next-rted status) next-rted)
+        (when (not (null last-rted))
+          (print-when-verbose dispatcher "Last RTED: ~{~a~^, ~} at ~d~%"
+                              (map 'list #'(lambda (event-noop) (first event-noop))
+                                   (sched:rted-events last-rted))
+                              (sched:rted-time last-rted)))
         (print-when-verbose dispatcher "Next RTED: ~{~a~^, ~} at ~d~%"
                             (map 'list #'(lambda (event-noop) (first event-noop))
                                  (sched:rted-events next-rted))
                             (sched:rted-time next-rted))))
 
-    (setf events-to-dispatch (sched:rted-events (dispatch-status-next-rted status)))
+    (setf event-noops-to-dispatch (sched:rted-events (dispatch-status-next-rted status)))
     (setf time-to-dispatch (sched:rted-time (dispatch-status-next-rted status)))
 
-    ;; merge the RTED and buffered events if necessary
-    (when (and (= time-to-dispatch elapsed-time)
-               (not (null (gethash elapsed-time buffered-events))))
-      (setf events-to-dispatch
-            (append events-to-dispatch (gethash elapsed-time buffered-events))))
-
     ;; filter any events that have already been dispatched
-    (setf events-to-dispatch
-          (loop :for (event-id noop) :in events-to-dispatch
+    (setf event-noops-to-dispatch
+          (loop :for (event-id noop) :in event-noops-to-dispatch
                 :when (null (gethash event-id (history-of dispatcher)))
                   :collecting (list event-id noop)
                 :else :do (print-when-verbose dispatcher "Already dispatched ~A~%" event-id)))
 
     ;; no need to continue if there aren't events to possibly dispatch
-    (when (zerop (length events-to-dispatch))
+    (when (zerop (length event-noops-to-dispatch))
+      (print-when-verbose dispatcher "No events to dispatch~%")
       (return-from tick t))
 
     (when (> (- time-to-dispatch elapsed-time) (epsilon-of dispatcher))
@@ -363,14 +364,20 @@
       ;; time passes
       (return-from tick t))
 
-      ;;; Step 3 - initiating execution
+    ;; merge the RTED and buffered events if necessary
+    (when (not (null (gethash elapsed-time buffered-events)))
+      (print-when-verbose dispatcher "Found buffered events: ~{~a~^, ~}~%"
+                          (gethash elapsed-time buffered-events))
+      (setf event-noops-to-dispatch
+            (append event-noops-to-dispatch (gethash elapsed-time buffered-events))))
 
-    (print-when-verbose dispatcher "Dispatching ~{~a~^, ~}~%" events-to-dispatch)
+    ;;; Step 3 - initiating execution
+    (print-when-verbose dispatcher "Dispatching ~{~a~^, ~}~%" event-noops-to-dispatch)
 
     ;; separate events that actually need to be executed vs noops
     (let* (real-events
            noop-events)
-      (loop :for (event-id noop) :in events-to-dispatch
+      (loop :for (event-id noop) :in event-noops-to-dispatch
             :if noop
               :do (setf noop-events (cons event-id noop-events))
             :else
@@ -386,13 +393,13 @@
 
       ;; 3.b) Update the schedule with the noop events at the exact event time
       (loop :for event-id :in noop-events
-            :do (progn (update-schedule! dispatcher event-id time-to-dispatch)
+            :do (progn (update-schedule! dispatcher event-id elapsed-time)
                        ;; invalidate next decision (if one exists) after updating the schedule
                        (setf (dispatch-status-next-rted status) nil)))
 
       ;; track when events were dispatched
-      (mapc (lambda (e) (setf (gethash e (history-of dispatcher)) elapsed-time))
-            (nconc real-events noop-events))
+      ;; (mapc (lambda (e) (setf (gethash e (history-of dispatcher)) elapsed-time))
+      ;;       (nconc real-events noop-events))
 
       ;; events were definitely dispatched. return t to indicate we can continue
       t)))
