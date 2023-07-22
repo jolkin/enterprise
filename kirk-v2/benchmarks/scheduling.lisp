@@ -306,8 +306,8 @@
                                                 ;; (format t "BENCH: T=~D~%" elapsed-time)
 
                                                 (when (= elapsed-time obs-elapsed-time)
-                                                  (format t "BENCH: Attempting observation of ~A at ~A = ~A after ~A~%"
-                                                          to-event-id obs-elapsed-time time-delta commitment)
+                                                  (format t "BENCH: Attempting observation of ~A at ~A = ~A after ~A (~Ax~A)~%"
+                                                          to-event-id obs-elapsed-time time-delta commitment my-i my-j)
                                                   (when (disp:observe-event! dynamic-dispatcher to-event-id)
                                                     (setf already-triggered-obs
                                                           (append already-triggered-obs (list from-event-id)))))
@@ -340,7 +340,8 @@
                    (bt:with-lock-held (results-lock)
                      (setf results (append results new-row))
                      (incf completed)
-                     (format t "Completed: ~D/~D~%" completed (* max-i max-j)))))))))))
+                     (format t "Completed: ~D/~D~%" completed (* max-i max-j)))))))))
+            ))
 
     (loop :until (equal completed (* max-i max-j)))
     (print results)

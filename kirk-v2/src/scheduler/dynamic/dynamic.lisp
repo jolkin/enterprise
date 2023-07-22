@@ -397,10 +397,9 @@
                )
 
           ;; a contingent event with delay isn't respecting the lower bounds of its fixed-delay equivalent
-          ;; TODO do we need to check this against the VDC STNU too?
           (when (< recorded-execution-time ctg-earliest-time)
             (setf early-ctg-event ctg-earliest-time)
-            (print-when-verbose scheduler "Will buffer - ~A observed at ~A, earliest is ~A~%" event-id recorded-execution-time ctg-earliest-time)
+            (print-when-verbose scheduler "Should buffer - ~A observed at ~A, earliest is ~A~%" event-id recorded-execution-time ctg-earliest-time)
 
             ;; return a new "RTED" for the buffered event
             (return-from %update-schedule! (values nil already-executed too-early too-late early-ctg-event nil)))))
@@ -426,71 +425,195 @@
 
       (print-when-verbose scheduler "Running Dijkstra update for ~A (~A) at ~A~%" event-id (if contingent-p "ctg" "free") recorded-execution-time)
 
-      ;; mark the event executed
-      (setf (gethash event-id executed-events) t)
+      ;; (print-when-verbose scheduler "Number of edges: ~A~%" (length edges))
 
       (if contingent-p
           ;;; FAST-EX Fig 6
           ;; 6.1
           (progn
-            (setf edges (remove-if #'(lambda (edge) (and (tc:d-edge-is-upper-case? edge)
-                                                         (equal (tc:d-edge-conditioned-node edge) node)))
-                                   edges))
+            (let (removed)
+              (setf edges (loop :for edge :in edges
+                                :unless (and (tc:d-edge-is-upper-case? edge)
+                                             (equal (tc:d-edge-conditioned-node edge) node))
+                                  :collect edge
+                                :else :do (setf removed (append removed (list edge)))))
+
+              ;; (print-when-verbose scheduler "~A events removed ~{~A~^ ~}~%" (length removed) removed)
+
+              ;; tighten edges that were conditioned on this one
+              ;; D(Y,Z) = min(D(Y,Z), min(D(C_i,Y) − elapsed-time))
+              ;; (loop :for edge :in removed
+              ;;       ;; :when (equal (tc:d-edge-from-node edge) node)
+              ;;       :do (let* ((Y (tc:d-edge-from-node edge))
+              ;;                  (weight (tc:d-edge-weight edge))
+              ;;                  (Y_id (tn:name Y))
+              ;;                  (A (tn:name (tc:d-edge-to-node edge)))
+              ;;                  tightest-edge-weight)
+
+              ;;             ;; (print-when-verbose scheduler "~{~a~^, ~}~%"
+              ;;             ;;                     (loop :for (from to) :in (alex:hash-table-keys distances)
+              ;;             ;;                           :when (equal to Y_id)
+              ;;             ;;                             :collect (list from to)))
+
+              ;;             ;; (print-when-verbose scheduler "Removed weight ~A~%"
+              ;;             ;;                     (+ weight (gethash (list +ZERO-POINT+ A) distances)))
+
+              ;;             ;; (setf tightest-edge-weight
+              ;;             ;;       (min (gethash (list Y_id +ZERO-POINT+) distances)
+              ;;             ;;            ;; (+ weight (gethash (list +ZERO-POINT+ A) distances))
+              ;;             ;;            (loop :for edge :in edges
+              ;;             ;;                  :when (and (equal (tc:d-edge-from-node edge) Y)
+              ;;             ;;                             (tc:d-edge-is-upper-case? edge))
+              ;;             ;;                    :minimizing
+              ;;             ;;                    (let* ((C_i (tn:name (tc:d-edge-conditioned-node edge)))
+              ;;             ;;                           ;; (A (tn:name (tc:d-edge-to-node edge)))
+              ;;             ;;                           ;; (C_i-executed (gethash C_i executed-events))
+              ;;             ;;                           ;; (A-executed (gethash A executed-events))
+              ;;             ;;                           )
+              ;;             ;;                      (- (gethash (list C_i Y_id) distances) execution-time)))))
+              ;;             ;; (setf tightest-edge-weight (min tightest-edge-weight
+              ;;             ;;                                 (+ weight (gethash (list +ZERO-POINT+ A) distances))))
+
+              ;;             ;; (print-when-verbose scheduler
+              ;;             ;;                     "Tightest weight for removed edge ~A to ~A: ~A = min{~A, (~A + ~A)}~%"
+              ;;             ;;                     Y_id A
+              ;;             ;;                     tightest-edge-weight
+              ;;             ;;                     (gethash (list Y_id +ZERO-POINT+) distances)
+              ;;             ;;                     weight (gethash (list +ZERO-POINT+ A) distances))
+
+              ;;             (setf edges
+              ;;                   (cons (tc:create-edge-from-constraint
+              ;;                          :start Y
+              ;;                          :end zero-point
+              ;;                          :weight (- recorded-execution-time))
+              ;;                         edges))
+              ;;             (setf (gethash (list Y_id +ZERO-POINT+) distances)
+              ;;                   (- recorded-execution-time))))
+              )
+
             ;; 6.2
-            (setf (gethash (list event-id +ZERO-POINT+) distances) (- recorded-execution-time))
+            ;; (when (equal event-id "Confirm:1:0")
+            ;;   (print-when-verbose scheduler "Confirm:1:0 to Z was: ~A~%"
+            ;;                       (gethash (list event-id +ZERO-POINT+) distances)))
+            (setf (gethash (list event-id +ZERO-POINT+) (distances-of scheduler))
+                  (- recorded-execution-time))
+
             (setf edges (cons (tc:create-edge-from-constraint :start node
                                                               :end zero-point
                                                               :weight (- recorded-execution-time))
                               edges))
+            ;; (when (equal event-id "Confirm:1:0")
+            ;;   (print-when-verbose scheduler "Confirm:1:0 to Z is now: ~A~%"
+            ;;                       (gethash (list event-id +ZERO-POINT+) distances)))
             ;; 6.3
-            (loop :for other-event-id :being the hash-key :in events
-                  :if (not (gethash other-event-id executed-events))
-                    :do
-                       (setf edges (cons (tc:create-edge-from-constraint :start (find-event scheduler other-event-id) :end zero-point
-                                                                         :weight (- recorded-execution-time))
-                                         edges)))
+            ;; (loop :for other-event-id :being the hash-key :in events
+            ;;       :if (not (gethash other-event-id executed-events))
+            ;;         :do
+            ;;            (setf edges (cons (tc:create-edge-from-constraint
+            ;;                               :start (find-event scheduler other-event-id)
+            ;;                               :end zero-point
+            ;;                               :weight (- recorded-execution-time))
+            ;;                              edges)))
 
             ;; 6.4
+            ;; (sink-dijkstra scheduler (equal event-id "Confirm:1:0"))
             (sink-dijkstra scheduler)
 
+            ;; (when (equal event-id "Confirm:1:0")
+            ;;   (print-when-verbose scheduler "After sink Confirm:1:0 to Z is now: ~A~%"
+            ;;                       (gethash (list event-id +ZERO-POINT+) distances)))
+
             ;; 6.5
+            ;; (when (equal event-id "Confirm:1:0")
+            ;;   (print-when-verbose scheduler "Z to Confirm:1:0 was: ~A~%"
+            ;;                       (gethash (list +ZERO-POINT+ event-id) distances)))
+
             (setf (gethash (list +ZERO-POINT+ event-id) distances) recorded-execution-time)
             (setf edges (cons (tc:create-edge-from-constraint :start zero-point
                                                               :end node
                                                               :weight recorded-execution-time)
                               edges))
+
+            ;; (when (equal event-id "Confirm:1:0")
+            ;;   (print-when-verbose scheduler "Z to Confirm:1:0 is now: ~A~%"
+            ;;                       (gethash (list +ZERO-POINT+ event-id) distances)))
+
             ;; 6.6
             (source-dijkstra scheduler))
 
           (progn
             ;;; FAST-EX Fig 5
             ;; 5.1
-            ;; TODO fix handling keys in distances
+
+            ;; (let (from-removed to-removed from-add to-add)
+            ;;   (setf edges (loop :for edge :in edges
+            ;;                     :unless (equal (tc:d-edge-from-node edge) node)
+            ;;                       :collect edge
+            ;;                     :else :do (setf from-removed (append from-removed (list edge)))))
+            ;;   (setf from-add (loop :for edge :in from-removed
+            ;;                        :collect (tc:create-edge-from-constraint
+            ;;                                  :start zero-point
+            ;;                                  :end (tc:d-edge-to-node edge)
+            ;;                                  :weight (- (tc:d-edge-weight edge)
+            ;;                                             (- recorded-execution-time)))))
+
+            ;;   (setf edges (loop :for edge :in edges
+            ;;                     :unless (equal (tc:d-edge-to-node edge) node)
+            ;;                       :collect edge
+            ;;                     :else :do (setf to-removed (append to-removed (list edge)))))
+            ;;   (setf to-add (loop :for edge :in to-removed
+            ;;                      :collect (tc:create-edge-from-constraint
+            ;;                                :start (tc:d-edge-from-node edge)
+            ;;                                :end zero-point
+            ;;                                :weight (+ (tc:d-edge-weight edge)
+            ;;                                           recorded-execution-time))))
+
+            ;;   (loop :for edge :in (append from-add to-add)
+            ;;         :do (setf (gethash (list (tn:name (tc:d-edge-from-node edge))
+            ;;                                  (tn:name (tc:d-edge-to-node edge)))
+            ;;                            distances)
+            ;;                   (tc:d-edge-weight edge)))
+
+            ;;   (setf edges (append edges from-add to-add)))
+
+
             (setf (gethash (list +ZERO-POINT+ event-id) distances) recorded-execution-time)
-            (setf edges (cons (tc:create-edge-from-constraint :start zero-point
-                                                              :end node
-                                                              :weight recorded-execution-time)
+            (setf edges (cons (tc:create-edge-from-constraint
+                               :start zero-point
+                               :end node
+                               :weight recorded-execution-time)
                               edges))
+
             (source-dijkstra scheduler)
 
             ;; 5.2
             (setf (gethash (list event-id +ZERO-POINT+) distances) (- recorded-execution-time))
-            (loop :for other-event-id :being the hash-key :in events
-                  :if (not (gethash other-event-id executed-events))
-                    :do
-                       (setf edges (cons (tc:create-edge-from-constraint :start (find-event scheduler other-event-id) :end zero-point
-                                                                         :weight (- recorded-execution-time))
-                                         edges)))
-            (setf edges (cons (tc:create-edge-from-constraint :start node
-                                                              :end zero-point
-                                                              :weight (- recorded-execution-time))
+            ;; (loop :for other-event-id :being the hash-key :in events
+            ;;       :if (not (gethash other-event-id executed-events))
+            ;;         :do
+            ;;            (setf edges (cons (tc:create-edge-from-constraint
+            ;;                               :start (find-event scheduler other-event-id)
+            ;;                               :end zero-point
+            ;;                               :weight (- recorded-execution-time))
+            ;;                              edges)))
+            (setf edges (cons (tc:create-edge-from-constraint
+                               :start node
+                               :end zero-point
+                               :weight (- recorded-execution-time))
                               edges))
             (sink-dijkstra scheduler)))
 
-      (print-when-verbose scheduler "Success scheduling ~A~%" event-id)
+      ;; mark the event executed
+      (setf (gethash event-id executed-events) t)
+
+      (print-when-verbose scheduler "Success scheduling ~A at ~A~%" event-id execution-time)
 
       ;; execution was recorded
       (values t already-executed too-early too-late early-ctg-event nil))))
+
+(defmethod get-activated-timepoints ((scheduler sched:dynamic-scheduler))
+  ;; TODO
+  )
 
 (defmethod sched:get-commitments ((scheduler sched:dynamic-scheduler))
   "Get a hash table of time ranges when events may be scheduled.
@@ -671,7 +794,7 @@
 
 ;;; The dijkstra algos
 
-(defmethod sink-dijkstra ((scheduler sched:dynamic-scheduler))
+(defmethod sink-dijkstra ((scheduler sched:dynamic-scheduler) &optional (verbose nil))
   "Effectively updates upper bounds to future events by wrapping Dijkstra SSSP to Z. Sets D(X, Z) for
    each event X. See Fig. 4"
   (with-slots (edges distances zero-point events) scheduler
@@ -685,6 +808,11 @@
                (weight (tc:d-edge-weight e))
                (h_U (gethash (list +ZERO-POINT+ (tn:name start)) distances))
                (h_V (gethash (list +ZERO-POINT+ (tn:name end)) distances)))
+
+          ;; (when (and (equal (tn:name start) "Start:1:1")
+          ;;            (equal (tn:name end) "Confirm:1:0"))
+          ;;   (format t "Start:1:1 -> Confirm:1:0 = ~A (~A)~%" (+ h_U weight (- h_V)) weight))
+
           (when (or (null (tc:d-edge-conditioned-node e))
                     (tc:d-edge-is-upper-case? e))
             (let* ((new-edge (tc:create-edge-from-constraint :start end :end start
@@ -692,13 +820,17 @@
                    (updated-edge-list (cons new-edge (gethash end edge-list))))
               (setf (gethash end edge-list) updated-edge-list)))))
 
-      (let ((results (dijkstra-shortest-paths edge-list zero-point)))
+      (let ((results (dijkstra-shortest-paths edge-list zero-point verbose)))
         (loop for n being the hash-keys in events do
-          (setf (gethash (list n +ZERO-POINT+) distances)
-                (- (gethash n results)
-                   (gethash (list +ZERO-POINT+ n) orig-distances))))))))
+          (progn
+            ;; (when (equal n "Confirm:1:0")
+            ;;   (print-when-verbose scheduler "Sink ~A to Z = ~A - ~A~%"
+            ;;                       n (gethash n results) (gethash (list +ZERO-POINT+ n) orig-distances)))
+            (setf (gethash (list n +ZERO-POINT+) distances)
+                  (- (gethash n results)
+                     (gethash (list +ZERO-POINT+ n) orig-distances)))))))))
 
-(defmethod source-dijkstra ((scheduler sched:dynamic-scheduler))
+(defmethod source-dijkstra ((scheduler sched:dynamic-scheduler) &optional (verbose nil))
   "Effectively updates lower bounds to future events by wrapping Dijkstra SSSP from Z. Sets D(Z, X)
    for each event X. See Fig. 4"
   (with-slots (edges distances zero-point events) scheduler
@@ -719,11 +851,16 @@
                    (updated-edge-list (cons new-edge (gethash start edge-list))))
               (setf (gethash start edge-list) updated-edge-list)))))
 
-      (let ((results (dijkstra-shortest-paths edge-list zero-point)))
+      (let ((results (dijkstra-shortest-paths edge-list zero-point verbose)))
         (loop for n being the hash-keys in events do
-          (setf (gethash (list +ZERO-POINT+ n) distances)
-                (- (gethash n results)
-                   (gethash (list n +ZERO-POINT+) orig-distances))))))))
+          (progn
+            ;; (when (equal n "Confirm:1:0")
+            ;;   (print-when-verbose scheduler "Source Z to ~A = ~A - ~A ~%"
+            ;;                       n (gethash n results) (gethash (list n +ZERO-POINT+) orig-distances)))
+
+            (setf (gethash (list +ZERO-POINT+ n) distances)
+                  (- (gethash n results)
+                     (gethash (list n +ZERO-POINT+) orig-distances)))))))))
 
 (defstruct dijkstra-struct
   (weight 0)
@@ -734,7 +871,7 @@
      (dijkstra-struct-weight q2)))
 
 ;; see p. 258 in Intro to Algos textbook
-(defun dijkstra-shortest-paths (edge-list start)
+(defun dijkstra-shortest-paths (edge-list start &optional (verbose nil))
   (let ((min-distances (make-hash-table :test 'equal))
         ;;(visited (make-hash-table :test 'equal))
         ;;(all-nodes (loop for n being the hash-keys of edge-list collect n))
@@ -742,7 +879,7 @@
     (setf (gethash (tn:name start) min-distances) 0)
     (qpush queue (make-dijkstra-struct :weight 0
                                        :node start))
-    (loop while (> (qsize queue) 0) do
+    (loop while (plusp (qsize queue)) do
       (let* ((qs (qpop queue))
              (curr (dijkstra-struct-node qs))
              (curr-distance (gethash (tn:name curr) min-distances)))
@@ -750,17 +887,35 @@
           (let* ((end (tc:d-edge-to-node e))
                  (old-min-result (multiple-value-list (gethash (tn:name end) min-distances)))
                  (weight (tc:d-edge-weight e))
-                 ;; rounding to avoid floating point errors
-                 (next-weight (+ curr-distance weight))
-                 ;; (rounded-weight (round-int next-weight))
-                 )
+                 (next-weight (+ curr-distance weight)))
+
+            ;; (when (and (not (zerop next-weight))
+            ;;            (or (equal (tn:name (tc:d-edge-from-node e)) "Confirm:1:0")
+            ;;                (equal (tn:name (tc:d-edge-to-node e)) "Confirm:1:0")))
+            ;;   (format t "~%~% ~A -> ~A: ~A + ~A = ~A~%"
+            ;;           (tn:name (tc:d-edge-from-node e))
+            ;;           (tn:name (tc:d-edge-to-node e))
+            ;;           curr-distance weight
+            ;;           next-weight))
+
+            (when verbose
+              (format t "~A to ~A: ~A + ~A = ~A~%"
+                      (tn:name (tc:d-edge-from-node e))
+                      (tn:name (tc:d-edge-to-node e))
+                      curr-distance
+                      weight
+                      next-weight))
 
             (multiple-value-bind (rounded-weight remainder) (round-int next-weight)
-              (when (and (< rounded-weight 0) (<= remainder 0.1))
-                (error (format nil "found a negative edge! ~A → ~A(~A) ~%"
+              (when (< next-weight 0)
+              ;; (when (and (< rounded-weight 0) (<= remainder 0.1))
+                ;; (error (format nil "found a negative edge! ~A → ~A (~A)~%~%~{~a~^, ~}~%"
+                (error (format nil "found a negative edge! ~A → ~A (~A)"
                                (tc::name (tc:d-edge-from-node e))
                                (tc::name (tc:d-edge-to-node e))
-                               rounded-weight)))
+                               next-weight
+                               ;; (gethash curr edge-list)
+                               )))
 
               (when (and (< rounded-weight 0) (> remainder 0.1))
                 (format t "Close call! ~A -> ~A (~A)~%" next-weight rounded-weight remainder))

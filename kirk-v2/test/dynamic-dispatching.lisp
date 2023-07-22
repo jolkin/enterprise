@@ -550,6 +550,35 @@
          (dispatcher (make-dispatcher clock vdc-stnu
                                       :epsilon 0
                                       :tolerance 0
+                                      :verbose nil))
+         (start-stamp (exec:clock-timestamp clock))
+         (status (disp::make-dispatch-status))
+         (history (disp::history-of dispatcher)))
+
+    ;; t = 0
+    (exec:tick clock)
+
+    (is-equal (hash-table-count history) 3
+              "Num first events scheduled")
+
+    (loop :until (>= (exec::simulated-clock-time clock) 26)
+          :do (progn
+                (exec:clock-sleep clock sleep-duration)
+                (exec:tick clock)))
+
+    (is-equal (exec::simulated-clock-time clock) 24
+              "We've advanced to the right time")
+
+    (is-equal (hash-table-count history) 13
+              "Num events scheduled after the time jump")))
+
+(fiveam:def-test big-with-fast-fail ()
+  (let* ((vdc-stnu (big-installation-fast-fail))
+         (sleep-duration 1)
+         (clock (exec:make-clock :simulated-clock))
+         (dispatcher (make-dispatcher clock vdc-stnu
+                                      :epsilon 0
+                                      :tolerance 0
                                       :verbose t))
          (start-stamp (exec:clock-timestamp clock))
          (status (disp::make-dispatch-status))
@@ -569,19 +598,16 @@
     (is-equal (exec::simulated-clock-time clock) 26
               "We've advanced to the right time")
 
-    (print history)
-
-    (is-equal (hash-table-count history) 8
+    (is-equal (hash-table-count history) 16
               "Num events scheduled after the time jump")
 
-    ;; t = 35
-    (exec:tick clock)
+    (loop :until (>= (exec::simulated-clock-time clock) 27)
+          :do (progn
+                (exec:clock-sleep clock sleep-duration)
+                (exec:tick clock)))
 
-    ;; t = 36
-    (exec:clock-sleep clock 1)
-
-    (exec:tick clock)
-    (format t "TEST: observing Confirm:1:0 at 36~%")
+    ;; TODO no earthly idea why this eventually turns negative
+    (format t "~%TEST: observing Confirm:1:0 at ~A~%" (exec::simulated-clock-time clock))
     (disp:observe-event! dispatcher "Confirm:1:0")
 
     (loop :until (>= (exec::simulated-clock-time clock) 41)

@@ -7,7 +7,7 @@
 
 (fiveam:def-test scheduling-morning-coffee-good ()
   (let* ((state-plan (make-coffee-state-plan "test morning coffee"))
-         (scheduler (make-instance 'sched:dynamic-scheduler :state-plan state-plan))
+         (scheduler (make-instance 'sched:dynamic-scheduler :state-plan state-plan :verbose nil))
          (events-observed 0)
          last-event
          (last-event-changed t)

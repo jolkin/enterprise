@@ -375,6 +375,13 @@
       (setf event-noops-to-dispatch
             (append event-noops-to-dispatch (gethash elapsed-time buffered-events))))
 
+    ;; we need to make sure we always execute normalized lower bounds before their contingent end
+    ;; points (Hunsberger 2016 p.142). luckily we can just sort event-noops alphabetically because
+    ;; `(string-lessp "++LOWER-foo-REWOL++" "foo")' is always `t'.
+    (setf event-noops-to-dispatch (sort event-noops-to-dispatch
+                                        #'(lambda (event-noop1 event-noop2)
+                                            (string-lessp (first event-noop1) (first event-noop2)))))
+
     ;;; Step 3 - initiating execution
     (print-when-verbose dispatcher "Dispatching ~{~a~^, ~}~%" event-noops-to-dispatch)
 

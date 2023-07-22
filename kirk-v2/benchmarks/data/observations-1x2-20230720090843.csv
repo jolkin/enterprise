@@ -1,0 +1,3 @@
+N,K,Samples,Avg Runtime,Max Runtime,Total Runtime,Std Dev,Makespan
+38,12,1,0.000011,0.000011,0.000011,0.0,60.5
+38,12,2,0.001561,0.003111,0.003122,0.00155,71.5

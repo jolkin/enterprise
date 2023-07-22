@@ -1,0 +1,211 @@
+VARIABLE-DELAY STNU:
+ALL:START -> ALL:END  [0, 104]
+ALL:START -> Start:0:0  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Start:0:0 => Traverse:0:0  [1, 18] γ=[0,0]
+Traverse:0:0 -> Install:0:0  [1, 12]
+Install:0:0 => Confirm:0:0  [1, 7] γ=[1,6]
+Confirm:0:0 -> Install:1:0  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Confirm:0:0 -> Start:0:1  [2, 7]
+Start:0:1 => Traverse:0:1  [1, 12] γ=[0,0]
+Traverse:0:1 -> Install:0:1  [1, 13]
+Install:0:1 => Confirm:0:1  [1, 8] γ=[1,6]
+Confirm:0:1 -> ALL:END  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+ALL:START -> Start:1:0  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Start:1:0 => Traverse:1:0  [1, 10] γ=[0,0]
+Traverse:1:0 -> Install:1:0  [1, 15]
+Install:1:0 => Confirm:1:0  [1, 11] γ=[1,6]
+Confirm:1:0 -> Install:2:0  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Confirm:1:0 -> Start:1:1  [3, 12]
+Start:1:1 => Traverse:1:1  [1, 15] γ=[0,0]
+Traverse:1:1 -> Install:1:1  [1, 12]
+Install:1:1 => Confirm:1:1  [1, 5] γ=[1,4]
+Confirm:1:1 -> ALL:END  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+ALL:START -> Start:2:0  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Start:2:0 => Traverse:2:0  [1, 19] γ=[0,0]
+Traverse:2:0 -> Install:2:0  [1, 11]
+Install:2:0 => Confirm:2:0  [1, 9] γ=[1,8]
+Confirm:2:0 -> Install:3:0  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Confirm:2:0 -> Start:2:1  [2, 10]
+Start:2:1 => Traverse:2:1  [1, 14] γ=[0,0]
+Traverse:2:1 -> Install:2:1  [1, 12]
+Install:2:1 => Confirm:2:1  [1, 18] γ=[1,6]
+Confirm:2:1 -> ALL:END  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+ALL:START -> Start:3:0  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Start:3:0 => Traverse:3:0  [1, 14] γ=[0,0]
+Traverse:3:0 -> Install:3:0  [1, 12]
+Install:3:0 => Confirm:3:0  [1, 19] γ=[1,7]
+Confirm:3:0 -> Start:3:1  [5, 11]
+Start:3:1 => Traverse:3:1  [1, 18] γ=[0,0]
+Traverse:3:1 -> Install:3:1  [1, 15]
+Install:3:1 => Confirm:3:1  [1, 1] γ=[1,1]
+Confirm:3:1 -> ALL:END  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+
+FIXED-DELAY STNU:
+Start:0:0 => Traverse:0:0  [1, 18] γ=0
+Install:0:0 => Confirm:0:0  [7, 8] γ=0
+Start:0:1 => Traverse:0:1  [1, 12] γ=0
+Install:0:1 => Confirm:0:1  [7, 9] γ=0
+Start:1:0 => Traverse:1:0  [1, 10] γ=0
+Install:1:0 => Confirm:1:0  [7, 12] γ=0
+Start:1:1 => Traverse:1:1  [1, 15] γ=0
+Install:1:1 => Confirm:1:1  [5, 6] γ=0
+Start:2:0 => Traverse:2:0  [1, 19] γ=0
+Install:2:0 => Confirm:2:0  [9, 10] γ=0
+Start:2:1 => Traverse:2:1  [1, 14] γ=0
+Install:2:1 => Confirm:2:1  [7, 19] γ=0
+Start:3:0 => Traverse:3:0  [1, 14] γ=0
+Install:3:0 => Confirm:3:0  [8, 20] γ=0
+Start:3:1 => Traverse:3:1  [1, 18] γ=0
+Install:3:1 => Confirm:3:1  [1, 1] γ=1
+ALL:START -> ALL:END  [0, 104]
+ALL:START -> Start:0:0  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Traverse:0:0 -> Install:0:0  [1, 12]
+Confirm:0:0 -> Install:1:0  [-1, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Confirm:0:0 -> Start:0:1  [1, 1]
+Traverse:0:1 -> Install:0:1  [1, 13]
+Confirm:0:1 -> ALL:END  [-1, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+ALL:START -> Start:1:0  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Traverse:1:0 -> Install:1:0  [1, 15]
+Confirm:1:0 -> Install:2:0  [-1, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Confirm:1:0 -> Start:1:1  [2, 6]
+Traverse:1:1 -> Install:1:1  [1, 12]
+Confirm:1:1 -> ALL:END  [-1, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+ALL:START -> Start:2:0  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Traverse:2:0 -> Install:2:0  [1, 11]
+Confirm:2:0 -> Install:3:0  [-1, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Confirm:2:0 -> Start:2:1  [1, 2]
+Traverse:2:1 -> Install:2:1  [1, 12]
+Confirm:2:1 -> ALL:END  [-1, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+ALL:START -> Start:3:0  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Traverse:3:0 -> Install:3:0  [1, 12]
+Confirm:3:0 -> Start:3:1  [4, 4]
+Traverse:3:1 -> Install:3:1  [1, 15]
+Confirm:3:1 -> ALL:END  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+DISP: t=0: Next Decision: Start:0:0, ALL:START at 0
+DISP: t=0: Dispatching (Start:0:0 NIL), (ALL:START NIL)
+SCHED: Trying to %update-schedule! ALL:START at 0
+SCHED: Running Dijkstra update for ALL:START (free) at 0
+SCHED: Success scheduling ALL:START
+DISP: t=0: ALL:START execution confirmed
+SCHED: Trying to %update-schedule! Start:0:0 at 0
+SCHED: Running Dijkstra update for Start:0:0 (free) at 0
+SCHED: Success scheduling Start:0:0
+DISP: t=0: Start:0:0 execution confirmed
+DISP: t=0: Next Decision: ++LOWER-Traverse:0:0-REWOL++, Start:1:0 at 1
+DISP: t=1: Dispatching (++LOWER-Traverse:0:0-REWOL++ T), (Start:1:0 NIL)
+SCHED: Trying to %update-schedule! Start:1:0 at 1
+SCHED: Running Dijkstra update for Start:1:0 (free) at 1
+SCHED: Success scheduling Start:1:0
+DISP: t=1: Start:1:0 execution confirmed
+SCHED: Trying to %update-schedule! ++LOWER-Traverse:0:0-REWOL++ at 1
+SCHED: Running Dijkstra update for ++LOWER-Traverse:0:0-REWOL++ (free) at 1
+SCHED: Success scheduling ++LOWER-Traverse:0:0-REWOL++
+DISP: t=1: ++LOWER-Traverse:0:0-REWOL++ execution confirmed
+DISP: t=1: Next Decision: ++LOWER-Traverse:1:0-REWOL++ at 2
+DISP: t=2: Dispatching (++LOWER-Traverse:1:0-REWOL++ T)
+SCHED: Trying to %update-schedule! ++LOWER-Traverse:1:0-REWOL++ at 2
+SCHED: Running Dijkstra update for ++LOWER-Traverse:1:0-REWOL++ (free) at 2
+SCHED: Success scheduling ++LOWER-Traverse:1:0-REWOL++
+DISP: t=2: ++LOWER-Traverse:1:0-REWOL++ execution confirmed
+DISP: t=2: Next Decision: Traverse:1:0, Start:2:0 at 11
+DISP: t=11: Dispatching (Traverse:1:0 T), (Start:2:0 NIL)
+SCHED: Trying to %update-schedule! Start:2:0 at 11
+SCHED: Running Dijkstra update for Start:2:0 (free) at 11
+SCHED: Success scheduling Start:2:0
+DISP: t=11: Start:2:0 execution confirmed
+SCHED: Trying to %update-schedule! Traverse:1:0 at 11
+SCHED: Running Dijkstra update for Traverse:1:0 (ctg) at 11
+SCHED: Success scheduling Traverse:1:0
+DISP: t=11: Traverse:1:0 execution confirmed
+DISP: t=11: Next Decision: ++LOWER-Traverse:2:0-REWOL++ at 12
+DISP: t=12: Dispatching (++LOWER-Traverse:2:0-REWOL++ T)
+SCHED: Trying to %update-schedule! ++LOWER-Traverse:2:0-REWOL++ at 12
+SCHED: Running Dijkstra update for ++LOWER-Traverse:2:0-REWOL++ (free) at 12
+SCHED: Success scheduling ++LOWER-Traverse:2:0-REWOL++
+DISP: t=12: ++LOWER-Traverse:2:0-REWOL++ execution confirmed
+DISP: t=12: Next Decision: Traverse:0:0 at 18
+DISP: t=18: Dispatching (Traverse:0:0 T)
+SCHED: Trying to %update-schedule! Traverse:0:0 at 18
+SCHED: Running Dijkstra update for Traverse:0:0 (ctg) at 18
+SCHED: Success scheduling Traverse:0:0
+DISP: t=18: Traverse:0:0 execution confirmed
+DISP: t=18: Next Decision: Install:0:0 at 19
+DISP: t=19: Dispatching (Install:0:0 NIL)
+SCHED: Trying to %update-schedule! Install:0:0 at 19
+SCHED: Running Dijkstra update for Install:0:0 (free) at 19
+SCHED: Success scheduling Install:0:0
+DISP: t=19: Install:0:0 execution confirmed
+DISP: t=19: Next Decision: ++LOWER-Confirm:0:0-REWOL++, Install:1:0 at 26
+DISP: t=26: Dispatching (++LOWER-Confirm:0:0-REWOL++ T), (Install:1:0 NIL)
+SCHED: Trying to %update-schedule! Install:1:0 at 26
+SCHED: Running Dijkstra update for Install:1:0 (free) at 26
+SCHED: Success scheduling Install:1:0
+DISP: t=26: Install:1:0 execution confirmed
+SCHED: Trying to %update-schedule! ++LOWER-Confirm:0:0-REWOL++ at 26
+SCHED: Running Dijkstra update for ++LOWER-Confirm:0:0-REWOL++ (free) at 26
+SCHED: Success scheduling ++LOWER-Confirm:0:0-REWOL++
+DISP: t=26: ++LOWER-Confirm:0:0-REWOL++ execution confirmed
+DISP: t=26: Next Decision: Confirm:0:0 at 27
+DISP: t=27: Dispatching (Confirm:0:0 T)
+SCHED: Trying to %update-schedule! Confirm:0:0 at 27
+SCHED: Running Dijkstra update for Confirm:0:0 (ctg) at 27
+SCHED: Success scheduling Confirm:0:0
+DISP: t=27: Confirm:0:0 execution confirmed
+DISP: t=27: Next Decision: Start:0:1 at 28
+DISP: t=28: Dispatching (Start:0:1 NIL)
+SCHED: Trying to %update-schedule! Start:0:1 at 28
+SCHED: Running Dijkstra update for Start:0:1 (free) at 28
+SCHED: Success scheduling Start:0:1
+DISP: t=28: Start:0:1 execution confirmed
+DISP: t=28: Next Decision: ++LOWER-Traverse:0:1-REWOL++ at 29
+DISP: t=29: Dispatching (++LOWER-Traverse:0:1-REWOL++ T)
+SCHED: Trying to %update-schedule! ++LOWER-Traverse:0:1-REWOL++ at 29
+SCHED: Running Dijkstra update for ++LOWER-Traverse:0:1-REWOL++ (free) at 29
+SCHED: Success scheduling ++LOWER-Traverse:0:1-REWOL++
+DISP: t=29: ++LOWER-Traverse:0:1-REWOL++ execution confirmed
+DISP: t=29: Next Decision: Traverse:2:0 at 30
+DISP: t=30: Dispatching (Traverse:2:0 T)
+SCHED: Trying to %update-schedule! Traverse:2:0 at 30
+SCHED: Running Dijkstra update for Traverse:2:0 (ctg) at 30
+SCHED: Success scheduling Traverse:2:0
+DISP: t=30: Traverse:2:0 execution confirmed
+DISP: t=30: Next Decision: ++LOWER-Confirm:1:0-REWOL++, Start:3:0 at 33
+DISP: t=33: Dispatching (++LOWER-Confirm:1:0-REWOL++ T), (Start:3:0 NIL)
+SCHED: Trying to %update-schedule! Start:3:0 at 33
+SCHED: Running Dijkstra update for Start:3:0 (free) at 33
+SCHED: Success scheduling Start:3:0
+DISP: t=33: Start:3:0 execution confirmed
+SCHED: Trying to %update-schedule! ++LOWER-Confirm:1:0-REWOL++ at 33
+SCHED: Running Dijkstra update for ++LOWER-Confirm:1:0-REWOL++ (free) at 33
+SCHED: Success scheduling ++LOWER-Confirm:1:0-REWOL++
+DISP: t=33: ++LOWER-Confirm:1:0-REWOL++ execution confirmed
+DISP: t=33: Next Decision: ++LOWER-Traverse:3:0-REWOL++ at 34
+DISP: t=34: Dispatching (++LOWER-Traverse:3:0-REWOL++ T)
+SCHED: Trying to %update-schedule! ++LOWER-Traverse:3:0-REWOL++ at 34
+SCHED: Running Dijkstra update for ++LOWER-Traverse:3:0-REWOL++ (free) at 34
+SCHED: Success scheduling ++LOWER-Traverse:3:0-REWOL++
+DISP: t=34: ++LOWER-Traverse:3:0-REWOL++ execution confirmed
+DISP: t=34: Next Decision: Install:2:0 at 37
+BENCH: Attempting observation of Confirm:1:0 at 36 = 10 after (26 26)
+SCHED: Trying to %update-schedule! Confirm:1:0 at 36
+SCHED: Running Dijkstra update for Confirm:1:0 (ctg) at 36
+SCHED: Success scheduling Confirm:1:0
+DISP: t=36: Confirm:1:0 execution confirmed
+DISP: t=36: Next Decision: Install:2:0 at 36
+DISP: t=36: Dispatching (Install:2:0 NIL)
+SCHED: Trying to %update-schedule! Install:2:0 at 36.25d0
+SCHED: Running Dijkstra update for Install:2:0 (free) at 36.25d0
+SCHED: Success scheduling Install:2:0
+DISP: t=36: Install:2:0 execution confirmed
+DISP: t=36: Next Decision: Start:1:1 at 38
+DISP: t=38: Dispatching (Start:1:1 NIL)
+SCHED: Trying to %update-schedule! Start:1:1 at 38
+SCHED: Running Dijkstra update for Start:1:1 (free) at 38
+SCHED: Success scheduling Start:1:1
+DISP: t=38: Start:1:1 execution confirmed
+DISP: t=38: Next Decision: Traverse:0:1 at 40
+DISP: t=40: Dispatching (Traverse:0:1 T)
+SCHED: Trying to %update-schedule! Traverse:0:1 at 40
+SCHED: Running Dijkstra update for Traverse:0:1 (ctg) at 40
+
+#HASH{(ALL:START : 0) (Start:0:0 : 0) (Start:1:0 : 1) (++LOWER-Traverse:0:0-REWOL++ : 1) (++LOWER-Traverse:1:0-REWOL++ : 2) (Start:2:0 : 11) (Traverse:1:0 : 11) (++LOWER-Traverse:2:0-REWOL++ : 12) (Traverse:0:0 : 18) (Install:0:0 : 19) (Install:1:0 : 26) (++LOWER-Confirm:0:0-REWOL++ : 26) (Confirm:0:0 : 27) (Start:0:1 : 28) (++LOWER-Traverse:0:1-REWOL++ : 29) (Traverse:2:0 : 30) (Start:3:0 : 33) (++LOWER-Confirm:1:0-REWOL++ : 33) (++LOWER-Traverse:3:0-REWOL++ : 34) (Confirm:1:0 : 36) (Install:2:0 : 36) (Start:1:1 : 38)
