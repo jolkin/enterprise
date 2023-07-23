@@ -196,6 +196,17 @@
       (when success-p
         (invalidate-rted t dispatcher))
 
+      ;; save buffered events for later
+      (when (and (not success-p)
+                 (not (null early-ctg-event))
+                 (not (member event-id (map 'list #'first (gethash early-ctg-event (buffered-events-of dispatcher))))))
+
+        (print-when-verbose dispatcher "Buffering event ~A to time ~A~%"
+                            event-id early-ctg-event)
+
+        (setf (gethash early-ctg-event (buffered-events-of dispatcher))
+              (append (gethash early-ctg-event (buffered-events-of dispatcher)) (list (list event-id t)))))
+
       ;; let the caller know whether scheduling worked
       success-p)))
 
@@ -206,17 +217,6 @@
   (let ((scheduler (scheduler-of dispatcher)))
     (multiple-value-bind (recorded-p already-executed too-early too-late early-ctg-event inf-delay)
         (sched:update-schedule! scheduler event-id elapsed-time)
-
-      ;; save buffered events for later
-      (when (and (not recorded-p)
-                 (not (null early-ctg-event))
-                 (not (member event-id (map 'list #'first (gethash early-ctg-event (buffered-events-of dispatcher))))))
-
-        (print-when-verbose dispatcher "Buffering event ~A to time ~A~%"
-                            event-id early-ctg-event)
-
-        (setf (gethash early-ctg-event (buffered-events-of dispatcher))
-              (append (gethash early-ctg-event (buffered-events-of dispatcher)) (list (list event-id t)))))
 
       (if (not recorded-p)
           (print-when-verbose dispatcher "~A not scheduled: ~A~%" event-id
