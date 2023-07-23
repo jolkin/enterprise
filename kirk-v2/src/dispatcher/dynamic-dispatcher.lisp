@@ -44,7 +44,8 @@
     "{time: (list (event-id noop))} (`noop' will always be `t') Buffered contingent events that arrived early. Execute them later")
    (rted-invalidated-p
     :initform nil
-    :accessor rted-invalidated-p
+    :writer invalidate-rted
+    :reader rted-invalidated-p
     :documentation "Marks whether the current decision might have been preempted by a contingent event")
    (history
     :initform (make-hash-table :test #'equal)
@@ -191,6 +192,10 @@
       (setf (observations-of dispatcher)
             (append (observations-of dispatcher) (list (list event-id elapsed-time))))
 
+      ;; we observed a contingent event, so we need to force the dispatcher to get a new RTED
+      (when success-p
+        (invalidate-rted t dispatcher))
+
       ;; let the caller know whether scheduling worked
       success-p)))
 
@@ -300,10 +305,16 @@
          event-noops-to-dispatch
          time-to-dispatch)
 
+    ;; quit if there's nothing to do
     (when (not (sched:has-unexecuted-events-p scheduler))
       (print-when-verbose dispatcher "No unexecuted events remaining!~%")
       (setf (done-p dispatcher) t)
       (return-from tick nil))
+
+    ;; handle RTED invalidation
+    (when (rted-invalidated-p dispatcher)
+      (setf (dispatch-status-next-rted status) nil)
+      (invalidate-rted nil dispatcher))
 
     ;;; Step 1 - updating schedule after confirming execution from the driver
 
@@ -317,16 +328,17 @@
         (destructuring-bind (message-type &rest args) new-message
           (ecase message-type
             (:executed
-             (loop :for (event-ids execution-time) :in args
-                   :do (loop :for event-id :in event-ids
-                             :do
-                                ;; FYI `execution-time' is a timestamp. the scheduler uses time
-                                ;; relative to the start event, hence `elapsed-time'
-                                (let ((event-elapsed-time (time:timestamp-difference execution-time start-stamp)))
-                                  (update-schedule! dispatcher event-id event-elapsed-time))))
+             (progn
+               (loop :for (event-ids execution-time) :in args
+                     :do (loop :for event-id :in event-ids
+                               :do
+                                  ;; FYI `execution-time' is a timestamp. the scheduler uses time
+                                  ;; relative to the start event, hence `elapsed-time'
+                                  (let ((event-elapsed-time (time:timestamp-difference execution-time start-stamp)))
+                                    (update-schedule! dispatcher event-id event-elapsed-time))))
 
-             ;; invalidate next decision (if one exists) after updating the schedule
-             (setf (dispatch-status-next-rted status) nil))))))
+               ;; invalidate next decision (if one exists) after updating the schedule
+               (setf (dispatch-status-next-rted status) nil)))))))
 
     ;; Step 2 - getting the next decision
 
@@ -349,8 +361,9 @@
                                  (sched:rted-events next-rted))
                             (sched:rted-time next-rted))))
 
-    (setf event-noops-to-dispatch (sched:rted-events (dispatch-status-next-rted status)))
-    (setf time-to-dispatch (sched:rted-time (dispatch-status-next-rted status)))
+    (when (not (null (dispatch-status-next-rted status)))
+      (setf event-noops-to-dispatch (sched:rted-events (dispatch-status-next-rted status)))
+      (setf time-to-dispatch (sched:rted-time (dispatch-status-next-rted status))))
 
     ;; filter any events that have already been dispatched
     (setf event-noops-to-dispatch
