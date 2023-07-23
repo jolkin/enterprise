@@ -38,7 +38,7 @@
     :reader tolerance-of
     :documentation "Will give this tolerance to the scheduler")
    (buffered-events
-    :initform (make-hash-table :test #'equal)
+    :initform (make-hash-table :test #'equalp)
     :accessor buffered-events-of
     :documentation
     "{time: (list (event-id noop))} (`noop' will always be `t') Buffered contingent events that arrived early. Execute them later")
@@ -283,9 +283,9 @@
     2. Get the next decision. Make sure it's not too early and check we're not just waiting for
        the driver to tell us these events have been executed
     3. When we're within epsilon of the event's scheduled time, either:
-        a. If a normal event, send it to the driver to execute with a callback with instructions
+        a. If a noop event, immediately update the schedule and unset the decision. Skip the driver
+        b. If a normal event, send it to the driver to execute with a callback with instructions
            for sending a message confirming execution
-        b. If a noop event, immediately update the schedule and unset the decision. Skip the driver
 
    NOTE: time: we track times in absolute (clock) times, while we send times relative to the start
    event to the scheduler.
@@ -335,8 +335,9 @@
           (next-rted (sched:get-next-rted scheduler elapsed-time)))
 
       ;; there's a better RTED
-      (when (< (sched:rted-time next-rted)
-               (if (not (null last-rted)) (sched:rted-time last-rted) +double-inf+))
+      (when (and (not (null next-rted))
+                 (< (sched:rted-time next-rted)
+                    (if (not (null last-rted)) (sched:rted-time last-rted) +double-inf+)))
         (setf (dispatch-status-next-rted status) next-rted)
         (when (not (null last-rted))
           (print-when-verbose dispatcher "Last RTED: ~{~a~^, ~} at ~d~%"
@@ -358,6 +359,13 @@
                   :collecting (list event-id noop)
                 :else :do (print-when-verbose dispatcher "Already dispatched ~A~%" event-id)))
 
+    ;; merge the RTED and buffered events if necessary
+    (when (not (null (gethash elapsed-time buffered-events)))
+      (print-when-verbose dispatcher "Found buffered events: ~{~a~^, ~}~%"
+                          (gethash elapsed-time buffered-events))
+      (setf event-noops-to-dispatch
+            (append event-noops-to-dispatch (gethash elapsed-time buffered-events))))
+
     ;; no need to continue if there aren't events to possibly dispatch
     (when (zerop (length event-noops-to-dispatch))
       (print-when-verbose dispatcher "No events to dispatch~%")
@@ -367,13 +375,6 @@
       ;; it's too early to dispatch the next decision, so run this loop again and hopefully enough
       ;; time passes
       (return-from tick t))
-
-    ;; merge the RTED and buffered events if necessary
-    (when (not (null (gethash elapsed-time buffered-events)))
-      (print-when-verbose dispatcher "Found buffered events: ~{~a~^, ~}~%"
-                          (gethash elapsed-time buffered-events))
-      (setf event-noops-to-dispatch
-            (append event-noops-to-dispatch (gethash elapsed-time buffered-events))))
 
     ;; we need to make sure we always execute normalized lower bounds before their contingent end
     ;; points (Hunsberger 2016 p.142). luckily we can just sort event-noops alphabetically because
@@ -390,23 +391,23 @@
            noop-events)
       (loop :for (event-id noop) :in event-noops-to-dispatch
             :if noop
-              :do (setf noop-events (cons event-id noop-events))
+              :do (setf noop-events (append noop-events (list event-id)))
             :else
-              :do (setf real-events (cons event-id real-events)))
+              :do (setf real-events (append real-events (list event-id))))
 
-      ;; 3.a) Send the real events to the driver
+      ;; 3.a) Update the schedule with the noop events at the exact event time
+      (loop :for event-id :in noop-events
+            :do (progn (update-schedule! dispatcher event-id elapsed-time)
+                       ;; invalidate next decision (if one exists) after updating the schedule
+                       (setf (dispatch-status-next-rted status) nil)))
+
+      ;; 3.b) Send the real events to the driver
       (if (not (null driver))
           (execute-now! driver (make-instance 'batch-dispatch-events :events real-events))
           (loop :for event-id :in real-events
                 :do (progn (update-schedule! dispatcher event-id elapsed-time)
                            ;; invalidate next decision (if one exists) after updating the schedule
                            (setf (dispatch-status-next-rted status) nil))))
-
-      ;; 3.b) Update the schedule with the noop events at the exact event time
-      (loop :for event-id :in noop-events
-            :do (progn (update-schedule! dispatcher event-id elapsed-time)
-                       ;; invalidate next decision (if one exists) after updating the schedule
-                       (setf (dispatch-status-next-rted status) nil)))
 
       ;; track when events were dispatched
       ;; (mapc (lambda (e) (setf (gethash e (history-of dispatcher)) elapsed-time))

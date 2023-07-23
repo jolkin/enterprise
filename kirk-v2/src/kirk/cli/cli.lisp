@@ -315,10 +315,10 @@
                                   :dynamic-p t
                                   :simulate-p simulate-p
                                   :tolerance (parse-number:parse-number (if simulate-p
-                                                                            "0.5"
+                                                                            "0.0"
                                                                             tolerance))
                                   :epsilon (parse-number:parse-number (if simulate-p
-                                                                          "0.25"
+                                                                          "0.0"
                                                                           epsilon))
                                   :verbose verbosep))
              (kirk-goal (make-instance 'mtk-executive:rmpl-control-program-goal
@@ -352,10 +352,10 @@
                                                 :mailbox mailbox
                                                 :optimistic optimistic-p
                                                 :tolerance (parse-number:parse-number (if simulate-p
-                                                                                          "0.5"
+                                                                                          "0.0"
                                                                                           tolerance))
                                                 :epsilon (parse-number:parse-number (if simulate-p
-                                                                                        "0.5"
+                                                                                        "0.0"
                                                                                         epsilon))
                                                 :plan (first kirk-plan)
                                                 :verbose verbosep))
