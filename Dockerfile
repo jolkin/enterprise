@@ -47,7 +47,13 @@ RUN chmod u+x /cplex/cos_installer_preview-22.1.1.0.R0-M08SWML-linux-x86-64.bin 
     /cplex/cos_installer_preview-22.1.1.0.R0-M08SWML-linux-x86-64.bin -f /cplex/response.properties && \
     rm -rf /cplex
 
-WORKDIR /common-lisp/enterprise
+# load lisp dependencies
+COPY dependencies.lisp /common-lisp/enterprise/dependencies.lisp
+RUN --mount=type=cache,target=/root/.quicklisp \
+    sbcl --non-interactive --load /common-lisp/enterprise/dependencies.lisp
 
-ENTRYPOINT ["bash", "scripts/entrypoint.sh"]
-CMD bash
+# copy source code
+WORKDIR /common-lisp/enterprise
+COPY . ./
+
+ENTRYPOINT ["/common-lisp/enterprise/scripts/entrypoint.sh"]

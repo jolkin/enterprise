@@ -1,0 +1,13 @@
+version: "3.0"
+services:
+  # proxy:
+  #   image: mitmproxy/mitmproxy:latest
+  kirk1:
+    image: enterprise:latest
+    environment:
+      - HTTP_PROXY=proxy:8080
+      - KIRK_PORT=8001
+    command: ["sh -c"]
+
+# TODO expects scripts/entrypoint.sh to be there too
+# TODO load dependencies during image build?
