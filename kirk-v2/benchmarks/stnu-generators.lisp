@@ -95,7 +95,7 @@
                             (max (randint (1- max-obs-delay)) 0)
 
                             ;; in [l^+, u^-]
-                            (max (min (1+ (randint-in max-obs-delay upper-bound)) upper-bound) max-obs-delay))))))
+                            (randint-in max-obs-delay upper-bound))))))
 
         ;; let the next EV know they can confirm so long as its not the first EV on the first activity
         (if (and

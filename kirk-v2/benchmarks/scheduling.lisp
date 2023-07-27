@@ -1,31 +1,15 @@
 (in-package #:kirk-v2/benchmarks)
 
-(defun benchmark-proof-of-concept ()
-  "Test time to schedule satellite installation STNUs of growing sizes"
+(defun append-to-csv-file (filepath data)
+  "Append a line to a CSV file.
 
-  (loop :for i :upto 5
-        :do (loop for j :upto 5
-                  :do (let (vdc-stnu)
-                        (loop :until (multiple-value-bind (maybe-vdc-stnu controllable-p)
-                                         (make-random-installation-stnu i j)
-                                       (when controllable-p
-                                         (setf vdc-stnu maybe-vdc-stnu))
-                                       controllable-p))
-
-                        (let* (;; (scheduler (make-instance 'sched:dynamic-scheduler :vdc-stnu vdc-stnu))
-                               (timer (benchmark:make-timer)))
-
-                          (loop :repeat 100
-                                :do (benchmark:with-sampling (timer)
-                                      (tc:variable-delay-controllable? vdc-stnu)))
-
-                          ;; in seconds
-                          (format t "REPORT ----------------~% ~D Astronauts, ~D Dishes~%" i j)
-                          (benchmark:report timer)
-                          ;; (benchmark:do-metrics (metric timer)
-                          ;;   (format t "~A Average: ~A~%" (class-of metric)
-                          ;;           (benchmark:compute :average metric)))
-                          )))))
+    - Filepath is a path to a file
+    - Data is a list that can be stringified"
+  (with-open-file (str filepath
+                       :direction :output
+                       :if-exists :append
+                       :if-does-not-exist :create)
+    (format str "~{~A~^,~}~%" data)))
 
 (defun yyyymmddhhmmss ()
   (multiple-value-bind
@@ -75,13 +59,13 @@
       (loop :for j :from 1 :upto max-j :do
         (bt:make-thread
          (lambda ()
-           (let* ((my-i i)
-                  (my-j j)
+           (let* ((i i)
+                  (j j)
                   (timer (benchmark:make-timer))
-                  (vdc-stnu (find-vdc-stnu my-i my-j))
-                  (N (+ 2 (* 4 my-i my-j))) ; 4 events per activity + all:start + all:end
-                  (K (* 2 my-i my-j))) ; 2 ctg events per activity
-             (format t "Found ~Dx~D STNU~%" my-i my-j)
+                  (vdc-stnu (find-vdc-stnu i j))
+                  (N (+ 2 (* 4 i j))) ; 4 events per activity + all:start + all:end
+                  (K (* 2 i j))) ; 2 ctg events per activity
+             (format t "Found ~Dx~D STNU~%" i j)
              (loop :repeat 1
                    :do (let* ((clock (exec:make-clock (list :simulated-clock
                                                             :sleep-duration 0.25)))
@@ -95,7 +79,7 @@
 
              ;; in seconds
              (format t "---------------- ~D Activities, ~D Astronauts ---------------~%"
-                     my-i my-j)
+                     i j)
              (benchmark:report timer)
 
              (benchmark:do-metrics (metric timer)
@@ -125,116 +109,127 @@
 
 (defun dynamic-scheduling-with-observations ()
   "Runtime of normal scheduling with observatons"
-  (let* ((results (list (list "N" "K" "Samples" "Avg Runtime" "Max Runtime" "Total Runtime" "Std Dev" "Makespan")))
-         (max-i 1)
-         (max-j 2)
+  (let* ((max-i 8)
+         (max-j 8)
+         (header (list "N" "K" "Samples" "Avg Runtime" "Max Runtime" "Total Runtime" "Std Dev" "Makespan" "IxJ" ))
+         (results (list header))
          (results-lock (bt:make-lock))
+         (ij-lock (bt:make-lock))
+         (ijs-lock (bt:make-lock))
+         (ijs (loop :for i :from 1 :upto max-i :append (loop :for j :from 1 :upto max-j :collect (list i j))))
          (completed 0)
          (csv-name (make-pathname
-                    :directory '(:relative "data")
+                    ;; :directory '(:relative "data")
                     :name (format nil "observations-~Dx~D-~D.csv" max-i max-j (yyyymmddhhmmss))))
          (is-confirm-re (ppcre:create-scanner "^Confirm:\d:\d$")))
-    (loop :for i :from 1 :upto max-i :do
-      (loop :for j :from 1 :upto max-j :do
-        (bt:make-thread
-         (lambda ()
-           (let* ((my-i i)
-                  (my-j j)
-                  (timer (benchmark:make-timer))
-                  (N (+ 2 (* 6 my-i my-j))) ; 4 events per activity + 2 normalized lower bounds + all:start + all:end
-                  (K (* 2 my-i my-j)) ; 2 ctg events per activity
-                  makespan
-                  completed-run-p)
 
-             (loop :until completed-run-p
-                   :do (handler-case
-                           (multiple-value-bind (vdc-stnu possible-observations) (find-vdc-stnu my-i my-j)
-                             (format t "Found ~Dx~D STNU~%" my-i my-j)
+    (append-to-csv-file csv-name header)
 
-                             (let* ((clock (exec:make-clock (list :simulated-clock
-                                                                  :sleep-duration 0.25)))
-                                    (start-timestamp (exec:clock-timestamp clock))
-                                    (dynamic-dispatcher (make-dispatcher clock vdc-stnu :verbose nil))
-                                    (already-triggered-obs))
-                               (setf (disp::observe-event-timer-of dynamic-dispatcher) timer)
+    (loop :repeat (length ijs)
+          :do
+             (bt:make-thread
+              (lambda ()
+                (let* (i
+                       j
+                       (timer (benchmark:make-timer))
+                       makespan
+                       completed-run-p)
 
-                               ;; (sched:print-stnus (disp::scheduler-of dynamic-dispatcher))
+                  (bt:with-lock-held (ij-lock)
+                    (let ((ij (pop ijs)))
+                      (print ij)
+                      (setf i (first ij))
+                      (setf j (second ij))))
 
-                               ;; buffer contingent events to cause optimistic rescheduling
-                               (flet ((trigger-optimistic-rescheduling ()
-                                        ;; (when already-triggered-early-obs
-                                        ;;   (return-from trigger-optimistic-rescheduling t))
+                  (loop :until completed-run-p
+                        :do (handler-case
+                                (multiple-value-bind (vdc-stnu possible-observations) (find-vdc-stnu i j)
+                                  (format t "Found ~Dx~D STNU~%" i j)
 
-                                        (let* ((observations (map 'list #'first
-                                                                  (disp:observations-of dynamic-dispatcher)))
-                                               (obs-triggers (alex:hash-table-keys possible-observations))
-                                               ;; get all "install" events that are able to trigger
-                                               ;; an observation, have been executed, and have not
-                                               ;; already been used to trigger an execution
-                                               (ready-install-events (set-difference
-                                                                      (intersection observations obs-triggers :test #'equal)
-                                                                      already-triggered-obs :test #'equal))
-                                               (from-event-id (first ready-install-events)))
+                                  (let* ((clock (exec:make-clock (list :simulated-clock
+                                                                       :sleep-duration 1)))
+                                         (start-timestamp (exec:clock-timestamp clock))
+                                         (dynamic-dispatcher (make-dispatcher clock vdc-stnu :verbose nil))
+                                         (already-triggered-obs))
+                                    (setf (disp::observe-event-timer-of dynamic-dispatcher) timer)
 
-                                          ;; (format t "BENCH: Event to observe: ~A (+~A)~%"
-                                          ;;         from-event-id (if (not (null from-event-id))
-                                          ;;                           (second (gethash from-event-id possible-observations))
-                                          ;;                           "n/a"))
+                                    ;; (sched:print-stnus (disp::scheduler-of dynamic-dispatcher))
 
-                                          (when (not (null from-event-id))
-                                            (destructuring-bind (to-event-id time-delta)
-                                                (gethash from-event-id possible-observations)
-                                              (let* ((elapsed-time (exec::simulated-clock-time clock))
-                                                     (event-ctg (list from-event-id nil)) ; we're always looking for a free event before the contingent event we want to observe
-                                                     (commitment (gethash event-ctg (disp::commitments dynamic-dispatcher)))
-                                                     (from-event-execution-time
-                                                       ;; after execution, the commitment should be (lb ub) where lb=ub
-                                                       (first commitment))
-                                                     (obs-elapsed-time (+ from-event-execution-time time-delta)))
+                                    ;; buffer contingent events to cause optimistic rescheduling
+                                    (flet ((trigger-optimistic-rescheduling ()
+                                             ;; (when already-triggered-early-obs
+                                             ;;   (return-from trigger-optimistic-rescheduling t))
 
-                                                ;; (format t "BENCH: T=~D~%" elapsed-time)
+                                             (let* ((observations (map 'list #'first
+                                                                       (disp:observations-of dynamic-dispatcher)))
+                                                    (obs-triggers (alex:hash-table-keys possible-observations))
+                                                    ;; get all "install" events that are able to trigger
+                                                    ;; an observation, have been executed, and have not
+                                                    ;; already been used to trigger an execution
+                                                    (ready-install-events (set-difference
+                                                                           (intersection observations obs-triggers :test #'equal)
+                                                                           already-triggered-obs :test #'equal))
+                                                    (from-event-id (first ready-install-events)))
 
-                                                (when (= elapsed-time obs-elapsed-time)
-                                                  (format t "BENCH: Attempting observation of ~A at ~A = ~A after ~A~%"
-                                                          to-event-id obs-elapsed-time time-delta commitment)
-                                                  (when (disp:observe-event! dynamic-dispatcher to-event-id)
-                                                    (setf already-triggered-obs
-                                                          (append already-triggered-obs (list from-event-id)))))
-                                                ))))
+                                               (when (not (null from-event-id))
+                                                 (destructuring-bind (to-event-id time-delta)
+                                                     (gethash from-event-id possible-observations)
+                                                   (let* ((elapsed-time (exec::simulated-clock-time clock))
+                                                          (event-ctg (list from-event-id nil)) ; we're always looking for a free event before the contingent event we want to observe
+                                                          (commitment (gethash event-ctg (disp::commitments dynamic-dispatcher)))
+                                                          (from-event-execution-time
+                                                            ;; after execution, the commitment should be (lb ub) where lb=ub
+                                                            (first commitment))
+                                                          (obs-elapsed-time (+ from-event-execution-time time-delta)))
 
-                                        ;; tell the clock it can keep running
-                                        t))
-                                 (exec:register-tick clock #'trigger-optimistic-rescheduling))
+                                                     ;; (format t "BENCH: T=~D~%" elapsed-time)
 
-                               (exec:start-ticking clock)
-                               (loop :until (disp:done-p dynamic-dispatcher))
-                               (setf makespan (exec::simulated-clock-time clock))
-                               (setf completed-run-p t)
-                               (exec:stop-ticking clock)))
+                                                     (when (= elapsed-time obs-elapsed-time)
+                                                       (format t "BENCH: Attempting observation of ~A at ~A = ~A after ~A~%"
+                                                               to-event-id obs-elapsed-time time-delta commitment)
+                                                       (when (disp:observe-event! dynamic-dispatcher to-event-id)
+                                                         (setf already-triggered-obs
+                                                               (append already-triggered-obs (list from-event-id)))))
+                                                     ))))
 
-                         (error (e) (values "Try again" e))))
+                                             ;; tell the clock it can keep running
+                                             t))
+                                      (exec:register-tick clock #'trigger-optimistic-rescheduling))
 
-             (benchmark:do-metrics (metric timer)
-               (when (equal (type-of metric) 'benchmark:user-run-time)
+                                    (exec:start-ticking clock)
+                                    (loop :until (disp:done-p dynamic-dispatcher))
+                                    (setf makespan (exec::simulated-clock-time clock))
+                                    (setf completed-run-p t)
+                                    (exec:stop-ticking clock)))
 
-                 (let ((new-row (list
-                                 (list N K
-                                       (benchmark:sample-size metric)
-                                       (format nil "~f" (benchmark:compute :average metric))
-                                       (format nil "~f" (benchmark:compute :maximum metric))
-                                       (format nil "~f" (benchmark:compute :total metric))
-                                       (format nil "~f" (benchmark:compute :deviation metric))
-                                       makespan))))
+                              (error (e) (format t "Retrying: ~A~%" e))))
 
-                   (bt:with-lock-held (results-lock)
-                     (setf results (append results new-row))
-                     (incf completed)
-                     (format t "Completed: ~D/~D~%" completed (* max-i max-j)))))))))))
+                  (bt:with-lock-held (results-lock)
+                    (benchmark:do-metrics (metric timer)
+                      (when (equal (type-of metric) 'benchmark:user-run-time)
+                        (let* ((N (+ 2 (* 6 i j))) ; 4 events per activity + 2 normalized lower bounds + all:start + all:end
+                               (K (* 2 i j))  ; 2 ctg events per activity
+                               (data (list N K
+                                           (benchmark:sample-size metric)
+                                           (format nil "~f" (benchmark:compute :average metric))
+                                           (format nil "~f" (benchmark:compute :maximum metric))
+                                           (format nil "~f" (benchmark:compute :total metric))
+                                           (format nil "~f" (benchmark:compute :deviation metric))
+                                           makespan
+                                           (format nil "~Dx~D" i j)))
+                               (new-row (list data)))
+
+                          (append-to-csv-file csv-name data)
+                          (setf results (append results new-row))
+                          (incf completed)
+                          (format t "Completed: ~D/~D~%" completed (* max-i max-j))))))))))
 
     (loop :until (equal completed (* max-i max-j)))
     (print results)
+    (format t "~%Wrote output to: ~A~%" csv-name)
     (cl-csv:write-csv results :stream csv-name)))
 
+;; TODO don't count data if scheduling fails!
 (defun dynamic-scheduling-with-early-observations-buffering ()
   "Runtime of normal scheduling with observatons"
   (let* ((results (list (list "N" "K" "Samples" "Avg Runtime" "Max Runtime" "Total Runtime" "Std Dev" "Makespan")))
@@ -251,19 +246,19 @@
       (loop :for j :from 1 :upto max-j :do
         (bt:make-thread
          (lambda ()
-           (let* ((my-i i)
-                  (my-j j)
+           (let* ((i i)
+                  (j j)
                   (timer (benchmark:make-timer))
-                  (N (+ 2 (* 6 my-i my-j))) ; 4 events per activity + 2 normalized lower bounds + all:start + all:end
-                  (K (* 2 my-i my-j)) ; 2 ctg events per activity
+                  (N (+ 2 (* 6 i j))) ; 4 events per activity + 2 normalized lower bounds + all:start + all:end
+                  (K (* 2 i j)) ; 2 ctg events per activity
                   makespan
                   completed-run-p)
 
              (loop :until completed-run-p
                    :do (handler-case
                            (multiple-value-bind (vdc-stnu possible-observations)
-                               (find-vdc-stnu my-i my-j :early t)
-                             (format t "Found ~Dx~D STNU~%" my-i my-j)
+                               (find-vdc-stnu i j :early t)
+                             (format t "Found ~Dx~D STNU~%" i j)
 
                              (let* ((clock (exec:make-clock (list :simulated-clock
                                                                   :sleep-duration 1)))
@@ -307,7 +302,7 @@
 
                                                 (when (= elapsed-time obs-elapsed-time)
                                                   (format t "BENCH: Attempting observation of ~A at ~A = ~A after ~A (~Ax~A)~%"
-                                                          to-event-id obs-elapsed-time time-delta commitment my-i my-j)
+                                                          to-event-id obs-elapsed-time time-delta commitment i j)
                                                   (when (disp:observe-event! dynamic-dispatcher to-event-id)
                                                     (setf already-triggered-obs
                                                           (append already-triggered-obs (list from-event-id)))))
@@ -363,19 +358,19 @@
       (loop :for j :from 1 :upto max-j :do
         (bt:make-thread
          (lambda ()
-           (let* ((my-i i)
-                  (my-j j)
+           (let* ((i i)
+                  (j j)
                   (timer (benchmark:make-timer))
-                  (N (+ 2 (* 6 my-i my-j))) ; 4 events per activity + 2 normalized lower bounds + all:start + all:end
-                  (K (* 2 my-i my-j)) ; 2 ctg events per activity
+                  (N (+ 2 (* 6 i j))) ; 4 events per activity + 2 normalized lower bounds + all:start + all:end
+                  (K (* 2 i j)) ; 2 ctg events per activity
                   makespan
                   completed-run-p)
 
              (loop :until completed-run-p
                    :do (handler-case
                            (multiple-value-bind (vdc-stnu possible-observations)
-                               (find-vdc-stnu my-i my-j :early t)
-                             (format t "Found ~Dx~D STNU~%" my-i my-j)
+                               (find-vdc-stnu i j :early t)
+                             (format t "Found ~Dx~D STNU~%" i j)
 
                              (let* ((clock (exec:make-clock (list :simulated-clock
                                                                   :sleep-duration 1)))
@@ -420,7 +415,7 @@
 
                                                 (when (= elapsed-time obs-elapsed-time)
                                                   (format t "BENCH: Attempting observation of ~A at ~A = ~A after ~A (~Ax~A)~%"
-                                                          to-event-id obs-elapsed-time time-delta commitment my-i my-j)
+                                                          to-event-id obs-elapsed-time time-delta commitment i j)
                                                   (when (disp:observe-event! dynamic-dispatcher to-event-id)
                                                     (setf already-triggered-obs
                                                           (append already-triggered-obs (list from-event-id)))))
@@ -464,8 +459,7 @@
 
 (defun dynamic-scheduling ()
   ;; (dynamic-scheduling-1)
-  ;; (dynamic-scheduling-with-observations)
+  (dynamic-scheduling-with-observations)
   ;; (dynamic-scheduling-with-early-observations-buffering)
-  ;; (dynamic-scheduling-with-mixed-observations)
-  (dynamic-scheduling-with-early-observations-opt-resched)
+  ;; (dynamic-scheduling-with-early-observations-opt-resched)
   )

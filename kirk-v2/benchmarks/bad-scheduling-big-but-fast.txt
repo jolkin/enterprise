@@ -1,0 +1,284 @@
+VARIABLE-DELAY STNU:
+ALL:START -> ALL:END  [0, 174]
+ALL:START -> Start:0:0  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Start:0:0 => Traverse:0:0  [1, 13] γ=[0,0]
+Traverse:0:0 -> Install:0:0  [1, 12]
+Install:0:0 => Confirm:0:0  [1, 1] γ=[0,3]
+Confirm:0:0 -> Install:1:0  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Confirm:0:0 -> Start:0:1  [4, 8]
+Start:0:1 => Traverse:0:1  [1, 16] γ=[0,0]
+Traverse:0:1 -> Install:0:1  [1, 14]
+Install:0:1 => Confirm:0:1  [1, 13] γ=[0,8]
+Confirm:0:1 -> Install:1:1  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Confirm:0:1 -> Start:0:2  [7, 17]
+Start:0:2 => Traverse:0:2  [1, 13] γ=[0,0]
+Traverse:0:2 -> Install:0:2  [1, 16]
+Install:0:2 => Confirm:0:2  [1, 5] γ=[0,7]
+Confirm:0:2 -> ALL:END  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+ALL:START -> Start:1:0  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Start:1:0 => Traverse:1:0  [1, 15] γ=[0,0]
+Traverse:1:0 -> Install:1:0  [1, 15]
+Install:1:0 => Confirm:1:0  [1, 17] γ=[0,5]
+Confirm:1:0 -> Install:2:0  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Confirm:1:0 -> Start:1:1  [3, 11]
+Start:1:1 => Traverse:1:1  [1, 10] γ=[0,0]
+Traverse:1:1 -> Install:1:1  [1, 13]
+Install:1:1 => Confirm:1:1  [1, 7] γ=[0,5]
+Confirm:1:1 -> Install:2:1  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Confirm:1:1 -> Start:1:2  [5, 14]
+Start:1:2 => Traverse:1:2  [1, 10] γ=[0,0]
+Traverse:1:2 -> Install:1:2  [1, 12]
+Install:1:2 => Confirm:1:2  [1, 2] γ=[0,5]
+Confirm:1:2 -> ALL:END  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+ALL:START -> Start:2:0  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Start:2:0 => Traverse:2:0  [1, 17] γ=[0,0]
+Traverse:2:0 -> Install:2:0  [1, 12]
+Install:2:0 => Confirm:2:0  [1, 12] γ=[0,2]
+Confirm:2:0 -> Install:3:0  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Confirm:2:0 -> Start:2:1  [5, 14]
+Start:2:1 => Traverse:2:1  [1, 15] γ=[0,0]
+Traverse:2:1 -> Install:2:1  [1, 14]
+Install:2:1 => Confirm:2:1  [1, 11] γ=[0,7]
+Confirm:2:1 -> Install:3:1  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Confirm:2:1 -> Start:2:2  [9, 19]
+Start:2:2 => Traverse:2:2  [1, 19] γ=[0,0]
+Traverse:2:2 -> Install:2:2  [1, 15]
+Install:2:2 => Confirm:2:2  [1, 10] γ=[0,6]
+Confirm:2:2 -> ALL:END  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+ALL:START -> Start:3:0  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Start:3:0 => Traverse:3:0  [1, 16] γ=[0,0]
+Traverse:3:0 -> Install:3:0  [1, 14]
+Install:3:0 => Confirm:3:0  [1, 2] γ=[0,3]
+Confirm:3:0 -> Install:4:0  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Confirm:3:0 -> Start:3:1  [1, 8]
+Start:3:1 => Traverse:3:1  [1, 20] γ=[0,0]
+Traverse:3:1 -> Install:3:1  [1, 16]
+Install:3:1 => Confirm:3:1  [1, 13] γ=[0,7]
+Confirm:3:1 -> Install:4:1  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Confirm:3:1 -> Start:3:2  [9, 18]
+Start:3:2 => Traverse:3:2  [1, 17] γ=[0,0]
+Traverse:3:2 -> Install:3:2  [1, 15]
+Install:3:2 => Confirm:3:2  [1, 4] γ=[0,8]
+Confirm:3:2 -> ALL:END  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+ALL:START -> Start:4:0  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Start:4:0 => Traverse:4:0  [1, 20] γ=[0,0]
+Traverse:4:0 -> Install:4:0  [1, 14]
+Install:4:0 => Confirm:4:0  [1, 8] γ=[0,7]
+Confirm:4:0 -> Install:5:0  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Confirm:4:0 -> Start:4:1  [2, 12]
+Start:4:1 => Traverse:4:1  [1, 17] γ=[0,0]
+Traverse:4:1 -> Install:4:1  [1, 15]
+Install:4:1 => Confirm:4:1  [1, 13] γ=[0,0]
+Confirm:4:1 -> Install:5:1  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Confirm:4:1 -> Start:4:2  [1, 5]
+Start:4:2 => Traverse:4:2  [1, 16] γ=[0,0]
+Traverse:4:2 -> Install:4:2  [1, 13]
+Install:4:2 => Confirm:4:2  [1, 11] γ=[0,1]
+Confirm:4:2 -> ALL:END  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+ALL:START -> Start:5:0  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Start:5:0 => Traverse:5:0  [1, 12] γ=[0,0]
+Traverse:5:0 -> Install:5:0  [1, 12]
+Install:5:0 => Confirm:5:0  [1, 8] γ=[0,4]
+Confirm:5:0 -> Start:5:1  [5, 14]
+Start:5:1 => Traverse:5:1  [1, 11] γ=[0,0]
+Traverse:5:1 -> Install:5:1  [1, 14]
+Install:5:1 => Confirm:5:1  [1, 18] γ=[0,9]
+Confirm:5:1 -> Start:5:2  [10, 19]
+Start:5:2 => Traverse:5:2  [1, 12] γ=[0,0]
+Traverse:5:2 -> Install:5:2  [1, 14]
+Install:5:2 => Confirm:5:2  [1, 9] γ=[0,5]
+Confirm:5:2 -> ALL:END  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+
+FIXED-DELAY STNU:
+Start:0:0 => Traverse:0:0  [1, 13] γ=0
+Install:0:0 => Confirm:0:0  [1, 1] γ=#.DOUBLE-FLOAT-POSITIVE-INFINITY
+Start:0:1 => Traverse:0:1  [1, 16] γ=0
+Install:0:1 => Confirm:0:1  [9, 13] γ=0
+Start:0:2 => Traverse:0:2  [1, 13] γ=0
+Install:0:2 => Confirm:0:2  [1, 5] γ=#.DOUBLE-FLOAT-POSITIVE-INFINITY
+Start:1:0 => Traverse:1:0  [1, 15] γ=0
+Install:1:0 => Confirm:1:0  [6, 17] γ=0
+Start:1:1 => Traverse:1:1  [1, 10] γ=0
+Install:1:1 => Confirm:1:1  [6, 7] γ=0
+Start:1:2 => Traverse:1:2  [1, 10] γ=0
+Install:1:2 => Confirm:1:2  [1, 2] γ=#.DOUBLE-FLOAT-POSITIVE-INFINITY
+Start:2:0 => Traverse:2:0  [1, 17] γ=0
+Install:2:0 => Confirm:2:0  [3, 12] γ=0
+Start:2:1 => Traverse:2:1  [1, 15] γ=0
+Install:2:1 => Confirm:2:1  [8, 11] γ=0
+Start:2:2 => Traverse:2:2  [1, 19] γ=0
+Install:2:2 => Confirm:2:2  [7, 10] γ=0
+Start:3:0 => Traverse:3:0  [1, 16] γ=0
+Install:3:0 => Confirm:3:0  [1, 2] γ=#.DOUBLE-FLOAT-POSITIVE-INFINITY
+Start:3:1 => Traverse:3:1  [1, 20] γ=0
+Install:3:1 => Confirm:3:1  [8, 13] γ=0
+Start:3:2 => Traverse:3:2  [1, 17] γ=0
+Install:3:2 => Confirm:3:2  [1, 4] γ=#.DOUBLE-FLOAT-POSITIVE-INFINITY
+Start:4:0 => Traverse:4:0  [1, 20] γ=0
+Install:4:0 => Confirm:4:0  [1, 8] γ=#.DOUBLE-FLOAT-POSITIVE-INFINITY
+Start:4:1 => Traverse:4:1  [1, 17] γ=0
+Install:4:1 => Confirm:4:1  [1, 13] γ=0
+Start:4:2 => Traverse:4:2  [1, 16] γ=0
+Install:4:2 => Confirm:4:2  [2, 11] γ=0
+Start:5:0 => Traverse:5:0  [1, 12] γ=0
+Install:5:0 => Confirm:5:0  [5, 8] γ=0
+Start:5:1 => Traverse:5:1  [1, 11] γ=0
+Install:5:1 => Confirm:5:1  [10, 18] γ=0
+Start:5:2 => Traverse:5:2  [1, 12] γ=0
+Install:5:2 => Confirm:5:2  [6, 9] γ=0
+ALL:START -> ALL:END  [0, 174]
+ALL:START -> Start:0:0  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Traverse:0:0 -> Install:0:0  [1, 12]
+Confirm:0:0 -> Install:1:0  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Confirm:0:0 -> Start:0:1  [4, 8]
+Traverse:0:1 -> Install:0:1  [1, 14]
+Confirm:0:1 -> Install:1:1  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Confirm:0:1 -> Start:0:2  [7, 9]
+Traverse:0:2 -> Install:0:2  [1, 16]
+Confirm:0:2 -> ALL:END  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+ALL:START -> Start:1:0  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Traverse:1:0 -> Install:1:0  [1, 15]
+Confirm:1:0 -> Install:2:0  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Confirm:1:0 -> Start:1:1  [3, 6]
+Traverse:1:1 -> Install:1:1  [1, 13]
+Confirm:1:1 -> Install:2:1  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Confirm:1:1 -> Start:1:2  [5, 9]
+Traverse:1:2 -> Install:1:2  [1, 12]
+Confirm:1:2 -> ALL:END  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+ALL:START -> Start:2:0  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Traverse:2:0 -> Install:2:0  [1, 12]
+Confirm:2:0 -> Install:3:0  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Confirm:2:0 -> Start:2:1  [5, 12]
+Traverse:2:1 -> Install:2:1  [1, 14]
+Confirm:2:1 -> Install:3:1  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Confirm:2:1 -> Start:2:2  [9, 12]
+Traverse:2:2 -> Install:2:2  [1, 15]
+Confirm:2:2 -> ALL:END  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+ALL:START -> Start:3:0  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Traverse:3:0 -> Install:3:0  [1, 14]
+Confirm:3:0 -> Install:4:0  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Confirm:3:0 -> Start:3:1  [1, 8]
+Traverse:3:1 -> Install:3:1  [1, 16]
+Confirm:3:1 -> Install:4:1  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Confirm:3:1 -> Start:3:2  [9, 11]
+Traverse:3:2 -> Install:3:2  [1, 15]
+Confirm:3:2 -> ALL:END  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+ALL:START -> Start:4:0  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Traverse:4:0 -> Install:4:0  [1, 14]
+Confirm:4:0 -> Install:5:0  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Confirm:4:0 -> Start:4:1  [2, 12]
+Traverse:4:1 -> Install:4:1  [1, 15]
+Confirm:4:1 -> Install:5:1  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Confirm:4:1 -> Start:4:2  [1, 5]
+Traverse:4:2 -> Install:4:2  [1, 13]
+Confirm:4:2 -> ALL:END  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+ALL:START -> Start:5:0  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+Traverse:5:0 -> Install:5:0  [1, 12]
+Confirm:5:0 -> Start:5:1  [5, 10]
+Traverse:5:1 -> Install:5:1  [1, 14]
+Confirm:5:1 -> Start:5:2  [10, 10]
+Traverse:5:2 -> Install:5:2  [1, 14]
+Confirm:5:2 -> ALL:END  [0, #.DOUBLE-FLOAT-POSITIVE-INFINITY]
+READY!
+
+DISP: t=0: Next RTED: ALL:START, Start:0:0, Start:1:0 at 0
+DISP: t=0: Dispatching (ALL:START NIL), (Start:0:0 NIL), (Start:1:0 NIL)
+SCHED: Trying to %update-schedule! Start:1:0 at 0
+SCHED: Running Dijkstra update for Start:1:0 (free) at 0
+SCHED: Success scheduling Start:1:0
+DISP: t=0: Start:1:0 execution confirmed
+SCHED: Trying to %update-schedule! Start:0:0 at 0
+SCHED: Running Dijkstra update for Start:0:0 (free) at 0
+SCHED: Success scheduling Start:0:0
+DISP: t=0: Start:0:0 execution confirmed
+SCHED: Trying to %update-schedule! ALL:START at 0
+SCHED: Running Dijkstra update for ALL:START (free) at 0
+SCHED: Success scheduling ALL:START
+DISP: t=0: ALL:START execution confirmed
+DISP: t=0: Next RTED: ++LOWER-Traverse:1:0-REWOL++, ++LOWER-Traverse:0:0-REWOL++ at 1
+DISP: t=1: Dispatching (++LOWER-Traverse:1:0-REWOL++ T), (++LOWER-Traverse:0:0-REWOL++
+                                                          T)
+SCHED: Trying to %update-schedule! ++LOWER-Traverse:0:0-REWOL++ at 1
+SCHED: Running Dijkstra update for ++LOWER-Traverse:0:0-REWOL++ (free) at 1
+SCHED: Success scheduling ++LOWER-Traverse:0:0-REWOL++
+DISP: t=1: ++LOWER-Traverse:0:0-REWOL++ execution confirmed
+SCHED: Trying to %update-schedule! ++LOWER-Traverse:1:0-REWOL++ at 1
+SCHED: Running Dijkstra update for ++LOWER-Traverse:1:0-REWOL++ (free) at 1
+SCHED: Success scheduling ++LOWER-Traverse:1:0-REWOL++
+DISP: t=1: ++LOWER-Traverse:1:0-REWOL++ execution confirmed
+DISP: t=1: Next RTED: Start:2:0 at 4
+DISP: t=4: Dispatching (Start:2:0 NIL)
+SCHED: Trying to %update-schedule! Start:2:0 at 4
+SCHED: Running Dijkstra update for Start:2:0 (free) at 4
+SCHED: Success scheduling Start:2:0
+DISP: t=4: Start:2:0 execution confirmed
+DISP: t=4: Next RTED: ++LOWER-Traverse:2:0-REWOL++ at 5
+DISP: t=5: Dispatching (++LOWER-Traverse:2:0-REWOL++ T)
+SCHED: Trying to %update-schedule! ++LOWER-Traverse:2:0-REWOL++ at 5
+SCHED: Running Dijkstra update for ++LOWER-Traverse:2:0-REWOL++ (free) at 5
+SCHED: Success scheduling ++LOWER-Traverse:2:0-REWOL++
+DISP: t=5: ++LOWER-Traverse:2:0-REWOL++ execution confirmed
+DISP: t=5: Next RTED: Traverse:0:0 at 13
+DISP: t=13: Dispatching (Traverse:0:0 T)
+SCHED: Trying to %update-schedule! Traverse:0:0 at 13
+SCHED: Running Dijkstra update for Traverse:0:0 (ctg) at 13
+SCHED: Success scheduling Traverse:0:0
+DISP: t=13: Traverse:0:0 execution confirmed
+DISP: t=13: Next RTED: Install:0:0 at 14
+DISP: t=14: Dispatching (Install:0:0 NIL)
+SCHED: Trying to %update-schedule! Install:0:0 at 14
+SCHED: Running Dijkstra update for Install:0:0 (free) at 14
+SCHED: Success scheduling Install:0:0
+DISP: t=14: Install:0:0 execution confirmed
+DISP: t=14: Next RTED: ++LOWER-Confirm:0:0-REWOL++, Traverse:1:0, Confirm:0:0 at 15
+DISP: t=15: Dispatching (++LOWER-Confirm:0:0-REWOL++ T), (Traverse:1:0 T), (Confirm:0:0
+                                                                            T)
+SCHED: Trying to %update-schedule! Confirm:0:0 at 15
+SCHED: Confirm:0:0 observed at 15, but has infinite delay. not assigned but marked executed
+DISP: t=15: Confirm:0:0 not scheduled: γ = ∞
+SCHED: Trying to %update-schedule! Traverse:1:0 at 15
+SCHED: Running Dijkstra update for Traverse:1:0 (ctg) at 15
+SCHED: Success scheduling Traverse:1:0
+DISP: t=15: Traverse:1:0 execution confirmed
+SCHED: Trying to %update-schedule! ++LOWER-Confirm:0:0-REWOL++ at 15
+SCHED: Running Dijkstra update for ++LOWER-Confirm:0:0-REWOL++ (free) at 15
+SCHED: Success scheduling ++LOWER-Confirm:0:0-REWOL++
+DISP: t=15: ++LOWER-Confirm:0:0-REWOL++ execution confirmed
+DISP: t=15: Next RTED: Install:1:0 at 16
+DISP: t=16: Dispatching (Install:1:0 NIL)
+SCHED: Trying to %update-schedule! Install:1:0 at 16
+SCHED: Running Dijkstra update for Install:1:0 (free) at 16
+SCHED: Success scheduling Install:1:0
+DISP: t=16: Install:1:0 execution confirmed
+DISP: t=16: Next RTED: Start:0:1 at 19
+BENCH: Attempting observation of Confirm:1:0 at 17 = 1 after (16 16) (3x6)
+SCHED: Trying to %update-schedule! Confirm:1:0 at 17
+SCHED: Will buffer - Confirm:1:0 observed at 17, earliest is 22
+DISP: t=17: Buffering event Confirm:1:0 to time 22
+DISP: t=17: Confirm:1:0 not scheduled: buffering to 22
+BENCH: Attempting observation of Confirm:1:0 at 17 = 1 after (16 16) (3x6)
+SCHED: Trying to %update-schedule! Confirm:1:0 at 17
+SCHED: Will buffer - Confirm:1:0 observed at 17, earliest is 22
+DISP: t=19: Dispatching (Start:0:1 NIL)
+SCHED: Trying to %update-schedule! Start:0:1 at 19
+SCHED: Running Dijkstra update for Start:0:1 (free) at 19
+SCHED: Success scheduling Start:0:1
+DISP: t=19: Start:0:1 execution confirmed
+DISP: t=19: Next RTED: ++LOWER-Traverse:0:1-REWOL++ at 20
+DISP: t=20: Dispatching (++LOWER-Traverse:0:1-REWOL++ T)
+SCHED: Trying to %update-schedule! ++LOWER-Traverse:0:1-REWOL++ at 20
+SCHED: Running Dijkstra update for ++LOWER-Traverse:0:1-REWOL++ (free) at 20
+SCHED: Success scheduling ++LOWER-Traverse:0:1-REWOL++
+DISP: t=20: ++LOWER-Traverse:0:1-REWOL++ execution confirmed
+DISP: t=20: Next RTED: Traverse:2:0 at 21
+DISP: t=21: Dispatching (Traverse:2:0 T)
+SCHED: Trying to %update-schedule! Traverse:2:0 at 21
+SCHED: Running Dijkstra update for Traverse:2:0 (ctg) at 21
+SCHED: Success scheduling Traverse:2:0
+DISP: t=21: Traverse:2:0 execution confirmed
+DISP: t=21: Next RTED: ++LOWER-Confirm:1:0-REWOL++ at 22
+DISP: t=22: Found buffered events: (Confirm:1:0 T)
+DISP: t=22: Dispatching (++LOWER-Confirm:1:0-REWOL++ T), (Confirm:1:0 T)
+SCHED: Trying to %update-schedule! Confirm:1:0 at 22
+SCHED: Running Dijkstra update for Confirm:1:0 (ctg) at 22
+; Debugger entered on #<SIMPLE-ERROR "found a negative edge! ++ZERO-POINT++ → Confirm:1:0(-7)
