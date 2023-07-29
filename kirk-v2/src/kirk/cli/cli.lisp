@@ -1,18 +1,4 @@
-(uiop:define-package #:kirk-v2/cli
-  (:use #:cl
-        #:cl-json
-        #:clingon
-        #:kirk-v2
-        #:mtk-executive
-        #:mtk-executive-hunchentoot
-        #:safe-queue)
-  (:local-nicknames (#:alex #:alexandria)
-                    (#:dispatcher #:kirk-v2/dispatcher)
-                    (#:sched #:kirk-v2/scheduler))
-  (:export #:main))
-
 (in-package #:kirk-v2/cli)
-
 
 (defmethod print-hash-table ((object hash-table) stream)
   (format stream "#HASH{~{~{(~a : ~a)~}~^ ~}}"
@@ -39,30 +25,39 @@
 
 (defun kirk/handler (cmd)
   "Handler for the `kirk' command"
-  (let ((verbosep (clingon:getopt cmd :verbose))
-        (env-path (clingon:getopt cmd :env)))
-    (when verbosep (print "Verbose mode enabled"))
-    (format t "Loading env from ~A!~%" env-path)))
+  (let ((verbosep (clingon:getopt cmd :verbose)))
+    (when verbosep (print "Verbose mode enabled"))))
 
 (defun kirk/options ()
   "Returns the options for the `kirk' command"
   (list
-   (clingon:make-option
-    :string
-    :long-name "env"
-    :short-name #\e
-    :description "Path to .env file"
-    :initial-value "./.env"
-    :persistent t
-    :key :env)
    (clingon:make-option
     :boolean/true
     :long-name "verbose"
     :short-name #\v
     :description "Show verbose output"
     :initial-value nil
+    :env-vars '("KIRK_VERBOSE")
     :persistent t
-    :key :verbose)))
+    :key :verbose)
+   (clingon:make-option
+    :string
+    :long-name "name"
+    :short-name #\n
+    :description "Give this instance of Kirk a name. Only used in log messages."
+    :initial-value "kirk"
+    :env-vars '("KIRK_NAME")
+    :persistent t
+    :key :name)
+   (clingon:make-option
+    :boolean/true
+    :long-name "interactive"
+    :short-name #\i
+    :description "Allow users to cause events to be observed online through keypresses"
+    :initial-value nil
+    :env-vars '("KIRK_INTERACTIVE")
+    :persistent t
+    :key :interactive)))
 
 (defun run/command ()
   "Run Kirk and immediately dispatch a plan"
@@ -107,7 +102,10 @@
                            :port (clingon:getopt cmd :port)
                            :observations (clingon:getopt cmd :observations)
                            :my-address (clingon:getopt cmd :my-address)
-                           :verbosep (clingon:getopt cmd :verbose))))
+                           :verbosep (clingon:getopt cmd :verbose)
+                           :name (clingon:getopt cmd :name)
+                           :output-file (clingon:getopt cmd :output-file)
+                           :interactive-p (clingon:getopt cmd :interactive))))
 
 (defun run/options ()
   "Options for `run'"
@@ -138,13 +136,22 @@
     :short-name #\m
     :description "protocol://ip:port address of this Kirk instance. Required if you want multiple Kirks to communicate safely."
     :initial-value nil
+    :env-vars '("KIRK_ADDRESS")
     :key :my-address)
+   (clingon:make-option
+    :filepath
+    :long-name "output"
+    :short-name #\o
+    :description "File to which to output the final schedule"
+    :initial-value ""
+    :env-vars '("KIRK_OUTPUT")
+    :key :output-file)
    (clingon:make-option
     :boolean/true
     :long-name "optimistic"
-    :short-name #\o
     :description "Optimistically try to rewrite constraints if contingent events arrive early."
     :initial-value nil
+    :env-vars '("KIRK_OPTIMISTIC")
     :key :optimistic)
    (clingon:make-option
     :string
@@ -152,6 +159,7 @@
     :short-name #\O
     :description "Path to a file with contingent event observation times as newline separated `time: event-id' pairs. These times are considered defaults. If a keypress or network request arrives for the same contingent event before the default, it will be used and the default in this file will be ignored."
     :initial-value nil
+    :env-vars '("KIRK_OBSERVATIONS")
     :key :observations)
    (clingon:make-option
     :integer
@@ -159,6 +167,7 @@
     :short-name #\p
     :description "Port to listen for contingent event observations on. Expects to receive POST messages to / with the POST body set to {'event-id': 'ACTUAL-EVENT-ID'}. If not set, contingent events are manually observed by pressing number keys or received through `-O/--observations'. When used in conjunction with `-a', you should also use the `-m' option to provide your own address, else you risk infinitely recursing observations."
     :initial-value 0
+    :env-vars '("KIRK_PORT")
     :key :port)
    (clingon:make-option
     :string
@@ -166,6 +175,7 @@
     :short-name #\P
     :description "Package name within RMPL script to call."
     :initial-value "main"
+    :env-vars '("KIRK_RMPL_PACKAGE_NAME")
     :key :package-name)
    (clingon:make-option
     :boolean/true
@@ -180,6 +190,7 @@
     :short-name #\t
     :description "Amount of wiggle room, in seconds, for events to arrive around their expected time. For instance, a tolerance of 0.5 means that a free event that should have an assignment of 25 can be assigned anywhere in [24.5, 25.5]. If dispatched events have uncertainty around their execution (eg. due to network requests), you may want higher tolerances. Ignored when running with `--simulate'."
     :initial-value "0.1"
+    :env-vars '("KIRK_TOLERANCE")
     :key :tolerance)
    (clingon:make-option
     :boolean/true
@@ -193,6 +204,7 @@
     :long-name "pre-schedule"
     :description "Amount of time, in seconds, to dispatch free events early. If there is unavoidable delay in executing a command, you should consider increasing this value. Ignored when running with `--simulate'."
     :initial-value "0.1"
+    :env-vars '("KIRK_PRE_SCHEDULE")
     :key :epsilon)))
 
 (defun prompt (message)
@@ -201,13 +213,13 @@
       (ignore-errors (read-line))
     (format t "~%")))
 
-(defun broadcast-event (event-id &key peer-addresses my-address)
+(defun broadcast-event (event-id &key peer-addresses my-address name)
   "Let peer Kirks know about an event that we observed"
   (let* ((receivers (alex:flatten (list peer-addresses my-address))))
     (loop :for peer-address :in peer-addresses
           :do (progn
                 (cl-ansi-text:with-color (:blue :effect :bright)
-                  (format t "Sending peer ~A observation of ~A~%" peer-address event-id))
+                  (format t "~A CLI: Sending peer ~A observation of ~A~%" name peer-address event-id))
 
                 (handler-case
                     (multiple-value-bind (body status-code headers uri stream must-close reason-phrase)
@@ -243,7 +255,10 @@
                                 observations
                                 port
                                 my-address
-                                verbosep)
+                                verbosep
+                                name
+                                output-file
+                                interactive-p)
   "One shot `kirk'. Launch Kirk and immediately execute a schedule"
   ;; we're safe to load RMPL because the pre-run hook checked the file's existence
   (rmpl:load-rmpl path-to-rmpl)
@@ -251,9 +266,6 @@
   (let* ((rmpl:*environment* (rmpl:make-environment))
          (rmpl-package-name (intern (string-upcase package-name)))
          (clock (mtk-executive:make-clock (if simulate-p :simulated-clock :wall-clock)))
-         (start-timestamp (mtk-executive:clock-timestamp clock)) ; this won't be the same timestamp
-                                        ; recorded in the clock. will need
-                                        ; to be updated further down
          ;; default obs are stored as `{time: event-id}'
          (ctg-event-default-obs (if (not (null observations))
                                     (cl-yaml:parse (uiop:read-file-string observations))
@@ -267,11 +279,11 @@
          done-p)
 
     (when (not (rmpl/package:find-package rmpl-package-name))
-      (format t "Error: no such package: '~A'~%Kirk needs to know the package name of the RMPL you want to run~%" package-name)
+      (format t "~A Error: no such package: '~A'~%Kirk needs to know the package name of the RMPL you want to run~%" name package-name)
       (clingon:exit 1))
 
     (when (plusp (hash-table-count ctg-event-default-obs))
-      (format t "Found default observations file~%"))
+      (format t "~A Found default observations file~%" name))
 
     (flet ((context-callback (context message)
              ;; logging events that are dispatched. not all child executives are guaranteed to send
@@ -283,15 +295,21 @@
                                        (mtk-executive:event-name-of message))
                                       ((typep message 'mtk-executive:execution-finished-message)
                                        "+End-Execution+")))
-                    (event-timestamp (mtk-executive:time-of message))
-                    (elapsed-time (mtk-executive:seconds-elapsed
-                                   start-timestamp
-                                   event-timestamp))
-                    (event-time (if timestamp-p event-timestamp elapsed-time)))
+                    ;; (event-timestamp (mtk-executive:time-of message))
+                    ;; (elapsed-time (mtk-executive:seconds-elapsed
+                    ;;                (mtk-executive:start-timestamp-of kirk)
+                    ;;                event-timestamp))
+                    ;; (event-time (if timestamp-p event-timestamp elapsed-time))
+                    )
                ;; (event-time event-timestamp))
 
+               (broadcast-event maybe-event-id
+                                            :peer-addresses peer-addresses
+                                            :my-address my-address
+                                            :name name)
+
                (cl-ansi-text:with-color (:green :effect :bright)
-                 (format t "Confirmed execution: ~A at t=~A~%" event-name event-time))
+                 (format t "~A Confirmed execution: ~A~%" name event-name))
 
                ;; this is what actually kills execution and all the threads that are created below
                (when (equal event-name "+End-Execution+")
@@ -300,9 +318,16 @@
            (subprocess-command (&key start-event-id (end-event-id ""))
              ;; use a template string create to the subprocess command to run based on the event being
              ;; dispatched
-             (cons "sh" (list "-c" (format nil driver start-event-id end-event-id)))))
+             (cons "sh" (list "-c" (format nil driver start-event-id end-event-id))))
 
-      (let* ((child-executive (if (and (not (equal driver "")) (not simulate-p))
+           (output-command (&rest args)
+             (when (not (uiop:emptyp name))
+               (format t "~A: " name))
+             (apply #'format args)))
+
+      (let* ((actual-tolerance (parse-number:parse-number (if simulate-p "0.0" tolerance)))
+             (actual-epsilon (parse-number:parse-number (if simulate-p "0.0" epsilon)))
+             (child-executive (if (and (not (equal driver "")) (not simulate-p))
                                   (make-instance 'subprocess-executive
                                                  :command #'subprocess-command)
                                   (make-instance 'echo-executive)))
@@ -314,12 +339,8 @@
                                   :optimistic optimistic-p
                                   :dynamic-p t
                                   :simulate-p simulate-p
-                                  :tolerance (parse-number:parse-number (if simulate-p
-                                                                            "0.0"
-                                                                            tolerance))
-                                  :epsilon (parse-number:parse-number (if simulate-p
-                                                                          "0.0"
-                                                                          epsilon))
+                                  :tolerance actual-tolerance
+                                  :epsilon actual-epsilon
                                   :verbose verbosep))
              (kirk-goal (make-instance 'mtk-executive:rmpl-control-program-goal
                                        :env rmpl:*environment*
@@ -339,59 +360,81 @@
              (kirk-plan (mtk-executive:simple-executive-planner-next-plans kirk-planner))
 
              (mailbox (safe-queue:make-mailbox))
-             (driver (make-instance 'dispatcher::mtk-executive-event-driver
+             (driver (make-instance 'disp::mtk-executive-event-driver
                                     :simulate-p simulate-p
                                     :child-executive child-executive
                                     :context kirk-context
                                     :plan (first kirk-plan)
                                     :clock clock
                                     :mailbox mailbox))
-             (dynamic-dispatcher (make-instance 'dispatcher:dynamic-dispatcher
+             (dynamic-dispatcher (make-instance 'disp:dynamic-dispatcher
                                                 :driver driver
                                                 :clock clock
                                                 :mailbox mailbox
                                                 :optimistic optimistic-p
-                                                :tolerance (parse-number:parse-number (if simulate-p
-                                                                                          "0.0"
-                                                                                          tolerance))
-                                                :epsilon (parse-number:parse-number (if simulate-p
-                                                                                        "0.0"
-                                                                                        epsilon))
+                                                :tolerance actual-tolerance
+                                                :epsilon actual-epsilon
                                                 :plan (first kirk-plan)
+                                                :output-command #'output-command
                                                 :verbose verbosep))
 
              (ctg-event-ids (map 'list #'first (remove-if-not #'second
-                                                              (dispatcher:all-events dynamic-dispatcher))))
+                                                              (disp:all-events dynamic-dispatcher))))
 
-             (has-run-this-second (make-hash-table :test #'equal)))
+             (printed-time-this-second (make-hash-table :test #'equal))
+             (faked-obs-from-defaults (make-hash-table :test #'equal)))
 
         ;; log times, check for default ctg events
-        (flet ((follow-up-every-tick ()
-                 (let* ((elapsed-time (mtk-executive:seconds-elapsed
-                                       start-timestamp
-                                       (mtk-executive:clock-timestamp clock)))
-                        (rounded-time (round elapsed-time)))
+        (flet ((print-time ()
+                 (let* ((elapsed-time (time:timestamp-difference
+                                       (mtk-executive:clock-timestamp clock)
+                                       (disp:start-timestamp-of dynamic-dispatcher))))
 
-                   ;; only run the rest of this method if we haven't yet this second
-                   (unless (not (null (gethash rounded-time has-run-this-second)))
-                     (setf (gethash rounded-time has-run-this-second) t)
+                   (multiple-value-bind (rounded-time remainder) (round elapsed-time)
 
-                     (when verbosep
-                       (format uiop:*stdout* "t=~d~%" rounded-time))
+                     ;; only print the time once
+                     (unless (not (null (gethash rounded-time printed-time-this-second)))
+                       (setf (gethash rounded-time printed-time-this-second) t)
 
+                       (when verbosep
+                         (format uiop:*stdout* "~A t=~d~%" name rounded-time))))
+                   t))
+
+               (observe-default-events ()
+                 (let* ((elapsed-time (time:timestamp-difference
+                                       (mtk-executive:clock-timestamp clock)
+                                       (disp:start-timestamp-of dynamic-dispatcher))))
+
+                   (multiple-value-bind (rounded-time remainder) (round elapsed-time)
+
+                     ;; observe any contingent events in the default observations file
                      (let ((maybe-event-id (gethash rounded-time ctg-event-default-obs)))
                        (when (and
                               ;; the user included this event in the default observations file
                               (not (null maybe-event-id))
+                              ;; we are within the time to dispatch
+                              (<= (abs remainder) actual-epsilon)
                               ;; the event has not been observed
-                              (not (gethash maybe-event-id (dispatcher::history-of dynamic-dispatcher))))
+                              (not (gethash maybe-event-id faked-obs-from-defaults)))
+
+                         ;; don't try to observe it a second time
+                         (setf (gethash maybe-event-id faked-obs-from-defaults) t)
+
+                         (when verbosep
+                           (format uiop:*stdout* "~A CLI: Simulating observation of ~A~%" name maybe-event-id))
+
                          ;; schedule the event
-                         (when (dispatcher:observe-event! dynamic-dispatcher (string-upcase maybe-event-id))
+                         (when (disp:observe-event! dynamic-dispatcher (string-upcase maybe-event-id))
                            ;; tell other kirks about this observation
                            (broadcast-event maybe-event-id
                                             :peer-addresses peer-addresses
-                                            :my-address my-address)))))
+                                            :my-address my-address
+                                            :name name)))))
                    t))
+
+               (broadcast-events ()
+                 ;; TODO check scheduler history. broadcast events that haven't been seen yet
+                 )
 
                (spin-up-server ()
                  (cl-ansi-text:with-color (:blue :effect :bright)
@@ -415,20 +458,21 @@
 
                      (when verbosep
                        (cl-ansi-text:with-color (:blue :effect :bright)
-                         (format t "CLI: received observation ~A (HTTP)~%" maybe-event-ids)))
+                         (format t "~A CLI: received observation ~A (HTTP)~%" name maybe-event-ids)))
 
                      (loop :for maybe-event-id :in maybe-event-ids
-                           :do (when (mtk-executive:observe-event! kirk maybe-event-id)
+                           :do (when (disp:observe-event! dynamic-dispatcher maybe-event-id)
                                  (push maybe-event-id recorded)
 
                                  ;; tell other kirks about this event
                                  (broadcast-event revised-event-id
                                                   :peer-addresses (set-difference peer-addresses receivers)
-                                                  :my-address my-address)))
+                                                  :my-address my-address
+                                                  :name name)))
 
                      (format nil (jsown:to-json
                                   (jsown:new-js
-                                    ("recorded" recorded))))))
+                                   ("recorded" recorded))))))
 
                  (hunchentoot:start server))
 
@@ -441,7 +485,7 @@
                                                       nil))
                                   (event-time (format nil "~d"
                                                       (mtk-executive:seconds-elapsed
-                                                       (kirk-v2/executive:start-timestamp-of kirk)
+                                                       (disp:start-timestamp-of dynamic-dispatcher)
                                                        (mtk-executive:clock-timestamp clock)))))
 
                              (when (not (null maybe-event-id))
@@ -449,25 +493,33 @@
                                  (cl-ansi-text:with-color (:blue :effect :bright)
                                    (format t "CLI: received observation ~A (keypress)~%" maybe-event-id)))
 
-                               (when (mtk-executive:observe-event! kirk maybe-event-id)
+                               (when (disp:observe-event! dynamic-dispatcher maybe-event-id)
                                  ;; tell other kirks about this observation
                                  (broadcast-event maybe-event-id
                                                   :peer-addresses peer-addresses
-                                                  :my-address my-address)))))))
+                                                  :my-address my-address
+                                                  :name name)))))))
 
-          ;; prints the time, checks for default contingent events to be executed
-          (mtk-executive:register-tick clock #'follow-up-every-tick)
+          ;; prints the time
+          (mtk-executive:register-tick clock #'print-time)
+
+          ;; checks for default contingent events to be executed
+          (mtk-executive:register-tick clock #'observe-default-events)
+
+          ;; make other kirks aware of what we've scheduled
+          (mtk-executive:register-tick clock #'broadcast-events)
 
           ;; listen for contingent events
           (when should-serve-p
             (bt:make-thread #'spin-up-server))
 
           ;; allow users to press a number to observe a ctg event
-          (bt:make-thread #'listen-for-keypresses)
+          (when interactive-p
+            (bt:make-thread #'listen-for-keypresses))
 
           ;; let the user know which contingent events are expected to be observed
-          (when (plusp (length ctg-event-ids))
-            (format t "Contingent Events:~%")
+          (when (and (plusp (length ctg-event-ids)) interactive-p)
+            (format t "Contingent Event Keypresses:~%")
             (loop :for e :from 0 :to (- (length ctg-event-ids) 1)
                   :do (format t "  ~d: ~a~%" e (nth e ctg-event-ids))))
 
@@ -475,7 +527,7 @@
           (mtk-executive:start-ticking clock)
           ;; (setf runningp t)
 
-          (loop :until (dispatcher::done-p dynamic-dispatcher))
+          (loop :until (disp::done-p dynamic-dispatcher))
           (mtk-executive:stop-ticking clock)
           (setf done-p t)
 
@@ -483,13 +535,19 @@
             (hunchentoot:stop server))
 
           ;; where did these numbers come from? trial and error trying to make the table look decent
-          (let ((history (dispatcher::history-of dynamic-dispatcher))
+          (let ((history (disp::history-of dynamic-dispatcher))
                 (result (list '("What" "When (s)"))))
             (alexandria:maphash-keys #'(lambda (key)
                                          (setf result
                                                (append result
                                                        (list (list key (round (gethash key history))))))) history)
             ;; TODO wouldn't be a bad idea to sort this in ascending order
+            (when (not (uiop:emptyp output-file))
+              (with-open-file (output output-file
+                                      :direction :output
+                                      :if-does-not-exist :create
+                                      :if-exists :supersede)
+                (term:table result :column-width (list 48 9) :stream output)))
             (term:table result :column-width (list 48 9))))))))
 
 (defun @json (next)
