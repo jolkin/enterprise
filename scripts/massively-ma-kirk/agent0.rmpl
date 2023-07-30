@@ -1,0 +1,55 @@
+;;;; -*- Mode: common-lisp; -*-
+
+(defpackage #:main)
+
+(in-package #:main)
+
+(define-control-program traverse/0-0 ()
+  (declare (primitive)
+           (duration (simple :lower-bound 1 :upper-bound 15)
+                     :contingent t)))
+
+(define-control-program install/0-0 ()
+  (declare (primitive)
+           (duration (simple :lower-bound 1 :upper-bound 14))))
+
+(define-control-program confirm/0-0 ()
+  (declare (primitive)
+           (duration (simple :lower-bound 1 :upper-bound 6
+                             :min-observation-delay 0 :max-observation-delay 3)
+                     :contingent t)))
+
+(define-control-program start/0-1 ()
+  (declare (primitive)
+           (duration (simple :lower-bound 2 :upper-bound 12))))
+
+(define-control-program traverse/0-1 ()
+  (declare (primitive)
+           (duration (simple :lower-bound 1 :upper-bound 19)
+                     :contingent t)))
+
+(define-control-program install/0-1 ()
+  (declare (primitive)
+           (duration (simple :lower-bound 1 :upper-bound 14))))
+
+(define-control-program confirm/0-1 ()
+  (declare (primitive)
+           (duration (simple :lower-bound 1 :upper-bound 9
+                             :min-observation-delay 0 :max-observation-delay 2)
+                     :contingent t)))
+
+(define-control-program close-out ()
+  (declare (primitive)
+           (duration (simple :lower-bound 0))))
+
+(define-control-program main ()
+  (with-temporal-constraint (simple-temporal :upper-bound 108)
+    (sequence (:slack nil)
+      (traverse/0-0)
+      (install/0-0)
+      (confirm/0-0)
+      (start/0-1)
+      (traverse/0-1)
+      (install/0-1)
+      (confirm/0-1)
+      (close-out))))

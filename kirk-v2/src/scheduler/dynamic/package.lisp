@@ -22,6 +22,7 @@
            #:is-delay-controllable
            #:partial-assignments
            #:executed-events-of
+           #:events-of
            #:print-stnus
 
            ;; RTEDs public API

@@ -47,71 +47,38 @@
                    controllable-p))
     (values vdc-stnu possible-observations)))
 
-(defun dynamic-scheduling-1 ()
-  (let* ((results (list (list "N" "K" "Avg Runtime" "Max Runtime" "Total Runtime" "Std Dev")))
-         (max-i 8)
-         (max-j 8)
-         (results-lock (bt:make-lock))
-         (completed 0)
-         (csv-name (make-pathname
-                    :name (format nil "schedule-update-tick-stats-~Dx~D-~D.csv" max-i max-j (yyyymmddhhmmss)))))
-    (loop :for i :from 1 :upto max-i :do
-      (loop :for j :from 1 :upto max-j :do
-        (bt:make-thread
-         (lambda ()
-           (let* ((i i)
-                  (j j)
-                  (timer (benchmark:make-timer))
-                  (vdc-stnu (find-vdc-stnu i j))
-                  (N (+ 2 (* 4 i j))) ; 4 events per activity + all:start + all:end
-                  (K (* 2 i j))) ; 2 ctg events per activity
-             (format t "Found ~Dx~D STNU~%" i j)
-             (loop :repeat 1
-                   :do (let* ((clock (exec:make-clock (list :simulated-clock
-                                                            :sleep-duration 0.25)))
-                              (dynamic-dispatcher (make-dispatcher clock vdc-stnu)))
-                         (setf (disp::schedule-update-timer-of dynamic-dispatcher) timer)
-                         (exec:start-ticking clock)
-                         (loop :until (disp:done-p dynamic-dispatcher))
-                         (exec:stop-ticking clock)))
+(defun get-stnu-and-print ()
+  (let ((num-activities 2)
+        (num-ev 3))
+    (multiple-value-bind (vdc-stnu possible-observations) (find-vdc-stnu num-activities num-ev)
+      (let ((scheduler (make-instance 'sched:dynamic-scheduler
+                                      :vdc-stnu vdc-stnu)))
+        (sched:print-stnus scheduler)))))
 
-             ;; TODO could make the constraints easier to satisfy for the purpose of benchmarking
+(defun get-schedule-for-simulation ()
+  (let* ((vdc-stnu (stnu-for-simulation))
+         (clock (exec:make-clock (list :simulated-clock
+                                       :sleep-duration 1)))
+         (start-timestamp (exec:clock-timestamp clock))
+         (dynamic-dispatcher (make-dispatcher clock vdc-stnu :verbose nil)))
+    (exec:start-ticking clock)
+    (loop :until (disp:done-p dynamic-dispatcher))
+    (exec:stop-ticking clock)
 
-             ;; in seconds
-             (format t "---------------- ~D Activities, ~D Astronauts ---------------~%"
-                     i j)
-             (benchmark:report timer)
-
-             (benchmark:do-metrics (metric timer)
-               (when (equal (type-of metric) 'benchmark:user-run-time)
-
-                 ;; (print (mapcar (lambda (a)
-                 ;;                  (typecase a
-                 ;;                    (symbol (format NIL "~a" a))
-                 ;;                    (fixnum (format NIL "~d" a))
-                 ;;                    (T (format NIL "~f" (benchmark:round-to a 9)))))
-                 ;;                (benchmark:compute benchmark:*default-computations* metric)))
-
-                 (let ((new-row (list
-                                 (list N K
-                                       (format nil "~f" (benchmark:compute :average metric))
-                                       (format nil "~f" (benchmark:compute :maximum metric))
-                                       (format nil "~f" (benchmark:compute :total metric))
-                                       (format nil "~f" (benchmark:compute :deviation metric))))))
-                   ;; (format t "~A~%" new-row)
-                   (bt:with-lock-held (results-lock)
-                     (setf results (append results new-row))
-                     (incf completed)
-                     (format t "Completed: ~D/~D" completed (* max-i max-j)))))))))))
-
-    (loop :until (equal completed (* max-i max-j)))
-    (cl-csv:write-csv results :stream csv-name)))
+    (let ((history (disp::history-of dynamic-dispatcher))
+          (result (list '("What" "When (s)"))))
+      (alex:maphash-keys #'(lambda (key)
+                                   (setf result
+                                         (append result
+                                                 (list (list key (round (gethash key history))))))) history)
+      ;; TODO wouldn't be a bad idea to sort this in ascending order
+      (term:table result :column-width (list 48 9)))))
 
 (defun dynamic-scheduling-with-observations ()
   "Runtime of normal scheduling with observatons"
   (let* ((max-i 8)
          (max-j 8)
-         (header (list "N" "K" "Samples" "Avg Runtime" "Max Runtime" "Total Runtime" "Std Dev" "Makespan" "IxJ" ))
+         (header (list "N" "K" "Samples" "Avg Runtime" "Max Runtime" "Total Runtime" "Std Dev" "Makespan" "I" "J" ))
          (results (list header))
          (results-lock (bt:make-lock))
          (ij-lock (bt:make-lock))
@@ -137,14 +104,13 @@
 
                   (bt:with-lock-held (ij-lock)
                     (let ((ij (pop ijs)))
-                      (print ij)
                       (setf i (first ij))
                       (setf j (second ij))))
 
                   (loop :until completed-run-p
                         :do (handler-case
                                 (multiple-value-bind (vdc-stnu possible-observations) (find-vdc-stnu i j)
-                                  (format t "Found ~Dx~D STNU~%" i j)
+                                  (format t "BENCH: Found ~Dx~D STNU~%" i j)
 
                                   (let* ((clock (exec:make-clock (list :simulated-clock
                                                                        :sleep-duration 1)))
@@ -153,12 +119,8 @@
                                          (already-triggered-obs))
                                     (setf (disp::observe-event-timer-of dynamic-dispatcher) timer)
 
-                                    ;; (sched:print-stnus (disp::scheduler-of dynamic-dispatcher))
-
                                     ;; buffer contingent events to cause optimistic rescheduling
                                     (flet ((trigger-optimistic-rescheduling ()
-                                             ;; (when already-triggered-early-obs
-                                             ;;   (return-from trigger-optimistic-rescheduling t))
 
                                              (let* ((observations (map 'list #'first
                                                                        (disp:observations-of dynamic-dispatcher)))
@@ -182,11 +144,9 @@
                                                             (first commitment))
                                                           (obs-elapsed-time (+ from-event-execution-time time-delta)))
 
-                                                     ;; (format t "BENCH: T=~D~%" elapsed-time)
-
                                                      (when (= elapsed-time obs-elapsed-time)
-                                                       (format t "BENCH: Attempting observation of ~A at ~A = ~A after ~A~%"
-                                                               to-event-id obs-elapsed-time time-delta commitment)
+                                                       (format t "BENCH ~Ax~A: Attempting observation of ~A at ~A = ~A after ~A~%"
+                                                               i j to-event-id obs-elapsed-time time-delta commitment)
                                                        (when (disp:observe-event! dynamic-dispatcher to-event-id)
                                                          (setf already-triggered-obs
                                                                (append already-triggered-obs (list from-event-id)))))
@@ -202,7 +162,7 @@
                                     (setf completed-run-p t)
                                     (exec:stop-ticking clock)))
 
-                              (error (e) (format t "Retrying: ~A~%" e))))
+                              (error (e) (format t "Bench ~Ax~A: Retrying ~A~%" i j e))))
 
                   (bt:with-lock-held (results-lock)
                     (benchmark:do-metrics (metric timer)
@@ -216,20 +176,19 @@
                                            (format nil "~f" (benchmark:compute :total metric))
                                            (format nil "~f" (benchmark:compute :deviation metric))
                                            makespan
-                                           (format nil "~Dx~D" i j)))
+                                           i j))
                                (new-row (list data)))
 
                           (append-to-csv-file csv-name data)
                           (setf results (append results new-row))
                           (incf completed)
-                          (format t "Completed: ~D/~D~%" completed (* max-i max-j))))))))))
+                          (format t "Completed ~Ax~A: ~D/~D~%" i j completed (* max-i max-j))))))))))
 
     (loop :until (equal completed (* max-i max-j)))
     (print results)
     (format t "~%Wrote output to: ~A~%" csv-name)
     (cl-csv:write-csv results :stream csv-name)))
 
-;; TODO don't count data if scheduling fails!
 (defun dynamic-scheduling-with-early-observations-buffering ()
   "Runtime of normal scheduling with observatons"
   (let* ((results (list (list "N" "K" "Samples" "Avg Runtime" "Max Runtime" "Total Runtime" "Std Dev" "Makespan")))

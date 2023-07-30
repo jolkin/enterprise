@@ -243,6 +243,36 @@
                     (cl-ansi-text:with-color (:yellow :effect :bright)
                       (format t "Error sending events ~A to peer ~A: ~A (ignored)~%" (list event-id) peer-address e))))))))
 
+(defun broadcast-events (event-ids &key peer-addresses my-address name)
+  "Let peer Kirks know about an event that we observed"
+  (let* ((receivers (alex:flatten (list peer-addresses my-address))))
+    (loop :for peer-address :in peer-addresses
+          :do (progn
+                (cl-ansi-text:with-color (:blue :effect :bright)
+                  (format t "~A CLI: Sending peer ~A observation of ~A~%" name peer-address event-id))
+
+                (handler-case
+                    (multiple-value-bind (body status-code headers uri stream must-close reason-phrase)
+                        (drakma:http-request peer-address
+                                             :method :post
+                                             :content-type "application/json"
+                                             :content (jsown:to-json
+                                                       (jsown:new-js
+                                                         ("event-ids" event-ids)
+                                                         ("receivers" receivers)))
+                                             :redirect t
+                                             :want-stream nil)
+
+                      (declare (ignore body headers uri stream must-close reason-phrase))
+
+                      (when (> status-code 299)
+                        (cl-ansi-text:with-color (:yellow :effect :bright)
+                          (format t "Received status code ~A sending events ~A to peer ~A (ignored)~%" status-code event-ids peer-address))))
+
+                  (error (e)
+                    (cl-ansi-text:with-color (:yellow :effect :bright)
+                      (format t "Error sending events ~A to peer ~A: ~A (ignored)~%" event-ids peer-address e))))))))
+
 (defun run-kirk (path-to-rmpl &key optimistic-p
                                 driver
                                 peer-addresses
@@ -302,11 +332,6 @@
                     ;; (event-time (if timestamp-p event-timestamp elapsed-time))
                     )
                ;; (event-time event-timestamp))
-
-               (broadcast-event maybe-event-id
-                                            :peer-addresses peer-addresses
-                                            :my-address my-address
-                                            :name name)
 
                (cl-ansi-text:with-color (:green :effect :bright)
                  (format t "~A Confirmed execution: ~A~%" name event-name))
@@ -382,7 +407,8 @@
                                                               (disp:all-events dynamic-dispatcher))))
 
              (printed-time-this-second (make-hash-table :test #'equal))
-             (faked-obs-from-defaults (make-hash-table :test #'equal)))
+             (faked-obs-from-defaults (make-hash-table :test #'equal))
+             broadcasted-events)
 
         ;; log times, check for default ctg events
         (flet ((print-time ()
@@ -400,6 +426,8 @@
                          (format uiop:*stdout* "~A t=~d~%" name rounded-time))))
                    t))
 
+               ;; if a yaml file of default events was passed to kirk, observe events at the right
+               ;; time
                (observe-default-events ()
                  (let* ((elapsed-time (time:timestamp-difference
                                        (mtk-executive:clock-timestamp clock)
@@ -425,17 +453,25 @@
 
                          ;; schedule the event
                          (when (disp:observe-event! dynamic-dispatcher (string-upcase maybe-event-id))
-                           ;; tell other kirks about this observation
-                           (broadcast-event maybe-event-id
+                           (broadcast-event (string-upcase maybe-event-id)
                                             :peer-addresses peer-addresses
                                             :my-address my-address
                                             :name name)))))
                    t))
 
+               ;; check for events that have been scheduled and broadcast them
                (broadcast-events ()
-                 ;; TODO check scheduler history. broadcast events that haven't been seen yet
-                 )
+                 (let* ((scheduled-events (alex:hash-table-keys (disp::history-of dynamic-dispatcher)))
+                        (events-to-be-broadcasted (set-difference scheduled-events broadcasted-events)))
+                   (broadcast-events events-to-be-broadcasted
+                                     :peer-addresses peer-addresses
+                                     :my-address my-address
+                                     :name name)
+                   (setf broadcasted-events (append broadcasted-events events-to-be-broadcasted))
 
+                   t))
+
+               ;; listen for events
                (spin-up-server ()
                  (cl-ansi-text:with-color (:blue :effect :bright)
                    (format t "Listening for event observations on port ~A~%" port))
@@ -493,12 +529,14 @@
                                  (cl-ansi-text:with-color (:blue :effect :bright)
                                    (format t "CLI: received observation ~A (keypress)~%" maybe-event-id)))
 
-                               (when (disp:observe-event! dynamic-dispatcher maybe-event-id)
-                                 ;; tell other kirks about this observation
-                                 (broadcast-event maybe-event-id
-                                                  :peer-addresses peer-addresses
-                                                  :my-address my-address
-                                                  :name name)))))))
+                               (disp:observe-event! dynamic-dispatcher maybe-event-id)
+                               ;; (when
+                               ;;   ;; tell other kirks about this observation
+                               ;;   (broadcast-event maybe-event-id
+                               ;;                    :peer-addresses peer-addresses
+                               ;;                    :my-address my-address
+                               ;;                    :name name))
+                               )))))
 
           ;; prints the time
           (mtk-executive:register-tick clock #'print-time)
@@ -507,7 +545,7 @@
           (mtk-executive:register-tick clock #'observe-default-events)
 
           ;; make other kirks aware of what we've scheduled
-          (mtk-executive:register-tick clock #'broadcast-events)
+          ;; (mtk-executive:register-tick clock #'broadcast-events)
 
           ;; listen for contingent events
           (when should-serve-p

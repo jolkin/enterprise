@@ -47,6 +47,7 @@
    #:is-delay-controllable
    #:partial-assignments
    #:executed-events-of
+   #:events-of
    #:gamma-of
    #:distances)
   ;; provided by delay/

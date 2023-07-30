@@ -16,7 +16,12 @@ the dispatcher) to the main dispatch thread.")
     :initform nil
     :reader driver-of)
    (%scheduler
-    :accessor scheduler-of))
+    :accessor scheduler-of)
+   (output-command
+    :initarg :output-command
+    :initform #'format
+    :accessor output-command-of
+    :documentation "A function to call to write output"))
   (:documentation
    "A dispatcher is responsible for receiving real-time execution decisions (RTEDs) from a scheduler
     and sending events to a `driver' to be performed in the real-world. An online (or dynamic)

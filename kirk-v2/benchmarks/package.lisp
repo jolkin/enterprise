@@ -8,7 +8,6 @@
                       (#:bt #:bordeaux-threads)
                       (#:benchmark #:trivial-benchmark)
                       (#:time #:local-time)
-
                       (#:utils #:%kirk-v2/scheduler/utils)
                       (#:sched #:kirk-v2/scheduler)
                       (#:disp #:kirk-v2/dispatcher)

@@ -60,6 +60,12 @@
     scheduler will refuse to schedule `actual-start-event' because it violates the t < D(ZX)
     constraint and complain because the event is 'too late'")
 
+   (output-command
+    :initarg :output-command
+    :initform #'format
+    :accessor output-command-of
+    :documentation "A function to call to write output")
+
    (verbose
     :initarg :verbose
     :initform nil
@@ -68,6 +74,9 @@
 
   (:documentation
    "Dynamically schedules events for online execution. Allows variable observation delay in the STNU"))
+
+(defmethod sched:events-of ((scheduler sched:dynamic-scheduler))
+  (slot-value scheduler 'events))
 
 (defmethod sched:distances ((scheduler sched:dynamic-scheduler))
   (distances-of scheduler))
@@ -820,7 +829,9 @@
                    (updated-edge-list (cons new-edge (gethash end edge-list))))
               (setf (gethash end edge-list) updated-edge-list)))))
 
-      (let ((results (dijkstra-shortest-paths edge-list zero-point verbose)))
+      (let ((results (dijkstra-shortest-paths edge-list zero-point
+                                              :tolerance (tolerance-of scheduler)
+                                              :verbose verbose)))
         (loop for n being the hash-keys in events do
           (progn
             ;; (when (equal n "Confirm:1:0")
@@ -851,7 +862,9 @@
                    (updated-edge-list (cons new-edge (gethash start edge-list))))
               (setf (gethash start edge-list) updated-edge-list)))))
 
-      (let ((results (dijkstra-shortest-paths edge-list zero-point verbose)))
+      (let ((results (dijkstra-shortest-paths edge-list zero-point
+                                              :tolerance (tolerance-of scheduler)
+                                              :verbose verbose)))
         (loop for n being the hash-keys in events do
           (progn
             ;; (when (equal n "Confirm:1:0")
@@ -870,8 +883,9 @@
   (< (dijkstra-struct-weight q1)
      (dijkstra-struct-weight q2)))
 
+;; TODO fix calling this fn
 ;; see p. 258 in Intro to Algos textbook
-(defun dijkstra-shortest-paths (edge-list start &optional (verbose nil))
+(defun dijkstra-shortest-paths (edge-list start &key (tolerance 0.1) (verbose nil))
   (let ((min-distances (make-hash-table :test 'equal))
         ;;(visited (make-hash-table :test 'equal))
         ;;(all-nodes (loop for n being the hash-keys of edge-list collect n))
@@ -907,8 +921,8 @@
                       next-weight))
 
             (multiple-value-bind (rounded-weight remainder) (round-int next-weight)
-              (when (< next-weight 0)
-              ;; (when (and (< rounded-weight 0) (<= remainder 0.1))
+              ;; (when (< next-weight 0)
+              (when (and (< rounded-weight 0) (<= remainder tolerance))
                 ;; (error (format nil "found a negative edge! ~A → ~A (~A)~%~%~{~a~^, ~}~%"
                 (error (format nil "found a negative edge! ~A → ~A (~A)"
                                (tc::name (tc:d-edge-from-node e))
@@ -917,7 +931,7 @@
                                ;; (gethash curr edge-list)
                                )))
 
-              (when (and (< rounded-weight 0) (> remainder 0.1))
+              (when (and (< rounded-weight 0) (> remainder tolerance))
                 (format t "Close call! ~A -> ~A (~A)~%" next-weight rounded-weight remainder))
 
               (when (or (not (second old-min-result))
@@ -928,9 +942,10 @@
     min-distances))
 
 (defmethod print-when-verbose ((scheduler sched:dynamic-scheduler) &rest message)
-  (when (verbosep scheduler)
-    (format t "SCHED: ")
-    (apply 'format t message)))
+  (with-slots (verbose output-command) scheduler
+    (when verbose
+      (apply output-command (list t "SCHED: "))
+      (apply output-command (cons t message)))))
 
 (defun round-int (num)
   (cond ((= num utils:+double-inf+) utils:+double-inf+)

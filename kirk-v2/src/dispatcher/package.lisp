@@ -23,6 +23,7 @@
            #:all-events
            #:commitments
            #:set-start-timestamp
+           #:start-timestamp-of
            #:done-p))
 
 (in-package #:kirk-v2/dispatcher)

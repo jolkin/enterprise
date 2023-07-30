@@ -53,6 +53,10 @@
     :documentation
     "Maps events to the times at which they were dispatched to the driver. This is not the same as
      scheduler assignments!")
+   (dispatched-event-noops
+    :initform (make-hash-table :test #'equal)
+    :accessor dispatched-event-noops-of
+    :documentation "The event-noops the dispatcher has dispatched")
    (observations
     :initform nil
     :accessor observations-of
@@ -102,6 +106,7 @@
   (when (null (slot-value dispatcher '%scheduler))
     (setf (slot-value dispatcher '%scheduler)
           (make-instance 'sched:dynamic-scheduler :state-plan plan
+                                                  :output-command (output-command-of dispatcher)
                                                   :tolerance (tolerance-of dispatcher)
                                                   :verbose (verbosep dispatcher)))))
 
@@ -121,11 +126,16 @@
          (elapsed-time (time:timestamp-difference (exec:clock-timestamp clock)
                                                   (start-timestamp-of dispatcher))))
 
+    ;; TODO check that the event exists first
+    (unless (gethash event-id (sched::events-of scheduler))
+      (print-when-verbose dispatcher "No such event: ~A~%" event-id)
+      (return-from observe-event! nil))
+
     (multiple-value-bind (success-p already-executed early-ctg-event)
-        (handler-case
-            (update-schedule! dispatcher event-id elapsed-time)
-          (error (e)
-            (format t "DISP: Warning: schedule update ~A = ~a failed. Likely uncontrollable. ~A (ignored)~%" event-id elapsed-time e)))
+        ;; (handler-case
+        (update-schedule! dispatcher event-id elapsed-time)
+          ;; (error (e)
+            ;; (format t "DISP: Warning: schedule update ~A = ~a failed. Likely uncontrollable. ~A (ignored)~%" event-id elapsed-time e)))
 
       (when (and (not success-p)
                  (not early-ctg-event)
@@ -192,6 +202,8 @@
       (setf (observations-of dispatcher)
             (append (observations-of dispatcher) (list (list event-id elapsed-time))))
 
+      (setf )
+
       ;; we observed a contingent event, so we need to force the dispatcher to get a new RTED
       (when success-p
         (invalidate-rted t dispatcher))
@@ -202,10 +214,11 @@
                  (not (member event-id (map 'list #'first (gethash early-ctg-event (buffered-events-of dispatcher))))))
 
         (print-when-verbose dispatcher "Buffering event ~A to time ~A~%"
-                            event-id early-ctg-event)
+                            event-id (round early-ctg-event))
 
-        (setf (gethash early-ctg-event (buffered-events-of dispatcher))
-              (append (gethash early-ctg-event (buffered-events-of dispatcher)) (list (list event-id t)))))
+        (setf (gethash (round early-ctg-event) (buffered-events-of dispatcher))
+              (append (gethash (round early-ctg-event) (buffered-events-of dispatcher))
+                      (list (list event-id t)))))
 
       ;; let the caller know whether scheduling worked
       success-p)))
@@ -373,11 +386,16 @@
                 :else :do (print-when-verbose dispatcher "Already dispatched ~A~%" event-id)))
 
     ;; merge the RTED and buffered events if necessary
-    (when (not (null (gethash elapsed-time buffered-events)))
-      (print-when-verbose dispatcher "Found buffered events: ~{~a~^, ~}~%"
-                          (gethash elapsed-time buffered-events))
+    (when (not (null (gethash (round elapsed-time) buffered-events)))
+      (print-when-verbose dispatcher "Found buffered event(s): ~{~a~^, ~}~%"
+                          (gethash (round elapsed-time) buffered-events))
       (setf event-noops-to-dispatch
-            (append event-noops-to-dispatch (gethash elapsed-time buffered-events))))
+            (append event-noops-to-dispatch (gethash (round elapsed-time) buffered-events)))
+
+      ;; guarantee that we have a time to dispatch. this won't be set if there isn't an RTED
+      ;; TODO not quite right. only set if there actually are buffered events to dispatch
+      ;; TODO pop the buffered event when successfully scheduled?
+      (setf time-to-dispatch elapsed-time))
 
     ;; no need to continue if there aren't events to possibly dispatch
     (when (zerop (length event-noops-to-dispatch))
@@ -422,6 +440,10 @@
                            ;; invalidate next decision (if one exists) after updating the schedule
                            (setf (dispatch-status-next-rted status) nil))))
 
+      ;; track event noops dispatched for broadcasting purposes
+      (loop :for event-noop :in event-noops-to-dispatch :do
+        (setf (gethash event-noop (dispatched-event-noops-of dispatcher)) nil))
+
       ;; track when events were dispatched
       ;; (mapc (lambda (e) (setf (gethash e (history-of dispatcher)) elapsed-time))
       ;;       (nconc real-events noop-events))
@@ -437,6 +459,7 @@
            (start-stamp (start-timestamp-of dispatcher))
            (elapsed-time (time:timestamp-difference (exec:clock-timestamp clock)
                                                     start-stamp)))
-      (format t "DISP: t=~d: " (round elapsed-time))
-      (apply 'format t message)
-      (setf (last-message dispatcher) message))))
+      (with-slots (output-command) dispatcher
+        (apply output-command (list t "DISP: t=~d: " (round elapsed-time)))
+        (apply output-command (cons t message))
+        (setf (last-message dispatcher) message)))))

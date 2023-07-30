@@ -33,6 +33,7 @@
                "easy-routes"
                "hunchentoot"
                "jsown"
+               "local-time"
                "safe-queue"
                "mtk-executive"
                "mtk-executive+hunchentoot"
@@ -162,6 +163,7 @@
                (:file "scheduling" :depends-on ("package" "stnu-generators"))
                (:file "main" :depends-on ("package" "stnu-generators" "scheduling")))
   :depends-on (#:bordeaux-threads
+               #:cl-ansi-term
                #:cl-csv
                #:cl-ppcre
                #:cl-randist

@@ -56,4 +56,4 @@ RUN --mount=type=cache,target=/root/.quicklisp \
 WORKDIR /common-lisp/enterprise
 COPY . ./
 
-ENTRYPOINT ["/common-lisp/enterprise/scripts/entrypoint.sh"]
+# ENTRYPOINT ["/common-lisp/enterprise/scripts/entrypoint.sh"]

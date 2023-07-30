@@ -2,4 +2,4 @@
 
 set -e
 
-exec "sh -c '/common-lisp/enterprise/build/kirk $@'"
+exec "sh -c $@"
