@@ -34,6 +34,7 @@ demo/agent0:
 
 demo/agent1:
 	./build/kirk run scripts/massively-ma-kirk/agent1.rmpl --verbose --name agent1 -o agent1.txt \
+		-O scripts/massively-ma-kirk/agent1-observations.yaml \
 		--port 8001 -m http://127.0.0.1:8001 -a http://127.0.0.1:8000 -a http://127.0.0.1:8002
 
 demo/agent2:

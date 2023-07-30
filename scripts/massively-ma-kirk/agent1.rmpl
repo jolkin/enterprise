@@ -4,12 +4,6 @@
 
 (in-package #:main)
 
-;; +START/0-1::START+
-(define-control-program sync/1-0 ()
-  (declare (primitive)
-           (duration (simple :lower-bound 0 :upper-bound 10)
-                     :contingent t)))
-
 (define-control-program confirm/0-0 ()
   (declare (primitive)
            (duration (simple :lower-bound 3 :upper-bound 35
@@ -66,7 +60,6 @@
     (sequence (:slack nil)
               (parallel (:slack t)
                         (traverse/1-0)
-                        ;; (sync/1-0)
                         (sequence (:slack nil)
                                   (confirm/0-0)
                                   (start/0-1)))

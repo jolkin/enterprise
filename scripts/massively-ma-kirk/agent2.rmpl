@@ -8,11 +8,16 @@
   (declare (primitive)
            (duration (simple :lower-bound 22 :upper-bound 22))))
 
-;; +START/1-0::START+
-(define-control-program sync/2-0 ()
+(define-control-program confirm/1-0 ()
   (declare (primitive)
-           (duration (simple :lower-bound 0 :upper-bound 10)
+           (duration (simple :lower-bound 1 :upper-bound 16
+                             :min-observation-delay 0 :max-observation-delay 4)
                      :contingent t)))
+
+(define-control-program start/1-1 ()
+  (declare (primitive)
+           (duration (simple :lower-bound 0))))
+
 
 (define-control-program traverse/2-0 ()
   (declare (primitive)
@@ -57,8 +62,10 @@
     (sequence (:slack nil)
               (wait-to-start)
               (parallel (:slack t)
-                        (sync/2-0)
-                        (traverse/2-0))
+                        (traverse/2-0)
+                        (sequence (:slack nil)
+                                  (confirm/1-0)
+                                  (start/1-1)))
               (install/2-0)
               (confirm/2-0)
               (start/2-1)
