@@ -23,7 +23,7 @@
 (defun make-random-installation-stnu (num-activities num-ev early)
   "Generate a parallel dish installation with random-ish links"
 
-  (format t "BENCH: Looking for ~Ax~A STNU~%" num-activities num-ev)
+  ;; (format t "BENCH: Looking for ~Ax~A STNU~%" num-activities num-ev)
   (let* ((stnu (tn:make-simple-temporal-network-with-uncertainty :stnu))
          (all-activities (loop :for i :from 0 :to (1- num-ev)
                                :collect (loop :for j :from 0 :to (1- num-activities)
