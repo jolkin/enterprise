@@ -145,6 +145,11 @@
                                          (dynamic-dispatcher (make-dispatcher clock vdc-stnu :verbose nil))
                                          (timer (benchmark:make-timer))
                                          (fdc-stnu (sched:fdc-stnu-of (disp::scheduler-of dynamic-dispatcher)))
+                                         (N (hash-table-count (tn::events-by-id fdc-stnu)))
+                                         (K (loop :for constraint :being :the hash-value
+                                                    :in (tn::constraints-by-id fdc-stnu)
+                                                  :when (typep constraint 'tn:simple-contingent-temporal-constraint)
+                                                    :count 1))
                                          (already-triggered-obs))
                                     (setf (disp::observe-event-timer-of dynamic-dispatcher) timer)
 
@@ -201,9 +206,7 @@
                                     (bt:with-lock-held (results-lock)
                                       (benchmark:do-metrics (metric timer)
                                         (when (equal (type-of metric) 'benchmark:user-run-time)
-                                          (let* ((N (+ 2 (* 6 i j))) ; 4 events per activity + 2 normalized lower bounds + all:start + all:end
-                                                 (K (* 2 i j))  ; 2 ctg constraints per activity
-                                                 (data (list N K
+                                          (let* ((data (list N K
                                                              (benchmark:sample-size metric)
                                                              (format nil "~f" (benchmark:compute :average metric))
                                                              (format nil "~f" (benchmark:compute :maximum metric))
@@ -266,15 +269,16 @@
                                          (dynamic-dispatcher (make-dispatcher clock vdc-stnu :verbose nil))
                                          (timer (benchmark:make-timer))
                                          (fdc-stnu (sched:fdc-stnu-of (disp::scheduler-of dynamic-dispatcher)))
+                                         (N (hash-table-count (tn::events-by-id fdc-stnu)))
+                                         (K (loop :for constraint :being :the hash-value
+                                                    :in (tn::constraints-by-id fdc-stnu)
+                                                  :when (typep constraint 'tn:simple-contingent-temporal-constraint)
+                                                    :count 1))
                                          (already-triggered-obs))
                                     (setf (disp::schedule-update-timer-of dynamic-dispatcher) timer)
 
                                     (format t "BENCH: Found ~Dx~D STNU, N: ~A, K: ~A~%"
-                                            i j (hash-table-count (tn::events-by-id fdc-stnu))
-                                            (loop :for constraint :being :the hash-value
-                                                    :in (tn::constraints-by-id fdc-stnu)
-                                                  :when (typep constraint 'tn:simple-contingent-temporal-constraint)
-                                                    :count 1))
+                                            i j N K)
 
                                     (exec:start-ticking clock)
                                     (loop :until (disp:done-p dynamic-dispatcher))
@@ -285,9 +289,7 @@
                                     (bt:with-lock-held (results-lock)
                                       (benchmark:do-metrics (metric timer)
                                         (when (equal (type-of metric) 'benchmark:user-run-time)
-                                          (let* ((N (+ 2 (* 6 i j))) ; 4 events per activity + 2 normalized lower bounds + all:start + all:end
-                                                 (K (* 2 i j))  ; 2 ctg constraints per activity
-                                                 (data (list N K
+                                          (let* ((data (list N K
                                                              (benchmark:sample-size metric)
                                                              (format nil "~f" (benchmark:compute :average metric))
                                                              (format nil "~f" (benchmark:compute :maximum metric))
@@ -538,8 +540,8 @@
 
 (defun dynamic-scheduling ()
   ;; (dynamic-scheduling-1)
-  ;; (dynamic-scheduling-observation-runtime)
-  (dynamic-scheduling-scheduling-runtime)
+  (dynamic-scheduling-observation-runtime)
+  ;; (dynamic-scheduling-scheduling-runtime)
   ;; (dynamic-scheduling-with-early-observations-buffering)
   ;; (dynamic-scheduling-with-early-observations-opt-resched)
   )
