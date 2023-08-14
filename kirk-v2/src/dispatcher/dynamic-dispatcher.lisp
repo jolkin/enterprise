@@ -202,8 +202,6 @@
       (setf (observations-of dispatcher)
             (append (observations-of dispatcher) (list (list event-id elapsed-time))))
 
-      (setf )
-
       ;; we observed a contingent event, so we need to force the dispatcher to get a new RTED
       (when success-p
         (invalidate-rted t dispatcher))

@@ -154,11 +154,7 @@
                                     (setf (disp::observe-event-timer-of dynamic-dispatcher) timer)
 
                                     (format t "BENCH: Found ~Dx~D STNU, N: ~A, K: ~A~%"
-                                            i j (hash-table-count (tn::events-by-id fdc-stnu))
-                                            (loop :for constraint :being :the hash-value
-                                                    :in (tn::constraints-by-id fdc-stnu)
-                                                  :when (typep constraint 'tn:simple-contingent-temporal-constraint)
-                                                    :count 1))
+                                            i j N K)
 
                                     ;; buffer contingent events to cause optimistic rescheduling
                                     (flet ((trigger-optimistic-rescheduling ()
@@ -276,6 +272,89 @@
                                                     :count 1))
                                          (already-triggered-obs))
                                     (setf (disp::schedule-update-timer-of dynamic-dispatcher) timer)
+
+                                    (format t "BENCH: Found ~Dx~D STNU, N: ~A, K: ~A~%"
+                                            i j N K)
+
+                                    (exec:start-ticking clock)
+                                    (loop :until (disp:done-p dynamic-dispatcher))
+                                    (setf makespan (exec::simulated-clock-time clock))
+                                    (setf completed-run-p t)
+                                    (exec:stop-ticking clock)
+
+                                    (bt:with-lock-held (results-lock)
+                                      (benchmark:do-metrics (metric timer)
+                                        (when (equal (type-of metric) 'benchmark:user-run-time)
+                                          (let* ((data (list N K
+                                                             (benchmark:sample-size metric)
+                                                             (format nil "~f" (benchmark:compute :average metric))
+                                                             (format nil "~f" (benchmark:compute :maximum metric))
+                                                             (format nil "~f" (benchmark:compute :total metric))
+                                                             (format nil "~f" (benchmark:compute :deviation metric))
+                                                             makespan
+                                                             i j))
+                                                 (new-row (list data)))
+
+                                            (append-to-csv-file csv-name data)
+                                            (setf results (append results new-row))
+                                            (incf completed)
+                                            (format t "Completed ~Ax~A: ~D/~D~%" i j completed (* max-i max-j))))))))
+
+                              (error (e) (format t "Bench ~Ax~A: Retrying ~A~%" i j e))))))))
+
+    (loop :until (equal completed (* max-i max-j)))
+    (print results)
+    (format t "~%Wrote output to: ~A~%" csv-name)
+    (cl-csv:write-csv results :stream csv-name)))
+
+(defun dynamic-scheduling-tick-runtime ()
+  "Runtime of normal scheduling with observatons"
+  (let* ((max-i 8)
+         (max-j 8)
+         (header (list "N" "K" "Samples" "Avg Runtime" "Max Runtime" "Total Runtime" "Std Dev" "Makespan" "I" "J" ))
+         (results (list header))
+         (results-lock (bt:make-lock))
+         (ij-lock (bt:make-lock))
+         (ijs-lock (bt:make-lock))
+         (ijs (loop :for i :from 1 :upto max-i :append (loop :for j :from 1 :upto max-j :collect (list i j))))
+         (completed 0)
+         (csv-name (make-pathname
+                    ;; :directory '(:relative "data")
+                    :name (format nil "tick-~Dx~D-~D.csv" max-i max-j (yyyymmddhhmmss)))))
+
+    (append-to-csv-file csv-name header)
+
+    (loop :repeat (length ijs)
+          :do
+             (bt:make-thread
+              (lambda ()
+                (let* (i
+                       j
+                       makespan
+                       completed-run-p)
+
+                  (bt:with-lock-held (ij-lock)
+                    (let ((ij (pop ijs)))
+                      (setf i (first ij))
+                      (setf j (second ij))))
+
+                  (loop :until completed-run-p
+                        :do (handler-case
+                                (multiple-value-bind (vdc-stnu possible-observations) (find-vdc-stnu i j)
+
+                                  (let* ((clock (exec:make-clock (list :simulated-clock
+                                                                       :sleep-duration 1)))
+                                         (start-timestamp (exec:clock-timestamp clock))
+                                         (dynamic-dispatcher (make-dispatcher clock vdc-stnu :verbose nil))
+                                         (timer (benchmark:make-timer))
+                                         (fdc-stnu (sched:fdc-stnu-of (disp::scheduler-of dynamic-dispatcher)))
+                                         (N (hash-table-count (tn::events-by-id fdc-stnu)))
+                                         (K (loop :for constraint :being :the hash-value
+                                                    :in (tn::constraints-by-id fdc-stnu)
+                                                  :when (typep constraint 'tn:simple-contingent-temporal-constraint)
+                                                    :count 1))
+                                         (already-triggered-obs))
+                                    (setf (disp::tick-timer-of dynamic-dispatcher) timer)
 
                                     (format t "BENCH: Found ~Dx~D STNU, N: ~A, K: ~A~%"
                                             i j N K)
@@ -540,8 +619,9 @@
 
 (defun dynamic-scheduling ()
   ;; (dynamic-scheduling-1)
-  (dynamic-scheduling-observation-runtime)
+  ;; (dynamic-scheduling-observation-runtime)
   ;; (dynamic-scheduling-scheduling-runtime)
+  (dynamic-scheduling-tick-runtime)
   ;; (dynamic-scheduling-with-early-observations-buffering)
   ;; (dynamic-scheduling-with-early-observations-opt-resched)
   )
