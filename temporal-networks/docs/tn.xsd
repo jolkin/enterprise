@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<xs:schema xmlns:tn="temporal-networks" xmlns:xs="http://www.w3.org/2001/XMLSchema" targetNamespace="stn">
+<xs:import namespace="temporal-networks" schemaLocation="temporal-networks.xsd"/>
+
+<xs:element name="network" type="tn:temporal-network"></xs:element>   
+    
+</xs:schema>

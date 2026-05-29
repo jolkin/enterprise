@@ -1,0 +1,178 @@
+#+TITLE: RMPL Planner Objects
+* Model
+  :PROPERTIES:
+  :CUSTOM_ID: model
+  :END:
+  An RMPL planner must accept any of the following models.
+** RMPL Strings
+   :PROPERTIES:
+   :CUSTOM_ID: model-rmpl-strings
+   :END:
+   This type of model is simply the contents of a seires of RMPL source files
+   shoved together as an array of UTF-8 strings.
+
+   #+BEGIN_SRC javascript
+     {
+         "type": "rmplStrings",
+         // UTF-8 encoded strings containing RMPL
+         "files": []
+     }
+   #+END_SRC
+* World State
+  :PROPERTIES:
+  :CUSTOM_ID: state
+  :END:
+  An RMPL planner must accept any of the following world state objects.
+** JSON Encoded Objects
+   :PROPERTIES:
+   :CUSTOM_ID: state-json-encoded-objects
+   :END:
+   This type of world state is a direct encoding of RMPL objects into their JSON
+   equivalents. The top level object is:
+
+   #+BEGIN_SRC javascript
+     {
+         "type": "jsonEncodedRmplObjects",
+         "worldState": {}
+     }
+   #+END_SRC
+
+   =worldState= is a dictionary where the keys are the canonical names of the
+   objects and the values can be any valid JSON datatype (array, string, number, object).
+
+*** Objects
+    :PROPERTIES:
+    :CUSTOM_ID: state-json-encoded-objects-object
+    :END:
+   A json object can represent either an RMPL object or a pointer to another RMPL object.
+
+   If it represents an RMPL object, the =$prototype= field must specify the
+   class in the following format:
+
+   #+BEGIN_SRC javascript
+     {
+         "package": "packageName",
+         "class": "className"
+     }
+   #+END_SRC
+
+   ​​The remaining key/value pairs are interpreted as the slots of the class and
+   their respective values.
+
+   If it represents a reference to another RMPL object, the object must look
+   like:
+
+   #+BEGIN_SRC javascript
+     {
+         "path": ["toplevelName", "slotNames", ..., listIndex, ...],
+         "$reference": true
+     }
+   #+END_SRC
+
+   Where the path is a list where the first element is the name of the object in
+   the top level world state description. Strings are parsed as slot names,
+   integers are parsed as list indices (0-indexed).
+* Goal
+  :PROPERTIES:
+  :CUSTOM_ID: goal
+  :END:
+  An RMPL planner must accept any of the following goals.
+** Run RMPL Function
+   :PROPERTIES:
+   :CUSTOM_ID: goal-run-function
+   :END:
+   This goal specifies that some method defined in the RMPL domain must be
+   executed with the given arguments. Essentially, this lets the planner
+   instantiate an automata and unroll it to a QSP specifying the goal behavior
+   over time.
+
+   This goal is serialized as below:
+
+   #+BEGIN_SRC javascript
+     {
+         "type": "runRmplFunction",
+         "functionPackage": "",
+         "functionName": "",
+         "functionArgs": []
+     ​​}
+   #+END_SRC
+
+   The function args are parsed exactly as described in the [[* JSON Encoded Objects][JSON Encoded Objects
+   section]].
+* Relaxation
+  :PROPERTIES:
+  :CUSTOM_ID: relaxation
+  :END:
+  The following relaxation types are allowed in RMPL planners.
+
+  Each relaxation regarding constraints points to a specific constraint in the
+  problem. These constraints are identified based on how the model and goal were
+  provided to the planner.
+
+  If the =runRmplFunction= goal and =rmplStrings= model is used, the constraints
+  are identified by first providing the function invocation containing the
+  constraint in a way similar to a backtrace would present it. Then the
+  constraint itself is addressed within that function.
+
+  #+BEGIN_SRC javascript
+    {
+        // A list of stack frames. The first is the frame containing the constraint.
+        "stack": [],
+        // A list of integers that point to the definition of the constraint within
+        // the function definition (zero indexed). E.g, [3, 2, 4] means the 4th form
+        // in the 2nd form in the third form of the definition.
+        "constraint": []
+    }
+  #+END_SRC
+
+  A stack frame is represented by:
+
+  #+BEGIN_SRC javascript
+    {
+        "functionPackage": "",
+        "functionName": "",
+        // Args are represented as described in the JSON world state encoding
+        // section.
+        "functionArgs": [],
+        // A list of integers that point to the form being executed (i.e., which
+        // call in the function definition created the stack frame above this
+        // one). Not necessarily present in the top stack frame.
+        "instructionPointer": []
+    }
+  #+END_SRC
+
+** Constraint Suspension
+   :PROPERTIES:
+   :CUSTOM_ID: relaxation-constraint-suspension
+   :END:
+   This relaxation corresponds to completely dropping a constraint from the
+   problem.
+
+   Encoded as:
+
+   #+BEGIN_SRC javascript
+     {
+         "type": "constraintSuspension",
+         // Pointer to the constraint being suspended.
+         "pointer": {}
+     }
+   #+END_SRC
+
+** Temporal Relaxation
+   :PROPERTIES:
+   :CUSTOM_ID: relaxation-temporal-relaxation
+   :END:
+   This relaxation corresponds to changing the bounds on a temporal constraint.
+
+   Encoded as:
+
+   #+BEGIN_SRC javascript
+     {
+         "type": "temporalRelaxation",
+         // Pointer to the constraint being relaxed.
+         "pointer": {},
+         // The new bounds. Only the bound(s) being modified are present.
+         "lowerBound": 5,
+         "upperBound": 500
+     }
+   #+END_SRC

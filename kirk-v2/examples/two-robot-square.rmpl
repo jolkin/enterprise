@@ -1,0 +1,77 @@
+;;; -*- mode: common-lisp; -*-
+
+;; Define the cogrob package. Do NOT modify.
+(defpackage #:cogrob)
+
+;; Enter the cogrob package. Do NOT modify.
+(in-package #:cogrob)
+
+;; Define a glider. You should not need to add more slots to this class.
+(defclass glider ()
+  (;;(id
+   ;; :initarg :id3
+   ;; :finalp t
+   ;;; :type integer
+   ;; :reader id
+   ;; :documentation
+   ;; "The ID of this glider. Do not modify this slot definition.")
+   (destination
+    :initform nil
+    :type (member nil "top-left" "top-right" "bottom-left" "botton-right")
+    :accessor destination
+    :documentation
+    "The location to which the glider is currently heading, or NIL if it is not
+    in transit.")
+   (location
+    :initarg :location
+    :initform "top-left"
+    :type (member nil "top-left" "top-right" "bottom-left" "botton-right")
+    :accessor location
+    :documentation
+    "The location where the glider is currently located, or NIL if it is not at
+    a location (in transit).")))
+
+
+;; Finish specifying this action to move the glider to a location. It should 
+;; require that the destination is TO throughout the duration. It also changes
+;; the current location to NIL at the start and TO at the end. Last, it
+;; appropriately sets the DESTINATION at the start and end.
+(define-control-program move (glider to)
+  (declare (primitive)
+           (requires (and
+                      
+                      ;;(at :start (odo:equal (deployed-p glider) t))))
+                      ;;(over :all (odo:equal (location glider) "top-left"))
+                      (over :all (odo:equal (destination glider) to))))
+           (effect (and
+                    (at :start (odo:equal (destination glider) to))
+                    (at :start (odo:equal (location glider) nil))
+                    (at :end (odo:equal (destination glider) nil))
+                    (at :end (odo:equal (location glider) to))))
+           (duration (simple :lower-bound 10 :upper-bound 20) :contingent t)))
+
+(define-initial-state start-state ()
+  (:objects
+   (tb3_0 (make-instance 'glider :location "top-left" :state-space-name "tb3_0"))
+   (tb3_1 (make-instance 'glider :location "bottom-right" :state-space-name "tb3_1"))))
+
+(define-control-program main (glider-2 glider-1)
+  (let ((primary-glider (choose-one glider-1 glider-2)))
+  (with-temporal-constraint (simple-temporal :lower-bound 0 :upper-bound 61)
+    (sequence (:slack t)
+    (parallel (:slack t)
+      (move glider-1 "top-right")
+      (move primary-glider "bottom-left"))))))
+;;    (parallel (:slack t)
+;;      (move glider-1 "bottom-right")
+;;      (move primary-glider "top-left"))
+;;    (parallel (:slack t)
+;;      (move glider-1 "bottom-left")
+;;      (move primary-glider "top-right"))
+;;    (parallel (:slack t)
+;;      (move glider-1 "top-left")
+;;      (move primary-glider "bottom-right"))))))
+    ;;(main glider-2 glider-1)))
+            
+    
+(define-model test-model "long-horizon.yaml")

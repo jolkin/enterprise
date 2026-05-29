@@ -1,0 +1,17 @@
+#+TITLE: MTK ASDF Integration
+
+The major purpose of this project is to provide system classes that can be used
+to define MERS systems. The features these classes provide include:
+
++ Automatic integration with =asdf-release-ops=
++ Automatic semantic version numbers (based on git tags)
+
+To use it, simply add the following to your =defsystem=:
+
+#+begin_src common-lisp
+  (defsystem #:my-system
+    ...
+    :defsystem-depends-on ((:version #:mtk-asdf "0.1.1"))
+    :class "mtk-asdf:mtk-system" ;; Or "mtk-asdf:mtk-package-inferred-system"
+  )
+#+end_src

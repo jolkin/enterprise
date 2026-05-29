@@ -1,0 +1,12 @@
+#+TITLE: Minizinc Docker
+
+Minizinc can be a pain to install. Here's a script to install it as a docker container and put the container on your path. Just run this code block (=C-c C-c= by default). You should get prompted to put in your password. If you are having trouble running this code block in Emacs, just copy and paste it into your terminal.
+
+#+begin_src sh :results silent :dir /sudo::~
+echo '#! /usr/bin/env sh
+docker run -it --rm \
+           -v "$HOME:$HOME" \
+           -u $(id -u ${USER}):$(id -g ${USER}) \
+           minizinc/minizinc:latest-alpine minizinc "$@"' > /usr/local/bin/minizinc
+sudo chmod +x /usr/local/bin/minizinc
+#+end_src

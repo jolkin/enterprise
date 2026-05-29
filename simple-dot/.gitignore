@@ -1,0 +1,2 @@
+tests/*.pdf
+tests/test-with-output-to-dot.dot

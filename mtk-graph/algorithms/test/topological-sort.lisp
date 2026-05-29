@@ -1,0 +1,23 @@
+(in-package #:mtk-graph-algorithms/test)
+
+(def-suite :mtk-graph-algorithms/topological-sort :in :mtk-graph-algorithms)
+(in-suite :mtk-graph-algorithms/topological-sort)
+
+(defun generate-graph-from-figure-22.7a ()
+  (let* ((e '((undershorts pants)
+			  (undershorts shoes)
+			  (pants belt)
+			  (pants shoes)
+			  (shirt belt)
+			  (shirt tie)
+			  (belt jacket)
+			  (tie jacket)
+			  (socks shoes)))
+		 (g (make-instance 'mtk-graph:directed-graph)))
+    (mtk-graph:add-edges e g)
+    (mtk-graph:add-vertex 'watch g)
+    g))
+
+(defun topological-sort-test-figure-22.7b ()
+  (let ((g (generate-graph-from-figure-22.7a)))
+    (topological-sort g)))

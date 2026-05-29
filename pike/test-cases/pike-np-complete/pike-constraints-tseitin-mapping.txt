@@ -1,0 +1,63 @@
+1: y=false
+2: y=true
+3: x=false
+4: x=true
+5: z=false
+6: z=true
+7: s_{(clause-holds c3),Event_0x7fe2aed39150}=Event_0x7fe2aed16f90
+8: s_{(clause-holds c3),Event_0x7fe2aed39150}=Event_0x7fe2aef93ed0
+9: s_{(clause-holds c3),Event_0x7fe2aed39150}=⟂
+10: s_{(clause-holds c2),Event_0x7fe2aed29e50}=Event_0x7fe2aed16750
+11: s_{(clause-holds c2),Event_0x7fe2aed29e50}=Event_0x7fe2aed16190
+12: s_{(clause-holds c2),Event_0x7fe2aed29e50}=Event_0x7fe2aed16f90
+13: s_{(clause-holds c2),Event_0x7fe2aed29e50}=⟂
+14: s_{(clause-holds c1),Event_0x7fe2aed29b90}=Event_0x7fe2aed169d0
+15: s_{(clause-holds c1),Event_0x7fe2aed29b90}=Event_0x7fe2aef93ed0
+16: s_{(clause-holds c1),Event_0x7fe2aed29b90}=⟂
+17: ((s_{(clause-holds c1),Event_0x7fe2aed29b90}=Event_0x7fe2aed169d0 ∧ y=false) ∨ (s_{(clause-holds c1),Event_0x7fe2aed29b90}=Event_0x7fe2aef93ed0 ∧ x=true))
+18: (s_{(clause-holds c1),Event_0x7fe2aed29b90}=Event_0x7fe2aed169d0 ∧ y=false)
+19: (s_{(clause-holds c1),Event_0x7fe2aed29b90}=Event_0x7fe2aef93ed0 ∧ x=true)
+20: ((s_{(clause-holds c2),Event_0x7fe2aed29e50}=Event_0x7fe2aed16750 ∧ y=true) ∨ (s_{(clause-holds c2),Event_0x7fe2aed29e50}=Event_0x7fe2aed16190 ∧ x=false) ∨ (s_{(clause-holds c2),Event_0x7fe2aed29e50}=Event_0x7fe2aed16f90 ∧ z=true))
+21: (s_{(clause-holds c2),Event_0x7fe2aed29e50}=Event_0x7fe2aed16750 ∧ y=true)
+22: (s_{(clause-holds c2),Event_0x7fe2aed29e50}=Event_0x7fe2aed16190 ∧ x=false)
+23: (s_{(clause-holds c2),Event_0x7fe2aed29e50}=Event_0x7fe2aed16f90 ∧ z=true)
+24: ((s_{(clause-holds c3),Event_0x7fe2aed39150}=Event_0x7fe2aed16f90 ∧ z=true) ∨ (s_{(clause-holds c3),Event_0x7fe2aed39150}=Event_0x7fe2aef93ed0 ∧ x=true))
+25: (s_{(clause-holds c3),Event_0x7fe2aed39150}=Event_0x7fe2aed16f90 ∧ z=true)
+26: (s_{(clause-holds c3),Event_0x7fe2aed39150}=Event_0x7fe2aef93ed0 ∧ x=true)
+27: (¬(y=false) ∨ ¬(y=true))
+28: ¬(y=false)
+29: ¬(y=true)
+30: (y=false ∨ y=true)
+31: (¬(x=false) ∨ ¬(x=true))
+32: ¬(x=false)
+33: ¬(x=true)
+34: (x=false ∨ x=true)
+35: (¬(z=false) ∨ ¬(z=true))
+36: ¬(z=false)
+37: ¬(z=true)
+38: (z=false ∨ z=true)
+39: (¬(s_{(clause-holds c3),Event_0x7fe2aed39150}=Event_0x7fe2aef93ed0) ∨ ¬(s_{(clause-holds c3),Event_0x7fe2aed39150}=⟂))
+40: ¬(s_{(clause-holds c3),Event_0x7fe2aed39150}=Event_0x7fe2aef93ed0)
+41: ¬(s_{(clause-holds c3),Event_0x7fe2aed39150}=⟂)
+42: (¬(s_{(clause-holds c3),Event_0x7fe2aed39150}=Event_0x7fe2aed16f90) ∨ ¬(s_{(clause-holds c3),Event_0x7fe2aed39150}=⟂))
+43: ¬(s_{(clause-holds c3),Event_0x7fe2aed39150}=Event_0x7fe2aed16f90)
+44: (¬(s_{(clause-holds c3),Event_0x7fe2aed39150}=Event_0x7fe2aed16f90) ∨ ¬(s_{(clause-holds c3),Event_0x7fe2aed39150}=Event_0x7fe2aef93ed0))
+45: (s_{(clause-holds c3),Event_0x7fe2aed39150}=Event_0x7fe2aed16f90 ∨ s_{(clause-holds c3),Event_0x7fe2aed39150}=Event_0x7fe2aef93ed0 ∨ s_{(clause-holds c3),Event_0x7fe2aed39150}=⟂)
+46: (¬(s_{(clause-holds c2),Event_0x7fe2aed29e50}=Event_0x7fe2aed16f90) ∨ ¬(s_{(clause-holds c2),Event_0x7fe2aed29e50}=⟂))
+47: ¬(s_{(clause-holds c2),Event_0x7fe2aed29e50}=Event_0x7fe2aed16f90)
+48: ¬(s_{(clause-holds c2),Event_0x7fe2aed29e50}=⟂)
+49: (¬(s_{(clause-holds c2),Event_0x7fe2aed29e50}=Event_0x7fe2aed16190) ∨ ¬(s_{(clause-holds c2),Event_0x7fe2aed29e50}=⟂))
+50: ¬(s_{(clause-holds c2),Event_0x7fe2aed29e50}=Event_0x7fe2aed16190)
+51: (¬(s_{(clause-holds c2),Event_0x7fe2aed29e50}=Event_0x7fe2aed16190) ∨ ¬(s_{(clause-holds c2),Event_0x7fe2aed29e50}=Event_0x7fe2aed16f90))
+52: (¬(s_{(clause-holds c2),Event_0x7fe2aed29e50}=Event_0x7fe2aed16750) ∨ ¬(s_{(clause-holds c2),Event_0x7fe2aed29e50}=⟂))
+53: ¬(s_{(clause-holds c2),Event_0x7fe2aed29e50}=Event_0x7fe2aed16750)
+54: (¬(s_{(clause-holds c2),Event_0x7fe2aed29e50}=Event_0x7fe2aed16750) ∨ ¬(s_{(clause-holds c2),Event_0x7fe2aed29e50}=Event_0x7fe2aed16f90))
+55: (¬(s_{(clause-holds c2),Event_0x7fe2aed29e50}=Event_0x7fe2aed16750) ∨ ¬(s_{(clause-holds c2),Event_0x7fe2aed29e50}=Event_0x7fe2aed16190))
+56: (s_{(clause-holds c2),Event_0x7fe2aed29e50}=Event_0x7fe2aed16750 ∨ s_{(clause-holds c2),Event_0x7fe2aed29e50}=Event_0x7fe2aed16190 ∨ s_{(clause-holds c2),Event_0x7fe2aed29e50}=Event_0x7fe2aed16f90 ∨ s_{(clause-holds c2),Event_0x7fe2aed29e50}=⟂)
+57: (¬(s_{(clause-holds c1),Event_0x7fe2aed29b90}=Event_0x7fe2aef93ed0) ∨ ¬(s_{(clause-holds c1),Event_0x7fe2aed29b90}=⟂))
+58: ¬(s_{(clause-holds c1),Event_0x7fe2aed29b90}=Event_0x7fe2aef93ed0)
+59: ¬(s_{(clause-holds c1),Event_0x7fe2aed29b90}=⟂)
+60: (¬(s_{(clause-holds c1),Event_0x7fe2aed29b90}=Event_0x7fe2aed169d0) ∨ ¬(s_{(clause-holds c1),Event_0x7fe2aed29b90}=⟂))
+61: ¬(s_{(clause-holds c1),Event_0x7fe2aed29b90}=Event_0x7fe2aed169d0)
+62: (¬(s_{(clause-holds c1),Event_0x7fe2aed29b90}=Event_0x7fe2aed169d0) ∨ ¬(s_{(clause-holds c1),Event_0x7fe2aed29b90}=Event_0x7fe2aef93ed0))
+63: (s_{(clause-holds c1),Event_0x7fe2aed29b90}=Event_0x7fe2aed169d0 ∨ s_{(clause-holds c1),Event_0x7fe2aed29b90}=Event_0x7fe2aef93ed0 ∨ s_{(clause-holds c1),Event_0x7fe2aed29b90}=⟂)

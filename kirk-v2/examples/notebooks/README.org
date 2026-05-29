@@ -1,0 +1,29 @@
+#+TITLE: Kirk Jupyter Notebooks
+
+Run a local Jupyter notebook with a Common Lisp (CL) kernel to play with Kirk in a browser. The end
+result is functionally no different than loading Kirk in Sly/SLIME, except that the notebook runs in
+a browser and makes it easy to interleave descriptions of Kirk's behavior with its usage.
+
+** Dependencies
+- Everything listed in the docs for [[https://github.com/yitzchak/common-lisp-jupyter/blob/master/docs/install.md][installing common-lisp-jupyter]], including Quicklisp and ZeroMQ
+  deps
+- This repo and Enterprise dependencies (ie. [[https://git.mers.csail.mit.edu/mars-toolkit/mtk-common][mtk-common]]) in your ASDF path
+
+** Installation
+We recommend following the [[https://github.com/yitzchak/common-lisp-jupyter/blob/master/docs/install.md#installing-via-quicklispasdf][Quicklisp+ASDF instructions here]]. You should only have to install the CL kernel once. After that, all notebooks should have access to CL.
+
+As part of the setup before, you may have already installed the required Python packages. If not,
+here's a quick way to do so using a virtual environment.
+
+#+begin_src bash
+# execute these from this directory, not the root of the Kirk repo
+python -m venv .venv
+./.venv/bin/activate # on linux/mac
+pip install -r requirements.txt
+#+end_src
+
+** Running a Notebook
+1. ~jupyter lab~
+2. Use the Jupyter interface to create a new notebook with a Common Lisp kernel. From within the
+   kernel, ASDF should be able to find and load/test all the systems you have available locally.
+2. There's an existing notebook, ~kirk.ipynb~, which you should be able to run

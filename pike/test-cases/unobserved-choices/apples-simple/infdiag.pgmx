@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ProbModelXML formatVersion="0.2.0">
+  <ProbNet type="InfluenceDiagram">
+    <Comment showWhenOpeningNetwork="false"><![CDATA[<<Double click to add/modify comment>>]]></Comment>
+    <DecisionCriteria>
+      <Criterion name="---" unit="---" />
+    </DecisionCriteria>
+    <AdditionalProperties />
+    <Variables>
+      <Variable name="H1" type="finiteStates" role="chance">
+        <Coordinates x="409" y="141" />
+        <States>
+          <State name="unobserved" />
+          <State name="c2" />
+          <State name="c1" />
+        </States>
+      </Variable>
+      <Variable name="H2" type="finiteStates" role="chance">
+        <Coordinates x="680" y="144" />
+        <States>
+          <State name="c2" />
+          <State name="c1" />
+        </States>
+      </Variable>
+      <Variable name="active_H1" type="finiteStates" role="decision">
+        <Coordinates x="225" y="277" />
+        <States>
+          <State name="n" />
+          <State name="y" />
+        </States>
+      </Variable>
+    </Variables>
+    <Links>
+      <Link directed="true">
+        <Variable name="H1" />
+        <Variable name="H2" />
+      </Link>
+      <Link directed="true">
+        <Variable name="active_H1" />
+        <Variable name="H1" />
+      </Link>
+    </Links>
+    <Potentials>
+      <Potential type="Table" role="conditionalProbability">
+        <Variables>
+          <Variable name="H1" />
+          <Variable name="active_H1" />
+        </Variables>
+        <Values>1.0 0.0 0.0 0.0 0.4 0.6</Values>
+      </Potential>
+      <Potential type="Table" role="joinProbability">
+        <Variables>
+          <Variable name="H2" />
+          <Variable name="H1" />
+        </Variables>
+        <Values>0.39 0.61 0.9 0.1 0.05 0.95</Values>
+      </Potential>
+    </Potentials>
+  </ProbNet>
+  <InferenceOptions>
+    <MulticriteriaOptions>
+      <SelectedAnalysisType>UNICRITERION</SelectedAnalysisType>
+      <Unicriterion>
+        <Scales>
+          <Scale Criterion="---" Value="1.0" />
+        </Scales>
+      </Unicriterion>
+      <CostEffectiveness>
+        <Scales>
+          <Scale Criterion="---" Value="1.0" />
+        </Scales>
+        <CE_Criteria>
+          <CE_Criterion Criterion="---" Value="Cost" />
+        </CE_Criteria>
+      </CostEffectiveness>
+    </MulticriteriaOptions>
+  </InferenceOptions>
+</ProbModelXML>

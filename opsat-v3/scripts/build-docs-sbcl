@@ -1,0 +1,5 @@
+#!/bin/sh
+":" ; exec sbcl --script "$0" "$@"           # -*- mode: common-lisp; -*-
+;;;; Script to build documentation.
+
+(cl:load (merge-pathnames "build-docs.lisp" *load-truename*))

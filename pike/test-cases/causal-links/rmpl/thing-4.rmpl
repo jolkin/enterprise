@@ -1,0 +1,31 @@
+class Thing {
+  initial value not_predicate;
+  value predicate;
+  
+  primitive method make_p() [1, 2] true => predicate;
+  primitive method negate_p() [1, 2] true  => not_predicate;
+  primitive method require_p() [1, 2] predicate => true;
+  primitive method noop() [1, 2];
+}
+
+class Main { 
+  Thing thing;
+  
+  method run() {
+    sequence {
+      thing.make_p();
+      choose {
+        with choice: thing.noop();
+        with choice: thing.negate_p();
+      }
+      choose {
+        with choice: thing.make_p();
+        with choice: thing.noop();
+      }
+      choose {
+        with choice: thing.require_p();
+        with choice: thing.noop();
+      }
+    }
+  }
+}

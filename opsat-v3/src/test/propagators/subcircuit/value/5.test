@@ -1,0 +1,18 @@
+;; -*- Mode: common-lisp; -*-
+
+(test-case
+ :csp
+ (csp
+  :state-space
+  (:variables ((:a (member :members (:b)))
+               (:b (member :members (:c)))
+               (:c (member :members (:a)))))
+  :constraints ((:c1 (odo:subcircuit (list (:var :a)
+                                       (:var :b)
+                                       (:var :c))
+                                 :sparse-vector-indices (list :a :b :c))))
+  :objective-goal :satisfy)
+ :result
+ ((= :a :b)
+  (= :b :c)
+  (= :c :a)))

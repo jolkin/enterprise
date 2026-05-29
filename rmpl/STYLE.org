@@ -1,0 +1,25 @@
+#+TITLE: RMPL Style Guide
+
++ Documentation strings should start on a new line and subsequent lines should
+  have no leading spaces.
+
+  Right:
+  #+begin_src common-lisp
+    (defclass test-class ()
+      ()
+      (:documentation
+       "A test class
+
+    with multiple lines."))
+  #+end_src
+
+  Wrong:
+  #+begin_src common-lisp
+    (defclass test-class ()
+      ()
+      (:documentation "A test class
+
+        with multiple lines."))
+  #+end_src
+
++ Documentation strings should be formatted using org-mode styling.

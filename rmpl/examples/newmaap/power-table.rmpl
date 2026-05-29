@@ -1,0 +1,229 @@
+(provide 'device-table)
+
+;;; The device power table
+;;;
+
+
+;;; The following table is THE specification of:
+;;;   o all components known to the executive, 
+;;;   o The class name of each component
+;;;   o The static power consumption of each type.
+;;;   o The transient power consumption of each type.
+
+(defparameter *newmaap-device-table* 
+ '( 
+ ;; Table entry format is (class-name steady-state-power transient-power &rest instances)
+ ;; where instances names the instances of that class on the spacecraft.
+ 
+ ;; Transients are generated when a device goes from OFF to ON, with the following
+ ;; exceptions: REA valves generate transients when going from CLOSED to OPEN, and
+ ;; latch valves generate transients when going from CLOSED to OPEN or OPEN to CLOSED.
+ ;; NOTE: The engine gimbals are turned on (and thus generate transients) during
+ ;; pre-aim, and again shortly after the start of a burn (since they are typically
+ ;; turned off to make power available for the REA valve transient).
+
+   ;; The following power level will work with the current planning technology.
+   ;; Doug Bernard provided -212.0 as the minimum to which we need to get!
+ (rtg -220.0  0.0   rtg_a)		; radio isotope power generator
+   
+ (vdecu 2.7  0.0   vdecu_a vdecu_b)	; Valve driver electronic control unit
+ 
+ (egecu 3.64  0.0  egecu_a egecu_b) ; Engine gimbal electronic control unit
+ (eged  4.86  0.0  eged_a  eged_b)  ; Engine gimbal driver
+ (ega   2.0  22.5  ega_a   ega_b)   ; Engine gimbal actuator
+ 
+ (mevd  2.25 0.0   mevd_a  mevd_b)  ; Main engine valve driver
+ (mev   9.67 94.2  mev_a   mev_b)   ; Main engine valve (i.e. an REA valve)
+ (bph   8.5  0.0  bph_a )                ; Base plate heater (There is only one.  It's
+                                    ;     part of the ME in the sim)
+;*(bph   8.5  0.0  bph_fa ) 
+ (bplvd 0.9  0.0  bpflvd_a bpolvd_a bpflvd_b bpolvd_b) ; Bi-prop latch valve driver
+ (bplv  0.0  47.6  bpflv_a  bpolv_a  bpflv_b  bpolv_b) ; Bi-prop latch valve
+ 
+ (helvd 0.9  0.0 helvd_a)  ; Helium latch valve driver
+ (helv  0.0 10.6 helv_a)   ; Helium latch valve
+ 
+;* (mpd   0.9  0.0 mpvd_a mpvd_b)  ; Mono-prop driver unit for rCS
+   (mpvd   0.9  0.0 rcs_a rcs_b)	; RCS Mono-prop driver
+; * Changed this next line also
+ (mplv  0.0 10.6 mpv_a mpv_b)        ; Mono-prop latch valve (part of the rcs)
+;* (rcs   8.5  0.0 rcs_a rcs_b)  ; 
+ (rcs_thrv   8.5  0.0 rcs_thrv_a)  ; RCS (power used by thruster
+				   ; valves while RCS control is active)
+ 
+;* (cbh   8.48 0.0 )        ; Catalyst bed heater (part of the rcs)
+ (cbh   8.48 0.0 cbh_a cbh_b)        ; Catalyst bed heater (part of the rcs)
+
+ (iru   22.0 0.0 iru_a iru_b)		; Inertial reference unit
+ (rwa   47.0 0.0 rwa_a rwa_b)  ; Reaction wheel assembly
+ 
+ (acc   3.4  0.0 acc_a)    ; Accelerometer
+ (ssr   12.0 0.0 ssr_a)    ; Solid state recorder
+ (rpa   53.4 0.0 rpa_a)    ; Radio power amplifier
+ (instr 20.1 0.0 instr_a)  ; Science instrument (plus 8.3 all the time)
+ (pyro 0.0 0.0 pyro_fuel_b pyro_ox_b)  ; B pyro valves, at the
+					; moment do not consume
+					; power. 
+ (me   0.0 0.0 me_a me_b)   ; Just the engine thrusters, no drivers, valves etc.
+ ))
+
+;;; THE device Mode table
+;;;
+
+;;; Note: The following table is not yet looked at by Livingstone.
+(defparameter *newmaap-mode-table*
+    '(
+      ;; Table entry format is:
+      ;; (<class-instance-property-list> <ok-modes> <fault-modes> <powered-mode>)
+      ;; where:
+      ;;   <class-instance-property-list> ::= ([<class><instance>*]+)
+      ;;   <class> ::= a device type
+      ;;   <instance> ::= a spacecraft component name of device type <class>.
+      ;;   <ok-modes>, <fault-modes> and <powered-modes> are each
+      ;;     lists of modes, where
+      ;;         <ok-modes> are all behavioral modes when the device is
+      ;;           working correctly.
+      ;;         <fault-modes> are all behavioral modes when the device is
+      ;;           failing.
+      ;;         <powered-modes> are all modes, okay or faulty where
+      ;;           the steady-state power consumption (ss-power) is the
+      ;;           ss-power specified in the power table for that device.
+      ;;           The ss-power for all modes not mentioned is 0.0.
+      
+       ((rtg (RTG_A))
+	(OFF ON)
+	()
+	(ON))
+      
+      ((vdecu (VDECU_A VDECU_B) 
+	egecu (EGECU_A EGECU_B))
+       (ON OFF)
+       (fail-permanent FAIL-COMM)
+       (ON fail-permanent FAIL-COMM))
+
+      ((heater (CBH_A CBH_B) 
+	bph (BPH_A))
+       (OFF ON)
+       (HARD-OFF)
+       (ON))
+
+      ((bplvd (BPOLVD_A BPFLVD_A BPOLVD_B BPFLVD_B)
+	helvd (HELVD_A)
+	mevd (MEVD_A MEVD_B)
+	mpvd (RCS_A RCS_B)
+	eged (EGED_A EGED_B))
+       (ON OFF)
+       (HARD-OFF UNEXPECTEDLY-OFF
+	;; **added fail-comm and fail-permanent as synonyms for
+	;; unexpectedly-off and hard-off.  This makes it consistent with
+	;; the sim. - PN**
+	fail-permanent fail-comm)
+       (ON))
+
+      ((pyro (PYRO_OX_B PYRO_FUEL_B))
+       (CLOSE OPEN)
+       ()
+       ())
+      
+      ((helv (HELV_A)
+	bplv (BPOLV_A BPFLV_A BPOLV_B BPFLV_B)
+	mpv (MPV_A MPV_B))
+       (CLOSE OPEN)
+       (STUCK-CLOSED STUCK-OPEN)
+       ())
+
+      ((rcs_thrv (RCS_THRV_A))
+       (ACTIVE INACTIVE)
+       ()
+       (ACTIVE))
+      
+      ((mev (MEV_A MEV_B))
+       (CLOSE OPEN)
+       (STUCK-CLOSED STUCK-OPEN)
+       (OPEN STUCK-OPEN))
+      
+      ((me (ME_a ME_b))
+       (OK)
+       (OVER-HEATED FAILED)
+       ())
+
+      ((ega (EGA_A EGA_B))
+       (ok)
+       (STUCK)
+       ())
+
+      ;; Note we presume that a failed rwa still consumes power.
+      ((rwa (RWA_A RWA_B))
+       (ON OFF)
+       (FAILED FAIL-PERMANENT FAIL-COMM)
+       (ON FAILED FAIL-PERMANENT FAIL-COMM))
+
+      ((iru (IRU_A IRU_B)
+	acc (ACC_A))
+       (ON OFF)
+       (FAILED FAIL-PERMANENT FAIL-COMM)
+       (ON FAIL-PERMANENT FAIL-COMM))
+
+      ((ssr (SSR_A)
+        rpa (RPA_A)
+	instr (INSTR_A))
+       (ON OFF)
+       (FAIL-PERMANENT FAIL-COMM)
+       (ON FAIL-PERMANENT FAIL-COMM))))
+
+;;; Note: the following needs to be reviewed by exec
+(defparameter *newmaap-exec-to-mr-planner-tokens*
+    '((AC_RCS)      
+      (AC_RWA)
+      (ACCELERATION_NOT_KNOWN)
+      (ATTITUDE_KNOWN NORMAL_REL)
+      (ATTITUDE_KNOWN HIGH_REL)
+      (ACCELEROMETER_OFF)
+      (ACCELEROMETER_OPERATIONAL)
+      (ACCELEROMETER_WARMING_UP)
+      (TELEMETRY_MODE_PRE_BURN)
+      (TELEMETRY_MODE_RTE)
+      (TELEMETRY_MODE_DUMP_SSR)
+      (DELTA_V)
+      (ENGINE_BURN_EARLY_PREP)
+      (ENGINE_BURN_LATE_PREP)
+      (ENGINE_BURN)
+      (ENGINE_SHUT_DOWN)
+      (ENGINE_OFF)
+      (ENGINE_BURN_WAIT)
+      (ENGINE_BURN_IGNITION)
+      (ENGINE_BURN_TERMINATION)
+      (ENGINE_TANKS_PRESSURE_BAD)
+      (ENGINE_TANKS_PRESSURIZING)
+      (ENGINE_TANKS_PRESSURE_GOOD)
+      (ENGINE_TANKS_DEPRESSURIZING)
+      (HEATER_OFF)
+      (HEATER_ON)
+      (IRU_OPERATIONAL)
+      (iru_warming_up)
+      (INST_OFF)
+      (INST_ON)
+      (RCS_OFF)
+      (RCS_WARMING_UP)
+      (RCS_OPERATIONAL)
+      (NAV_RING_STATUS_CLEAR)
+      (NAV_RING_STATUS_CROSSING)
+      (RWA_OFF)
+      (RWA_WARMING_UP)
+      (RWA_OPERATIONAL)
+      (SSR_EMPTY)
+      (SSR_FILLING_UP)
+      (SSR_DUMPING)
+      (DO_SCIENCE)
+      (SCIENCE_NONE)
+      (VDECU_TURN_ON)
+      (VDECU_ON)
+      (VDECU_OFF)
+      (VDECU_TURN_OFF)
+
+      (SSR_FULL)
+      (constant_pointing)
+      (transitional_pointing)
+      (gforces_low)
+      (gforces_high))
+  "All planner tokens that executive will send to recovery")

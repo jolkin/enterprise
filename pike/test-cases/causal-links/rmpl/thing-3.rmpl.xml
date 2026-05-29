@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<RMPL file="thing-3.rmpl">
+  <Class name="Thing">
+    <Mode name="not_predicate">
+      <Modifiers>
+        <Initial/>
+      </Modifiers>
+    </Mode>
+    <Mode name="predicate"/>
+    <Method name="make_p">
+      <ParameterList/>
+      <Primitive/>
+      <Duration>
+        <Controllable lbound="1" ubound="2"/>
+      </Duration>
+      <Behavior>
+        <PreCondition>
+          <True/>
+        </PreCondition>
+        <PostCondition>
+          <ThisEquals>
+            <Identifier name="predicate"/>
+          </ThisEquals>
+        </PostCondition>
+      </Behavior>
+    </Method>
+    <Method name="negate_p">
+      <ParameterList/>
+      <Primitive/>
+      <Duration>
+        <Controllable lbound="1" ubound="2"/>
+      </Duration>
+      <Behavior>
+        <PreCondition>
+          <True/>
+        </PreCondition>
+        <PostCondition>
+          <ThisEquals>
+            <Identifier name="not_predicate"/>
+          </ThisEquals>
+        </PostCondition>
+      </Behavior>
+    </Method>
+    <Method name="require_p">
+      <ParameterList/>
+      <Primitive/>
+      <Duration>
+        <Controllable lbound="1" ubound="2"/>
+      </Duration>
+      <Behavior>
+        <PreCondition>
+          <ThisEquals>
+            <Identifier name="predicate"/>
+          </ThisEquals>
+        </PreCondition>
+        <PostCondition>
+          <True/>
+        </PostCondition>
+      </Behavior>
+    </Method>
+    <Method name="noop">
+      <ParameterList/>
+      <Primitive/>
+      <Duration>
+        <Controllable lbound="1" ubound="2"/>
+      </Duration>
+    </Method>
+  </Class>
+  <Class name="Main">
+    <Field>
+      <VarSpec type="Thing" name="thing"/>
+    </Field>
+    <Method name="run">
+      <ParameterList/>
+      <Body>
+        <Sequence>
+          <Body>
+            <Choose>
+              <Choice>
+                <Body>
+                  <Call>
+                    <Identifier name="thing.noop"/>
+                  </Call>
+                </Body>
+              </Choice>
+              <Choice>
+                <Body>
+                  <Call>
+                    <Identifier name="thing.make_p"/>
+                  </Call>
+                </Body>
+              </Choice>
+            </Choose>
+          </Body>
+          <Body>
+            <Call>
+              <Identifier name="thing.make_p"/>
+            </Call>
+          </Body>
+          <Body>
+            <Call>
+              <Identifier name="thing.require_p"/>
+            </Call>
+          </Body>
+        </Sequence>
+      </Body>
+    </Method>
+  </Class>
+</RMPL>

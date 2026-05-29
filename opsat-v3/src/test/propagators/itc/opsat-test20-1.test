@@ -1,0 +1,64 @@
+;; -*- Mode: common-lisp; -*-
+
+(test-case
+ :csp
+ (csp
+  :state-space
+  (:variables ((e012 (member :members (out in)))
+               (e1213 (member :members (out in)))
+               (e1314 (member :members (out in)))
+
+               (e1 (real))
+               (e12 (real))
+               (e13 (real))
+               (start (real :min 0 :max 0))))
+  :constraints
+  ((c1 (odo:simple-temporal (:var start) (:var e1)
+                        :lower-bound 0
+                        :upper-bound 10))
+
+   (c2-1 (odo:-> (odo:equal (:var e012) 'in)
+             (odo:simple-temporal (:var start)
+                              (:var e12)
+                              :lower-bound 2
+                              :upper-bound 2)))
+   (c2-2 (odo:-> (odo:equal (:var e012) 'out)
+             (odo:simple-temporal (:var start)
+                              (:var e12)
+                              :lower-bound 0)))
+
+   (c3-1 (odo:-> (odo:equal (:var e1213) 'in)
+             (odo:simple-temporal (:var e12)
+                              (:var e13)
+                              :lower-bound 2
+                              :upper-bound 2)))
+   (c3-2 (odo:-> (odo:equal (:var e1213) 'out)
+             (odo:simple-temporal (:var e12)
+                              (:var e13)
+                              :lower-bound 0)))
+
+   (c4-1 (odo:-> (odo:equal (:var e1314) 'in)
+             (odo:simple-temporal (:var e13)
+                              (:var e1)
+                              :lower-bound 2
+                              :upper-bound 2)))
+   (c4-2 (odo:-> (odo:equal (:var e1314) 'out)
+             (odo:simple-temporal (:var e13)
+                              (:var e1)
+                              :lower-bound 0))))
+  :objective-goal :maximize
+  :objective-function (attribute
+                       ((e012 . ((in . 90)
+                                 (out . 10)))
+                        (e1213 . ((in . 80)
+                                  (out . 10)))
+                        (e1314 . ((in . 70)
+                                  (out . 10))))))
+ :solver-options
+ (:numeric-solver nil)
+ :tests
+ ((:optimal-solution
+   :solution
+   ((= e1314 in)
+    (= e1213 in)
+    (= e012 in)))))

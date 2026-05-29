@@ -1,0 +1,38 @@
+include:
+  - project: mars-toolkit/gitlab-ci-helpers
+    ref: release/v1-stable
+    file: /build/gitlab-ci.template.yml
+  - project: mars-toolkit/gitlab-ci-helpers
+    ref: release/v1-stable
+    file: /templates/lisp-library.yml
+  - template: 'Workflows/Branch-Pipelines.gitlab-ci.yml'
+
+variables:
+  CLPM_VERSION: v0.3
+  MTK_LISP_LIB_ASD_PATHS: "lpsolve-cffi.asd"
+
+Build documentation:
+  extends: .SBCL:Debian:build CLPM script
+  variables:
+    CLPM_SCRIPT: scripts/doc.lisp
+  # This generates the doc folder as an artifact.
+  artifacts:
+    paths:
+      - build/doc/
+    expire_in: 1 week
+
+pages:
+  image: alpine:${ALPINE_VERSION}
+  stage: Deploy
+  script:
+    - mv build/doc/ public/
+  artifacts:
+    paths:
+      - public
+    expire_in: 1 week
+  dependencies:
+    - Build documentation
+  only:
+    - master
+  except:
+    - schedules

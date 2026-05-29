@@ -1,0 +1,92 @@
+;;;; -*- Mode: common-lisp; -*-
+
+(defpackage #:scenario1)
+
+(in-package #:scenario1)
+
+(define-control-program set-up-science ()
+  (declare (primitive)
+           (duration (simple :lower-bound 30 :upper-bound 60))))
+
+(define-control-program rover-drilling ()
+  (declare (primitive)
+           (duration (simple :lower-bound 30 :upper-bound 60
+                             :min-observation-delay 1
+                             :max-observation-delay 10)
+                     :contingent t)))
+
+(define-control-program facetime-with-president ()
+  (declare (primitive)
+           (duration (simple :lower-bound 60 :upper-bound 120
+                             :min-observation-delay 1
+                             :max-observation-delay 15)
+                     :contingent t)))
+
+(define-control-program perform-suit-checks ()
+  (declare (primitive)
+           (duration (simple :lower-bound 30 :upper-bound 30))))
+
+(define-control-program rover-cutting ()
+  (declare (primitive)
+           (duration (simple :lower-bound 30 :upper-bound 60
+                             :min-observation-delay 1
+                             :max-observation-delay 10)
+                     :contingent t)))
+
+(define-control-program review-uploaded-plan ()
+  (declare (primitive)
+           (duration (simple :lower-bound 60 :upper-bound 120
+                             :min-observation-delay 1
+                             :max-observation-delay 30)
+                     :contingent t)))
+
+(define-control-program move-to-rover ()
+  (declare (primitive)
+           (duration (simple :lower-bound 30 :upper-bound 60))))
+
+(define-control-program rover-lifting ()
+  (declare (primitive)
+           (duration (simple :lower-bound 30 :upper-bound 60
+                             :min-observation-delay 1
+                             :max-observation-delay 10)
+                     :contingent t)))
+
+(define-control-program close-out ()
+  (declare (primitive)
+           (duration (simple :lower-bound 60 :upper-bound 120))))
+
+(define-control-program main ()
+  (with-temporal-constraint (simple-temporal :upper-bound 480)
+    (sequence (:slack nil)
+      (parallel (:slack t)
+        (set-up-science)
+        (rover-drilling))
+      (facetime-with-president)
+      (parallel (:slack t)
+        (perform-suit-checks)
+        (rover-cutting))
+      (review-uploaded-plan)
+      (parallel (:slack t)
+        (move-to-rover)
+        (rover-lifting))
+      (close-out))))
+
+;;; 1 star
+;; (define-control-program main ()
+;;   (with-temporal-constraint (simple-temporal :upper-bound 360)
+;;     (sequence (:slack nil)
+;;       (parallel (:slack nil)
+;;         (set-up-science)
+;;         (perform-suit-checks))
+;;       (facetime-with-president) ;; works with either the controllable or uncontrollable version
+;;       (close-out))))
+
+;;; 2 star
+;; (define-control-program main ()
+;;   (with-temporal-constraint (simple-temporal :upper-bound 360)
+;;     (sequence (:slack t)
+;;       (parallel (:slack t)
+;;         (set-up-science)
+;;         (rover-drilling))
+;;       (perform-suit-checks)
+;;       (close-out))))

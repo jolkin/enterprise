@@ -1,0 +1,4 @@
+(in-package #:state-space/test)
+
+(def-suite :state-space/state-space :in :state-space)
+(in-suite :state-space/state-space)

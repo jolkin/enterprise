@@ -1,0 +1,31 @@
+Build schemas:
+  image: node:alpine
+  stage: build
+  script:
+    - cd json-schemas
+    - apk add --no-cache make
+    - yarn install
+    - make
+  artifacts:
+    paths:
+      - json-schemas/build/
+
+Lint schemas:
+  image: node:alpine
+  stage: test
+  script:
+    - cd json-schemas
+    - apk add --no-cache make
+    - yarn install
+    - make lint
+
+Test schemas:
+  image: python:3.7-alpine
+  stage: test
+  script:
+    - pip install "jsonschema>=3.0,<4"
+    - |
+      for f in json-schemas/build/**/*.json; do
+        echo "Testing $f"
+        jsonschema "$f"
+      done

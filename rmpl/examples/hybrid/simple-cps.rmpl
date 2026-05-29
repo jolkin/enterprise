@@ -1,0 +1,112 @@
+;; -*- mode: common-lisp; -*-
+
+(rmpl:defpackage #:cps-simple-hca
+  (:mix #:rmpl/lib/automata
+        #:cl))
+
+(in-package #:cps-simple-hca)
+
+(defcomponent battery (?self)
+  (:state
+   (charge-level
+    :type (real 0 100)))
+
+  (:interface
+   (batt-monitor
+    :type (real 0 100))
+   (power
+    :type real))
+
+  (:modes
+   (t
+    :model (and (= (d/dt (charge-level ?self))
+                   (- (power ?self)))
+                (= (batt-monitor ?self)
+                   (charge-level ?self))))))
+
+(defcomponent chassis (?self)
+  (:documentation
+   "The body of the rover, has motors to drive forward.")
+
+  (:state
+   (x
+    :type real
+    :documentation
+    "The x coordinate of the rover (m).")
+   (y
+    :type real
+    :documentation
+    "The y coordinate of the rover (m)."))
+
+  (:interface
+   (cmd
+    :type (member off on nil)
+    :documentation
+    "The command interface to manually turn the drivetrain on and off.")
+   (vx
+    :type real
+    :documentation
+    "Velocity of the rover in the x coordinate (m/s).")
+   (vy
+    :type real
+    :documentation
+    "Velocity of the rover in the y coordinate (m/s).")
+   (batt-monitor
+    :type (real 0 100)
+    :documentation
+    "Battery capacity (0%-100%).")
+   (power
+    :type real
+    :documentation
+    "Port for power to flow into drive system. Positive in (W)."))
+
+  (:modes
+   (driving
+    :model (and (= (d/dt (x ?self))
+                   (vx ?self))
+                (= (d/dt (y ?self))
+                   (vy ?self))
+                (= (power ?self)
+                   1))
+    :transitions ((driving.turn-off-commanded
+                   :when (= (cmd ?self) 'off)
+                   :next (stopped))
+                  (driving.turn-off-auto
+                   :when (and (not (= (cmd ?self) 'off))
+                              (<= (batt-monitor ?self) 10))
+                   :next (stopped))))
+
+   (stopped
+    :model (and (= (d/dt (x ?self))
+                   0)
+                (= (d/dt (y ?self))
+                   0)
+                (= (power ?self)
+                   0))
+    :transitions ((stopped.stay-off
+                   :when (< (batt-monitor ?self) 25)
+                   :next (stopped))
+                  (stopped.turn-on
+                   :when (and (>= (batt-monitor ?self) 25)
+                              (= (cmd ?self) 'on))
+                   :next (driving))))))
+
+(defmodule rover (?self)
+  (:structure
+   (chassis chassis)
+   (battery battery))
+
+  (:interface
+   (cmd
+    :type (member off on nil))
+   (vx
+    :type real)
+   (vy
+    :type real))
+
+  (:connections
+   (= (cmd ?self) (cmd (chassis ?self)))
+   (= (vx ?self) (vx (chassis ?self)))
+   (= (vy ?self) (vy (chassis ?self)))
+   (= (power (battery ?self)) (power (chassis ?self)))
+   (= (batt-monitor (battery ?self)) (batt-monitor (battery ?self)))))

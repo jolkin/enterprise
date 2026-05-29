@@ -1,0 +1,66 @@
+#+TITLE: Revert Repos
+#+author: Cameron Pittman
+#+email: cameronp@mit.edu
+
+This script will revert repos to their upstream counterparts. It assumes you are using ~git~ over
+SSH. The easiest way to run it is to ~C-c C-c~ on it.
+
+It might also be worth trying [[https://stackoverflow.com/a/3816292/11494693][this]].
+
+#+begin_src lisp :results replace
+;; list of (url branch)
+;; all project names need to be unique
+(defparameter *repos* (list ;; libraries
+                       (list "git.mers.csail.mit.edu:mars-toolkit/abstract-data-types" nil)
+                       (list "git.mers.csail.mit.edu:mars-toolkit/chance-constraint" nil)
+                       (list "git.mers.csail.mit.edu:mars-toolkit/constraint-system" nil)
+                       (list "git.mers.csail.mit.edu:mars-toolkit/cplex-cffi" nil)
+                       (list "git.mers.csail.mit.edu:mars-toolkit/ipopt-cffi" nil)
+                       (list "git.mers.csail.mit.edu:mars-toolkit/itc" nil)
+                       (list "git.mers.csail.mit.edu:mars-toolkit/itc-v2" nil)
+                       (list "git.mers.csail.mit.edu:mars-toolkit/lpsolve-cffi" nil)
+                       (list "git.mers.csail.mit.edu:mars-toolkit/more-trivial-with-current-source-form" nil)
+                       (list "git.mers.csail.mit.edu:mars-toolkit/mtk-asdf" nil)
+                       (list "git.mers.csail.mit.edu:mars-toolkit/mtk-executive" nil)
+                       (list "git.mers.csail.mit.edu:mars-toolkit/mtk-graph" nil)
+                       (list "git.mers.csail.mit.edu:mars-toolkit/mtk-mcclim-dot" nil)
+                       (list "git.mers.csail.mit.edu:mars-toolkit/mtk-utils" nil)
+                       (list "git.mers.csail.mit.edu:mars-toolkit/num-opt" nil)
+                       (list "git.mers.csail.mit.edu:mars-toolkit/odo" nil)
+                       (list "git.mers.csail.mit.edu:mars-toolkit/opsat-v3" nil)
+                       (list "git.mers.csail.mit.edu:mars-toolkit/probability-distribution" nil)
+                       (list "git.mers.csail.mit.edu:mars-toolkit/rmpl" nil)
+                       (list "git.mers.csail.mit.edu:mars-toolkit/rubato" nil)
+                       (list "git.mers.csail.mit.edu:mars-toolkit/simple-dot" nil)
+                       (list "git.mers.csail.mit.edu:mars-toolkit/state-space" nil)
+                       (list "git.mers.csail.mit.edu:mars-toolkit/temporal-controllability" nil)
+                       (list "git.mers.csail.mit.edu:mars-toolkit/temporal-networks" nil)
+                       ;; executives
+                       (list "git.mers.csail.mit.edu:mars-toolkit/kirk-v2" "delay-kirk")
+                       (list "git.mers.csail.mit.edu:mars-toolkit/pike" nil)
+                       ;; (list "git.mers.csail.mit.edu:cbd/cc-opt" nil) ;; not dependendent on enterprise
+                       ;; third party / external
+                       (list "gitlab.com:mit-mers/enterprise/claw-cplex" nil)
+                       (list "github.com:daewok/asdf-release-ops" nil)))
+
+(defun delete-clone-clean (url-branch)
+  "Delete subdir, clone a repo of the same name, remove its .git"
+  (destructuring-bind (repo-url branch)
+      url-branch
+    (let ((repo-name (car (last (cl-ppcre:split "/" repo-url)))))
+      (uiop:run-program (format nil "rm -rf ~A" repo-name))
+      (uiop:run-program (if (not (null branch))
+                            (format nil "git clone -b ~A git@~A" branch repo-url)
+                            (format nil "git clone git@~A" repo-url)))
+      (uiop:run-program (format nil "rm -rf ~A/.git" repo-name))
+      (format nil "~A (~A branch) success" repo-name (or branch "default")))))
+
+(defun revert-all ()
+  "Revert all systems to their default branches"
+  (map 'list #'delete-clone-clean *repos*))
+
+(revert-all)
+#+end_src
+
+#+RESULTS:
+| abstract-data-types (default branch) success | chance-constraint (default branch) success | constraint-system (default branch) success | cplex-cffi (default branch) success | ipopt-cffi (default branch) success | itc (default branch) success | itc-v2 (default branch) success | lpsolve-cffi (default branch) success | more-trivial-with-current-source-form (default branch) success | mtk-asdf (default branch) success | mtk-executive (default branch) success | mtk-graph (default branch) success | mtk-mcclim-dot (default branch) success | mtk-utils (default branch) success | num-opt (default branch) success | odo (default branch) success | opsat-v3 (default branch) success | probability-distribution (default branch) success | rmpl (default branch) success | rubato (default branch) success | simple-dot (default branch) success | temporal-controllability (default branch) success | temporal-networks (default branch) success | kirk-v2 (delay-kirk branch) success | pike (default branch) success | claw-cplex (default branch) success | asdf-release-ops (default branch) success |

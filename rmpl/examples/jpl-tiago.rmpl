@@ -1,0 +1,101 @@
+;;;; -*- Mode: common-lisp; -*-
+
+(defpackage #:percy-demo)
+
+(in-package #:percy-demo)
+
+;;; note that in lisp the convention is for false to be 'nil'. Anything else is true
+;;; to represent true, use special symbol 't'
+
+;;; describe the rover class
+(defclass rover ()
+  ((arm-deployed
+    :initform nil
+    :type boolean
+    :accessor arm-deployed)))
+
+(defclass satellite ()
+  ((ready-to-receive
+    :initform nil
+    :type boolean
+    :accessor ready-to-receive)))
+
+;;; START OF PREDRIVE REMOTE SENSING
+
+;;; mastcam-z observation, making up how long this takes
+(define-control-program mastcamz-obs ()
+  (declare (primitive)
+           ;;; 600s == 10min, 1500s == 25min
+           (duration (simple :lower-bound 600 :upper-bound 1500))))
+
+
+;;; supercam observation, making up how long this takes
+(define-control-program supercam-obs ()
+  (declare (primitive)
+           ;;; 600s == 10min, 1500s == 25min
+           (duration (simple :lower-bound 600 :upper-bound 1500))))
+
+
+;;; pixl observation, making up how long this takes
+(define-control-program pixl-obs ()
+  (declare (primitive)
+           ;;; 600s == 10min, 1500s == 25min
+           (duration (simple :lower-bound 600 :upper-bound 1500))))
+
+
+(define-control-program predrive-sensing ()
+  (sequence ()
+            (mastcamz-obs)
+            (supercam-obs)
+            (pixl-obs)))
+
+;;; END OF PREDRIVE REMOTE SENSING
+
+;;; START OF DRIVE
+
+;;; cleanup for drive, making this up
+(define-control-program predrive-cleanup ()
+  (declare (primitive)
+           ;;; 600s == 10min, 1500s == 25min
+           (duration (simple :lower-bound 100 :upper-bound 300))))
+
+;;; drive, making this up
+(define-control-program drive ((rover rover))
+  (declare (primitive)
+           (requires (over :all (equal (arm-deployed rover) nil)))
+           ;;; 1800s == 30min, 3600s == 60min
+           (duration (simple :lower-bound 1800 :upper-bound 3600))))
+
+;;; complete-drive, combined predrive and drive
+(define-control-program complete-drive (rover)
+  (sequence ()
+    (predrive-cleanup)
+    (drive rover)))
+
+
+;;; END OF DRIVE
+
+
+;;; communication pass, making up numbers
+(define-control-program com-pass (sat)
+  (declare (primitive)
+           ;;; TODO make this start at some exact time
+           ;;; 300s == 5min
+           (duration (simple :lower-bound 300 :upper-bound 300))
+           (effect (and (over :all (equal (ready-to-receive sat) t))
+                        (at :start (equal (ready-to-receive sat) t))
+                        (at :end (equal (ready-to-receive sat) nil))))))
+
+(define-control-program main (rover sat)
+  (sequence ()
+    (predrive-sensing)
+    (complete-drive rover)))
+
+(define-initial-state start ()
+  (:objects
+   (rover (make-instance 'rover))
+   (sat (make-instance 'satellite)))
+  ;; (:exogenous-plan
+  ;;  (with-temporal-constraint (simple :lower-bound 300 :upper-bound 300)
+  ;;    (com-pass sat)))
+  )

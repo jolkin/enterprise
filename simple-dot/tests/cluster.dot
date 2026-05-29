@@ -1,0 +1,24 @@
+digraph G{
+  compound=true;
+  subgraph clusterA {
+    label = "TCA1";
+    dummyA [shape=point,style=invis];
+    A [shape=box,style=rounded];
+    B [shape=box,style=rounded];
+    C [shape=box,style=rounded];
+    A -> B [label="AB",color="#5555FF"];
+    B -> C [label="BC",color="#5555FF"];
+    C -> A [label="CA",color="#5555FF"];
+  }
+  subgraph clusterB {
+    label = "TCA2";
+    dummyB [shape=point,style=invis];
+    E [shape=box,style=rounded];
+    F [shape=box,style=rounded];
+    G [shape=box,style=rounded];
+    E -> F [label="EF",color="#5555FF"];
+    F -> G [label="FG",color="#5555FF"];
+    G -> E [label="GE",color="#5555FF"];
+  }
+  dummyA->dummyB [label="causal",color="#555555",lhead=clusterB,ltail=clusterA];
+}

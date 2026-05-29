@@ -1,0 +1,39 @@
+;;;; -*- Mode: common-lisp; -*-
+
+(defpackage #:hw-demo)
+
+(in-package #:hw-demo)
+
+;; move the WAM into start position
+;; these are realistic constraints on the time it takes to move
+(define-control-program home-to-start ()
+  (declare (primitive)
+           (duration (simple :lower-bound 10 :upper-bound 12
+                             :min-observation-delay 0
+                             :max-observation-delay 1)
+                     :contingent t)))
+
+(define-control-program stay-at-station ()
+  (declare (primitive)
+           (duration (simple :lower-bound 15 :upper-bound 30))))
+
+;; move the WAM back to home position
+;; these are realistic constraints on the time it takes to move
+(define-control-program start-to-home ()
+  (declare (primitive)
+           (duration (simple :lower-bound 10 :upper-bound 12
+                             :min-observation-delay 0
+                             :max-observation-delay 1)
+                     :contingent t)))
+
+(define-control-program poweroff ()
+  (declare (primitive)
+           (duration (simple :lower-bound 5 :upper-bound 7))))
+
+(define-control-program main ()
+  (with-temporal-constraint (simple-temporal :upper-bound 100)
+    (sequence (:slack nil)
+      (home-to-start)
+      (stay-at-station)
+      (start-to-home)
+      (poweroff))))

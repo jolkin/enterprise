@@ -1,0 +1,22 @@
+;; -*- Mode: common-lisp; -*-
+
+(test-case
+ :csp
+ (csp
+  :state-space
+  (:variables (((:x 0) (integer :min 0 :max 3))
+               ((:x 1) (integer :min 0 :max 3))
+               ((:x 2) (integer :min 0 :max 3))
+               ((:x 3) (integer :min 0 :max 3))))
+  :constraints ((:c1 (odo:circuit (list (:var (:x 0))
+                                    (:var (:x 1))
+                                    (:var (:x 2))
+                                    (:var (:x 3))))))
+  :objective-goal :satisfy)
+ :result
+ ((dom (:x 0) (integer 1 3))
+  (dom (:x 1) (or (integer 0 0)
+                  (integer 2 3)))
+  (dom (:x 2) (or (integer 0 1)
+                  (integer 3 3)))
+  (dom (:x 3) (integer 0 2))))

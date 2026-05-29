@@ -1,0 +1,17 @@
+---
+title: Short tile describing the change
+authors:
+  - name: Author 1
+    email: author-1@mit.edu
+  - name: Author 2
+    email: author-2@mit.edu
+issues:
+  - 2
+  - 10
+merge-requests:
+  - 3
+  - 5
+description: |
+  Describe the change here in org-mode format.
+
+  Every line must start with two spaces for yaml to process it correctly.

@@ -1,0 +1,189 @@
+
+
+			           OpSat Standard Constraint System Interface
+
+
+The following specifies the interface functions that OPSAT expects
+of all constraint-system objects that it interacts with.
+Note that this is a SUPERSET of the defined generic functions and methods
+in essential-constraint-system.
+
+
+To Do:
+o Document the interface for RELAXABLE-CONSTRAINT-SYSTEM.
+
+
+A CONSTRAINT-SYSTEM is an object type with slot NAME and
+     initarg :NAME. 
+
+Examples include THEORY from ISAT, STN from ITC, and SLN from ILP.
+
+A constraint system manages a current set of constraints, and checks that
+current set for consistency.  To support this,
+once a constraint object is created using new-constraints, a constraint object
+can be inserted into the curent set of constraints using insert-constraint and
+removed using remove-constraint.  Constraint objects are never deleted, they
+are merely marked as inserted or removed from the current set of constraints.
+Upon creation, a constraint object is initially marked as removed.
+
+An instance of a CONSTRAINT-SYSTEM of type CONSTRAINT-SYSTEM-TYPE
+is created by invoking:
+
+  (MAKE-INSTANCE CONSTRAINT-SYSTEM-TYPE  :NAME NAME)
+
+CONSTRAINT-SYSTEM-TYPE must support the following methods:
+
+  MAKE-INSTANCE constraint-system-type &key name &allow-other-keys)
+   Creates a constraint system as an instance of constraint-system-type.
+   
+   NEW-VARIABLE is a method that takes as arguments
+   CONSTRAINT-SYSTEM &REST VARIABLE-DESCRIPTION-PLIST
+   &KEY TYPE SOURCE NAME &ALLOW-OTHER-KEYS)
+    and associates with CONSTRAINT-SYSTEM  a variable
+    named NAME and atributes according to VARIABLE-DESCRIPTION-PLIST.
+
+  NEW-CONSTRAINT is a method that creates a state constraint
+       for CONSTRAINT-SYSTEM.  Its arguments are 
+       CONSTRAINT-SYSTEM SOURCE &rest. CONSTRAINT-DESCRIPTION.
+       Constraint is initially marked as removed.
+
+  INSERT-CONSTRAINT is a method that inserts a constraint
+      into CONSTRAINT-SYSTEM.  It takes CONSTRAINT-SYSTEM followed by 
+      CONSTRAINT-OBJECT as arguments.  If constraint is already inserted,
+      does nothing.
+
+  REMOVE-CONSTRAINT is a method that removes a constraint
+      from CONSTRAINT-SYSTEM.  It takes CONSTRAINT-SYSTEM followed by 
+      CONSTRAINT-OBJECT as arguments.  If constraint is already removed,
+      does nothing.
+
+     Note: remove-constraint is not called directly by opsat, but used
+     to implement consistent-with? and inconsistent-with?
+    
+  GET-VARIABLE is a method that takes arguments
+      CONSTRAINT-SYSTEM, and VARIABLE-NAME, and looks up the object 
+       representing variable within CONSTRAINT-SYSTEM.
+
+  GET-ASSIGNMENT is a method that takes arguments
+      CONSTRAINT-SYSTEM, VARIABLE-NAME and VALUE, and looks up the object 
+       representing assignment within CONSTRAINT-SYSTEM.
+
+  ASSERT! is a method that takes arguments:
+        CONSTRAINT-SYSTEM CONSTRAINT-ASSIGNMENT-OBJECT 
+           &optional (TRUTH-VALUE +true+) (SOURCE NIL))
+       It asserts that ASSIGNMENT 
+       has TRUTH-VALUE (+true+ or +false+) in CONSTRAINT-SYSTEM, 
+       justified by SOURCE.
+       It returns nothing useful.
+
+  UNASSERT! is a method that takes arguments:
+        (CONSTRAINT-SYSTEM CONSTRAINT-ASSIGNMENT-OBJECT 
+          &optional (TRUTH-VALUE +true+)(SOURCE NIL) )
+       It removes the assertion that ASSIGNMENT has TRUTH-VALUE 
+       (+true+ or +false+) in CONSTRAINT-SYSTEM due to justification SOURCE.
+       It returns nothing useful.
+
+  CONSISTENT? checks the consistency of all constraints currently
+    inserted into CONSTRAINT-SYSTEM.  It is not called directly by
+    OpSAT, but is the key consistency method used to implement
+    CONSISTENT-WITH?.  Consistent?
+    takes arguments:
+    (CONSTRAINT-SYSTEM &key 
+                 ADDED-CONSTRAINTS ADDED-ASSIGNMENTS SOURCE INITIALIZE?
+                 PERFORM-SEARCH? SAVE-LEARNED-CLAUSES? RETURN-CONFLICT?
+                 &ALLOW-OTHER-KEYS)
+
+
+  INCONSISTENT? checks the inconsistency of all constraints currently
+    inserted into CONSTRAINT-SYSTEM.  It is not called directly by
+    OpSAT, but is the key inconsistency method used to implement
+    INCONSISTENT-WITH?.  Inconsistent? differs from consistent? in that
+    it returns a GOOD explaining consistency, rather than inconsistency.
+    INCONSISTENT? takes arguments:
+    (CONSTRAINT-SYSTEM &key 
+                 ADDED-CONSTRAINTS ADDED-ASSIGNMENTS SOURCE INITIALIZE?
+                 BASE-CONSTRAINTS-CONSISTENT-WITH-ALL-ASSIGNMENTS?
+                 PERFORM-SEARCH? SAVE-LEARNED-CLAUSES? RETURN-GOOD?
+                 &ALLOW-OTHER-KEYS)
+
+OpSat also exploits two more "advanced" procedures for testing a candidate
+with respect to consistency and logical entailment of different sets of
+constraints (where logical entailment is restated as inconsistency):
+
+CONSISTENT-WITH? is a method that takes as arguments:
+        (CONSTRAINT-SYSTEM &KEY ADDED-CONSTRAINTS
+        ADDED-ASSIGNMENTS SOURCE INITIALIZE?
+        PERFORM-SEARCH? SAVE-LEARNED-CLAUSES? RETURN-CONFLICT?
+        &ALLOW-OTHER-KEYS
+
+       It tests the consistency of the current constraints and assignments 
+       in CONSTRAINT-SYSTEM, conjoined with ADDED-CONSTRAINTS and ADDED-ASSIGNMENTS.
+
+       It returns (VALUES CONSISTENT? CONFLICT),
+       where CONSISTENT? is true unless theory is proven inconsistent.  
+
+       Each constraint in ADDED-CONSTRAINTS is a constraint object.
+       Each assignment in ADDED-ASSIGNMENTS is a list:
+         (VARIABLE-NAME VALUE &OPTIONAL (TRUTH-VALUE +TRUE+))
+       and specifies that proposition (= VARIABLE VALUE) has TRUTH-VALUE.
+
+       It first tests consistency by propagation.
+       If PERFORM-SEARCH? is TRUE, and propagation is consistent, then it 
+       continues with splitting.
+
+       If RETURN-CONFLICT? is TRUE then it returns a subset of the current inserted 
+       assignments that led to an inconsistency.
+
+       Note: OpSAT currently does not appear to implement arguments 
+       ADD-ASSIGNMENTS, and has added argument
+       :RETURN-NEGATIVE-CYCLE, which is special to ITC.
+
+  INCONSISTENT-WITH? is a method that takes as arguments:
+        (CONSTRAINT-SYSTEM &KEY
+                 ADDED-CONSTRAINTS ADDED-ASSIGNMENTS SOURCE INITIALIZE?
+                 PERFORM-SEARCH? BASE-CONSTRAINTS-CONSISTENT?
+                 SAVE-LEARNED-CLAUSES? RETURN-GOOD?
+                 &ALLOW-OTHER-KEYS)
+
+       It tests the INCONSISTENCY of the current constraints and 
+       assignments in CONSTRAINT-SYSTEM, conjoined with ADDED-CONSTRAINTS.
+
+       It RETURNS (values INCONSISTENT? GOOD).  INCONSISTENT? is 
+       false unless CONSTRAINT-SYSTEM is proven inconsistent.  It first tests 
+       consistency by propagation.  Then if CONSTRAINT-SYSTEM is consistent
+       by propagation and PERFORM-SEARCH? is TRUE, 
+       it continues with splitting.
+
+       Each constraint in ADDED-CONSTRAINTS is a constraint object.
+       Each assignment in ADDED-ASSIGNMENTS is a list:
+         (VARIABLE-NAME VALUE &optional (TRUTH-VALUE +TRUE+))
+       and specifies that proposition (= variable value) has TRUTH-VALUE.
+ 
+       If RETURN-GOOD? is TRUE and CONSTRAINT-SYSTEM is proven necessarily 
+       true then it returns a subset of the current 
+       decision variable assignments that is sufficient to guarantee that 
+       constraint-system is satisfied.
+
+       If BASE-CONSTRAINTS-CONSISTENT? is True, then 
+       it assumes that the inserted assignments are consistent with the 
+       base constraints in CONSTRAINT-SYSTEM (minus added-constraints).
+       In this case a good is a subset of the decision variable 
+       assignments that, together with CONSTRAINT-SYSTEM (minus assignments) entail 
+       ADDED-CONSTRAINTS.
+
+       A good is created by searching over a subset of the current 
+       constraints that support the truth of all ADDED-CONSTRAINTS, or all 
+       non-unit clauses, and collecting the set of all propositions in
+       these clauses such that the proposition denotes an assignment to 
+       a decision variable, and the proposition's truth assignment was
+       made during search by splitting.
+
+       Note: OpSAT currently does not appear to implement arguments 
+       ADD-ASSIGNMENTS or BASE-CONSTRAINTS-CONSISTENT?. 
+
+(in)consistent-with? also use the following, which are available to other search algorithms.
+
+         o (assert-assignments! constraint-system source assignment-description*)
+         o (unassert-assignments! constraint-system source assignment-description*)
+         
+where assignment-description = (variable-name value &optional (truth-value +true+)).

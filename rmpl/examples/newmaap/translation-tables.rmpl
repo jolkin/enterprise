@@ -1,0 +1,350 @@
+;;; -*- Mode:Common-Lisp; Package:TP; Base:10 -*-
+
+(in-package :newmaap)
+
+;;; This file contains translation tables between MI, and the Exec and
+;;; Planner.
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Translation Tables
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defparameter *newmaap-MI-to-E-component-alist*
+    '((rtg_a rtg_a)
+      (instr_a instr_a)
+      (rpa_a rpa_a)
+      (ssr_a ssr_a)
+      (acc_a acc_a)
+      (iru_a iru_a)
+      (iru_b iru_b)
+      (rwa_a rwa_a)
+      (rwa_b rwa_b)
+      (egecu_a egecu_a)
+      (egecu_b egecu_b)
+      (vdecu_a vdecu_a)
+      (vdecu_b vdecu_b)
+      ((helvd a) helvd_a)
+      ((bplvd-fuel a) bpflvd_a)
+      ((bplvd-ox a) bpolvd_a)
+      ((bplvd-fuel b) bpflvd_b)
+      ((bplvd-ox b) bpolvd_b)
+      ((mevd a) mevd_a)
+      ((mevd b) mevd_b)
+      ((mpd a) rcs_a)
+      ((mpd b) rcs_b)
+      ((eged a) eged_a)
+      ((eged b) eged_b)
+      ((ega a) ega_a)
+      ((ega b) ega_b)
+      ((cbh a) cbh_a)
+      ((cbh b) cbh_b)
+      ((lv-he a) helv_a)
+      ((lv-fuel a) bpflv_a)
+      ((lv-ox a) bpolv_a)
+      ((lv-fuel b) bpflv_b)
+      ((lv-ox b) bpolv_b)
+      ((me-ox-fuel a) mev_a)
+      ((me-ox-fuel b) mev_b)
+      ((hydrazine-lv a) mpv_a)
+      ((hydrazine-lv b) mpv_b)
+      ;; The rcs-control-loop determines if the rcs_thrv_a is
+      ;; consuming power.
+      (rcs-control-loop rcs_thrv_a)
+      ;; The rwa and tvc control loop activity is ignored
+      (rwa-control-loop :ignore)
+      (tvc-control-loop :ignore)
+      ;; RT now expects a dev message for each change in the components of
+      ;; the the various control loops.  Hence, we translate all of these
+      ;; directly to dev.
+      ((rcs-control-loop-sensing) dev)
+      ((rcs-control-loop-communicating) dev)
+      ((rcs-control-loop-actuating) dev)
+      ((rwa-control-loop-sensing) dev)
+      ((rwa-control-loop-actuating) dev)
+      ((tvc-control-loop-delta-v-sensing) dev)
+      ((tvc-control-loop-attitude-sensing) dev)
+      ((tvc-control-loop-communicating) dev)
+      ((tvc-control-loop-gimbal-communicating) dev)
+      ((tvc-control-loop-actuating) dev)
+      ((tvc-control-next-actuator) dev)
+      ;; RCS thruster failures have been eliminated from the scenario,
+      ;; and the executive doesn't need to know of their failure
+      ;; state.
+      ;; NOTE: If these were reintroduced then the translations for
+      ;; the mpd, rcs control loop, and thruster valves would need to
+      ;; be rethought.
+      ((thrstr-vlv a positive 1) :ignore)
+      ((thrstr-vlv a positive 2) :ignore)
+      ((thrstr-vlv a negative 1) :ignore)
+      ((thrstr-vlv a negative 2) :ignore)
+      ((thrstr-vlv b positive 1) :ignore)
+      ((thrstr-vlv b positive 2) :ignore)
+      ((thrstr-vlv b negative 1) :ignore)
+      ((thrstr-vlv b negative 2) :ignore)
+      ;; ** These are the main engine thrusters, executive is
+      ;;    interested in their failure status **
+      ((me a) me_a)
+      ((me b) me_b)
+      (bph bph_a)
+      ((pyro-fuel b) pyro_fuel_b)
+      ((pyro-ox b)  pyro_ox_b)
+      ;; **Sensor failures are not handled by the
+      ;; executive, so we merely suppress them**
+      ;; temperature sensors
+      ((temp-out me) :ignore)
+      ((temp-out (rcs a)) :ignore)
+      ((temp-out (rcs b)) :ignore)
+      ;; ega angle sensors
+      ((ega-angle-sensor b) :ignore)
+      ((ega-angle-sensor a) :ignore)
+      ;; biprop latch valve position sensors
+      ((lv-fuel-position-sensor a) :ignore)
+      ((lv-ox-position-sensor a) :ignore)
+      ((lv-fuel-position-sensor b) :ignore)
+      ((lv-ox-position-sensor b) :ignore)
+      ;; **Propellant and helium tank failures are not modeled by
+      ;; the executive, so we suppress them.**
+      (fuel-tank :ignore)
+      (ox-tank :ignore)
+      (me-helium-tank :ignore)
+      (rcs-helium-tank :ignore)
+      ;; **Helium regulator failures are not modeled by the
+      ;; executive so we suppress them**
+      ((reg-he a) :ignore)
+      )
+  "Translation from a subset of MI component names to ALL E component names"
+  )
+
+(defparameter *newmaap-MI-to-E-mode-alist*
+    '(;; generic device modes
+      (powered-off off)
+      (powered-on on)
+      (reset-clearable-failure-to-communicate fail-comm)
+      (unrecoverable-failure-to-communicate fail-permanent)
+      (powered-off-and-failed off)
+      ;; accelerometer and iru specific failure
+      (internal-failure failed)
+      ;; driver modes
+      (off off)
+      (on on)
+      ;; Hacking unexpectedly-off as fail-comm and hard-off as
+      ;; fail-permanent.  This makes sure that the exec sends the correct
+      ;; reset message to the sim.  We also make sure to translate
+      ;; resetting drivers as turning them on
+      ;; (unexpectedly-off unexpectedly-off)
+      ;; (hard-off hard-off)
+      (unexpectedly-off fail-comm)
+      (hard-off fail-permanent)
+      ;; Gimbal actuator modes
+      (stuck stuck)
+      ;; heater specific failures.  Not in the NewMaap scenario
+      (stuck-off hard-off)
+      ;; valve modes
+      ;; Note that the mode of the main engine valves cannot be
+      ;; reported with open/closed since it is an unlatched valve.
+      ;; The same holds true of the thruster valves.
+      (open open)
+      (closed close)
+      (stuck-open stuck-open)
+      (stuck-closed stuck-closed)
+      ;; Modes of control loops
+      (inactive inactive)
+      (active active)
+      ;; ok, corresponds to spec's no failure, and exec's ok.
+      (ok ok)
+      ;; **main engine failures**
+      (over-heated over-heated)
+      (unknown failed)
+      (iru_a :none)
+      (iru_b :none)
+      (acc_a :none)
+      (timer_a :none)
+      (rwa_a :none)
+      (rwa_b :none)
+      (vdecu_a :none)
+      (vdecu_b :none)
+      (egecu_a :none)
+      (egecu_b :none)
+      (me_a :none)
+      (me_b :none)
+      (rcs_a :none)
+      (rcs_b :none)
+      (none :none)
+      (turned-off :none)
+      ))
+
+;;; Open issues:
+;;;  o Must handle :ignore during lookup
+;;;  o There were some tokens at the end of this alist that Pandu
+;;;    did not include in his spec.  We need to look over these.
+
+(defparameter *newmaap-P-to-MI-token-alist*
+    '(((AC_RCS) (rcs-control-loop-ready))
+      ((AC_RWA)
+       (rwa-control-loop-ready))
+      ((ACCELERATION_KNOWN)
+       (ACCELERATION_KNOWN))
+      ((ACCELERATION_NOT_KNOWN)
+       (ACCELERATION_NOT_KNOWN))
+      ((ATTITUDE_KNOWN NORMAL_REL)
+       (ATTITUDE_KNOWN NORMAL_REL))
+      ((ATTITUDE_KNOWN HIGH_REL)
+       (ATTITUDE_KNOWN HIGH_REL))
+      ((ACCELEROMETER_OFF)
+       (component-off (accelerometer acc_a (acceleration cassini))))
+      ((ACCELEROMETER_OPERATIONAL)
+       (powered-on (accelerometer acc_a (acceleration cassini))))
+      ((ACCELEROMETER_WARMING_UP) 
+       :ignore)
+      ((TELEMETRY_MODE_PRE_BURN)
+       :ignore)
+      ((TELEMETRY_MODE_RTE)		;Missing from Exec.
+       (Telemetry_Mode_RTE))
+      ((TELEMETRY_MODE_DUMP_SSR)
+       (TELEMETRY_MODE_DUMP_SSR))
+      ((DELTA_V)
+       (DELTA_V))
+      ((ENGINE_BURN_EARLY_PREP)
+       (ENGINE_BURN_EARLY_PREP))
+      ((ENGINE_BURN_LATE_PREP)
+       (ENGINE_BURN_LATE_PREP))
+      ((ENGINE_BURN)
+       (ENGINE_BURN))
+      ((ENGINE_SHUT_DOWN)
+       (ENGINE_SHUT_DOWN))
+      ((ENGINE_OFF)
+       :ignore)
+      ((ENGINE_BURN_WAIT)
+       :ignore)
+      ((ENGINE_BURN_IGNITION)
+       :ignore)
+      ((ENGINE_BURN_TERMINATION)
+       :ignore)
+      ((ENGINE_TANKS_PRESSURE_BAD)
+       :ignore)
+      ((ENGINE_TANKS_PRESSURIZING)
+       :ignore)
+      ((ENGINE_TANKS_PRESSURE_GOOD)
+       :ignore)
+      ((ENGINE_TANKS_DEPRESSURIZING)
+       :ignore)
+      ((HEATER_OFF)
+       :ignore)
+      ((HEATER_ON)
+       :ignore)
+      ((IRU_OPERATIONAL)
+       :ignore)
+      ((iru_warming_up)
+       :ignore)
+      ((INST_OFF)
+       (powered-off (generic-device instr_a)))
+      ((INST_ON)
+       (powered-on (generic-device instr_a)))
+      ((RCS_OFF)
+       (RCS_OFF))
+      ((RCS_WARMING_UP)
+       (RCS_READY))
+      ((RCS_OPERATIONAL)
+       (RCS_READY))
+      ((NAV_RING_STATUS_CLEAR)
+       :ignore)
+      ((NAV_RING_STATUS_CROSSING)
+       :ignore)
+      ((RWA_OFF)
+       (rwa-system-off))
+      ((RWA_WARMING_UP)
+       (rwa-system-ready))
+      ((RWA_OPERATIONAL)
+       (rwa-system-ready))
+      ((SSR_EMPTY)
+       :ignore)
+      ((SSR_FILLING_UP)
+       (powered-on (generic-device ssr_a)))
+      ((SSR_DUMPING)
+       (powered-on (generic-device ssr_a)))
+      ((DO_SCIENCE)
+       (Inst_Active))
+      ((SCIENCE_NONE)
+       :ignore)
+      ((VDECU_TURN_ON)
+       (vdecu-system-ready))
+      ((VDECU_ON)
+       (vdecu-system-ready))
+      ((VDECU_OFF)
+       (vdecu-system-off))
+      ((VDECU_TURN_OFF)
+       (vdecu-system-off))
+      ;; The following is added in so that the executive can explicitly
+      ;; request a safing action.  Typically the recovery system would
+      ;; autonomously initiate safing when required
+      ((safe-spacecraft) (spacecraft-safe cassini))
+
+      ;; **** The following were not in Pandu's list ****
+      ((SSR_FULL)
+       (powered-on (generic-device ssr_a)))
+      ((constant_pointing)
+       :ignore)
+      ((transitional_pointing)
+       :ignore)
+      ((gforces_low)
+       :ignore)
+      ((gforces_high)
+       :ignore))
+  "Translation from planner tokens to MI propositions tracked for recovery."
+  )
+
+(defparameter *newmaap-MI-to-E-action-alist*
+    '(
+      ;; Confirmed pairings
+      (turn-off turn-off-device)	; and 
+      (turn-on turn-on-device)		; for components:
+					; (iru_a rwa_a vdecu_a rcs_a
+					;  rpa_a ssr_a helvd_a acc_a
+					;  egecu_a eged_a bpolvd_a 
+					;  bpflvd_a mevd_a instr_a
+					;  iru_b rwa_b vdecu_b rcs_b
+					;  rpa_b ssr_b helvd_b acc_b 
+					;  egecu_b eged_b bpolvd_b 
+					;  bpflvd_b mevd_b instr_b ...)
+      (open-valve open-valve)		; and
+      (close-valve close-valve)		;
+					; for components (at least):
+					; (mpv_a helv_a bpolv_a bpflv_a
+					;  mpv_b helv_b bpolv_b
+					;  bpflv_b ...)
+      (turn-on-heater turn-on-heater)
+      (turn-off-heater turn-off-heater)	;and
+					;for components (at least):
+					; (bph_a cbh_a cbh_b)
+      (reset reset-device)		; (?...)
+      (open-pyro fire-pyros)		; (me_a me_b)
+      
+      ;; The :no-action action should do nothing, and shouldn't be
+      ;; part of the transition any way.
+;;; 	   (:no-action)
+      ;; The following are "actions" relating to the control loops.
+      (rcs_a rcs_a)
+      (rcs_b rcs_b)
+      (rwa_a rwa_a)
+      (rwa_b rwa_b)
+      (iru_a iru_a)
+      (iru_b iru_b)
+      (acc_a acc_a)
+      (timer_a timer_a)
+      (me_a me_a)
+      (me_b me_b)
+      (vdecu_a vdecu_a)
+      (vdecu_b vdecu_b)
+      (egecu_a egecu_a)
+      (egecu_b egecu_b)
+      (none none)
+      )
+  "Translation from Livingston action names into Executive RAP names."
+  )
+
+(defparameter *recovery-rap-sequence-precedence*
+    '(send-dev-cmd change-pointing-command reset-device turn-off-heater close-valve
+      turn-off-device fire-pyros turn-on-device turn-on-heater open-valve)
+    "Specifies the order in which raps are invoked during recovery")

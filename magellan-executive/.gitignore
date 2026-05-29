@@ -1,0 +1,11 @@
+/build/
+/docs/
+.vscode
+
+*.fasl
+*~
+\#*\#
+
+*.idea
+*.json
+

@@ -1,0 +1,324 @@
+;;; -*- Mode:Common-Lisp; -*-
+
+(in-package :newmaap)
+
+;; NOTE: acceleration is connected and measured by dynamics.rmpl. Other things are input output, see spec.
+
+
+;;;
+;;; This file contains the ACCELEROMETER model and a simple DELTA-V-TIMER
+;;; model 
+;;;
+;;; It assumes that the types and relations defined in general.lisp are
+;;; loaded 
+;;;
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; ACCELEROMETER-specific relations
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; ACC-OUTPUTS-INVALID asserts that the status of the accelerometer is
+;;; none, and that there is no valid delta-v measurement.  However, the
+;;; data-state cannot be reported to be illegal in this case.
+(defrelation acc-outputs-invalid (?name)
+  (and (none (status-out ?name))
+       (not (valid-data (delta-v-measurement ?name)))
+       (not (illegal (data-state ?name)))))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; ACCELEROMETER component model
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;; TODO: is it right to put accelerometer in interface?
+(defcomponent accelerometer (?name)
+  
+  ;; ?name is the name of the accelerometer
+  ;; ?acceleration is the acceleration that the accelerometer senses.
+  ;;
+  ;; The accelerometers's interface to the rest of the flight software
+  ;; 
+  ;; Commands that can be sent to the accelerometer:
+  ;;   (power-cmd-in ?name) : the on/off command to the accelerometer
+  ;;   (reset-cmd-in ?name) : the reset signal that is asserted or not
+  ;;   
+  ;; 
+  ;; Data returned by the accelerometer:
+  ;;   (status-out ?name) : the status of the accelerometer
+  ;;   (delta-v-measurement ?name) : the measured delta v
+  ;;   (data-state ?name) : the data state of the accelerometer saying
+  ;;                        whether or not it has legal data.
+  ;;
+
+  (:interface
+   ;; connected by spacecraft-dynamics
+   (acceleration
+    :type sr-values)
+
+   ;; input commands
+   (power-cmd-in
+    :type on-off-command)
+   
+   (reset-cmd-in
+    :type assert-values)
+
+   ;; data returned
+   (status-out
+    :type status-values)
+
+   (delta-v-measurement
+    :type valid-sr-values)
+
+   (data-state
+    :type legal-values))
+  
+  ;; (:attributes
+  ;;  (and
+
+  ;;   ;; Commands to turn the accelerometer on/off, the reset signal, and its
+  ;;   ;; status 
+  ;;   (on-off-command (power-cmd-in ?name))
+  ;;   (assert-values (reset-cmd-in ?name))
+  ;;   (status-values (status-out ?name))
+    
+  ;;   ;; The delta-v measured by the accelerometer
+  ;;   (sr-values (delta-v-measurement ?name))
+    
+  ;;   ;; The data-state of the accelerometer can be LEGAL or ILLEGAL
+  ;;   (legal-values (data-state ?name))
+  ;;   )
+  ;;  )
+
+  ;; (:declarations
+  ;;  (and
+    
+  ;;   ;; the input ?acceleration is of type sr-values
+  ;;   (sr-values ?acceleration)
+    
+  ;;   ;; The delta-v-measurement can have valid-data or not
+  ;;   (valid-data (delta-v-measurement ?name))
+
+  ;;   )
+  ;;  )
+
+  (:model
+   (and
+    ;; the status of the accelerometer is always reported
+    (not (no-data (status-out ?name)))))
+
+  ;; TODO: background
+  ;; (:background
+  ;;  :model (and
+  ;;      ;; the status of the accelerometer is always reported
+  ;;      (not (= (status-out ?name) 'no-data)))
+  ;;  :initial-mode powered-off)
+
+  (:modes
+   (powered-off
+   ;; the mode in which the accelerometer is off
+   :type :ok-mode
+   :model (and
+	   ;; The accelerometers's status is none, and it generates no
+	   ;; valid data. 
+	   (acc-outputs-invalid ?name))
+   :transitions ((powered-off.turn-on :when (on (power-cmd-in ?name))
+                          :next (powered-on)
+                          ;;:cost 1
+                          )
+                 ;;(:otherwise :persist)
+                 ))
+   
+   (powered-on
+    :type :ok-mode
+    :model (and
+            ;; The accelerometer is now ready
+            (ready (status-out ?name))
+            ;; the measured delta-v is the same as the actual delta-v
+            (sr-equal (acceleration ?name) (delta-v-measurement ?name))
+            ;; and it is valid data
+            (valid-data (delta-v-measurement ?name))
+            ;; and the data must be legal
+            (legal (data-state ?name)))
+    :transitions ((powered-on.turn-off :when (off (power-cmd-in ?name))
+                            :next (powered-off)
+                            ;;:cost 1
+                            )
+                  ;;(:otherwise :persist)
+                  ))
+   
+   (reset-clearable-failure-to-communicate
+    ;; The accelerometer fails to communicate, but this failure can be
+    ;; repaired by resetting it
+    :type :fault-mode
+    :probability .001
+    :model (and
+            ;; The accelerometers's status is none, and it generates no
+            ;; valid data. 
+            (acc-outputs-invalid ?name))
+    :transitions (;; the accelerometer can be powered on by resetting it
+                  (reset-clearable-failure-to-communicate.reset :when (asserted (reset-cmd-in ?name))
+                                                                :next (powered-on)
+                                                                ;;:cost 1
+                                                                )
+                  ;; it can be turned off (and then turned on, so this
+                  ;; supports power-cycling)
+                  (reset-clearable-failure-to-communicate.turn-off :when (off (power-cmd-in ?name))
+                                                                   :next (powered-off)
+                                                                   ;;:cost 1
+                                                                   )
+                  ;;(:otherwise :persist)
+                  ))
+   
+   (unrecoverable-failure-to-communicate
+    ;; The accelerometer fails to communicate, and this failure cannot be
+    ;; repaired
+    :type :fault-mode
+    :probability .0001
+    :model (and
+            ;; The accelerometers's status is none, and it generates no
+            ;; valid data. 
+            (acc-outputs-invalid ?name))
+    :transitions ((unrecoverable-failure-to-communicate.turn-off :when (off (power-cmd-in ?name))
+                                                                 :next (powered-off-and-failed)
+                                                                 ;;:cost 1
+                                                                 )
+                  ;;(:otherwise :persist)
+                  ))
+   
+   (internal-failure
+    ;; failure mode of the accelerometer in which an internal failure has
+    ;; been detected.  An internal failure is detected either when there is
+    ;; illegal data being generated, or when the delta-v measurement is not
+    ;; nominal. 
+    :type :fault-mode
+    :probability .001
+    :model (and
+            (mpl-unless (illegal (data-state ?name))
+                        ;; Immediately satisfied if the data state is illegal.  if the
+                        ;; data state is legal, then the delta-v measurement is
+                        ;; abnormal for some unknown reason.
+                        (and (valid-data (delta-v-measurement ?name))
+                             (not (nominal (delta-v-measurement ?name)))))
+            ;; but it still continues to communicate
+            (ready (status-out ?name)))
+    :transitions (;; Having failed, there is no way to repair it any more
+                  (internal-failure.turn-off :when (off (power-cmd-in ?name))
+                                             :next (powered-off-and-failed)
+                                             ;;:cost 1
+                                             )
+                  ;;(:otherwise :persist)
+                  ))
+   
+   (powered-off-and-failed
+    ;; the accelerometer has failed and has been powered off
+    :type :fault-mode
+    :probability .00001
+    :model (and
+            ;; The accelerometers's status is none, and it generates no
+            ;; valid data. 
+            (acc-outputs-invalid ?name))
+    ;; we define no transitions for such a mode.  In particular, turning on
+    ;; the accelerometer when it is powered down and failed has no effect
+    )))
+
+(defcomponent delta-v-timer (?name)
+  
+  ;; ?name is the name of the delta-v timer.  The idea behind this model is
+  ;; that when the timer is turned on, it is used by the control loop to
+  ;; time a delta-v burn.  The preferred way of "timing" a delta-v burn is
+  ;; for the control loop to use the accelerometer to accumulate the
+  ;; delta-vs. 
+  
+  ;; The timer's interface to the rest of the software:
+  ;;   
+  ;; Commands that can be sent to the timer:
+  ;;   (timer-cmd-in ?name) : on/off command sent to the timer 
+  ;;
+  ;; Data returned by the timer:
+  ;;   (status-out ?name) : the status of the timer (can be on or off)
+
+  (:interface
+   (timer-cmd-in
+    :type on-off-command)
+   
+   (status-out
+    :type status-values))
+
+  ;; (:attributes
+  ;;  (and
+
+  ;;   ;; Commands to turn on/off the timer and its status
+  ;;   (on-off-command (timer-cmd-in ?name))
+  ;;   (status-values (status-out ?name))
+  ;;   )
+  ;;  )
+
+  ;; TODO
+  ;; (:background
+  ;;  :initial-mode turned-off)
+
+  (:modes
+   (turned-off
+    ;; Mode in which the timer is off
+    :type :ok-mode
+    :model (none (status-out ?name))
+    :transitions ((turned-off.turn-on :when (on (timer-cmd-in ?name))
+                           :next (turned-on)
+                           ;;:cost 0
+                           )))
+   
+   (turned-on
+    ;; Mode in which the timer is on
+    :type :ok-mode
+    :model (ready (status-out ?name))
+    ;; TODO: value?
+    :value -3
+    ;; the value is -3 to make it worse
+    ;; than the cost of turning on an
+    ;; accelerometer. 
+    :transitions ((turned-on.turn-off :when (off (timer-cmd-in ?name))
+                            :next (turned-off)
+                            ;;:cost 0
+                            )))))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; DELTA-V-MEASUREMENT-SYSTEM
+;;;   This module creates an accelerometer and a timer
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defmodule delta-v-measurement-system (?self)
+
+  ;; TODO pass down interface variables?
+  (:structure
+   (acc_a accelerometer)
+   (timer_a delta-v-timer))
+  
+  ;; (:structure
+  ;;  (accelerometer acc_a	(acceleration cassini))
+  ;;  (delta-v-timer timer_a))
+
+  ;; ;;TODO: parameterized? This seems to say which location each component is on, based on declarations
+  ;; (:facts
+  ;;  ;; Recovery facts
+  ;;  (and
+  ;;   (iff (Acceleration_Not_Known)
+  ;;    (and (component-off (accelerometer acc_a (acceleration cassini)))
+  ;;         (turned-off (delta-v-timer timer_a))))
+  ;;   (iff (Acceleration_Known)
+  ;;    (or (powered-on (accelerometer acc_a (acceleration cassini)))
+  ;;        (turned-on (delta-v-timer timer_a))))
+  ;;   )
+  ;;  )
+
+  ;; ;;TODO: declarations?
+  ;; (:declarations
+  ;;  (and (Acceleration_Not_Known)
+  ;;   (Acceleration_Known))
+  ;;  )
+  )
+

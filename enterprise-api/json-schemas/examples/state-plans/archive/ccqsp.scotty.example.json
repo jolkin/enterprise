@@ -1,0 +1,565 @@
+{
+    "model":{
+        "vehicles":[{
+            "name": "auv",
+            "id": 70,
+            "stateVariables": ["x", "y"],
+            "defaultDynamics": "auvDynamics",
+            "dynamicModes": [
+                {
+                    "name": "auvDynamics",
+                    "description": "Basic velocity controlled auv dynamics",
+                    "dynamicsType": "linear",
+                    "controlVariables": ["vx", "vy"],
+                    "stateUnits": ["m", "m"],
+                    "controlUnits": ["m/s", "m/s"],
+                    "ltiSystem": {
+                        "A": [[0, 0, 0, 0],
+                              [0, 0, 0, 0]],
+                        "B": [[1, 0],
+                              [0, 1]]
+                    },
+                    "stateBounds": {
+                        "stateUpperBounds": [null, null, null, null],
+                        "stateLowerBounds": [null, null, null, null]
+                    },
+                    "controlBounds": {
+                        "controlLowerBounds": [-2, -2],
+                        "controlUpperBounds": [2, 2],
+                        "controlMagUpperBound": 5
+                    },
+                    "stochastic": false
+                }
+            ],
+
+            "scriptCompiler": null
+        },
+      {
+            "name": "ship",
+            "id": 78,
+            "stateVariables": ["x", "y"],
+            "defaultDynamics": "shipDynamics",
+            "dynamicModes": [
+                {
+                    "name": "shipDynamics",
+                    "description": "Basic velocity controlled ship dynamics",
+                    "dynamicsType": "linear",
+                    "controlVariables": ["vx", "vy"],
+                    "stateUnits": ["m", "m"],
+                    "controlUnits": ["m/s", "m/s"],
+                    "ltiSystem": {
+                        "A": [[0, 0, 0, 0],
+                              [0, 0, 0, 0]],
+                        "B": [[1, 0],
+                              [0, 1]]
+                    },
+                    "stateBounds": {
+                        "stateUpperBounds": [null, null, null, null],
+                        "stateLowerBounds": [null, null, null, null]
+                    },
+                    "controlBounds": {
+                        "controlLowerBounds": [-1, -1],
+                        "controlUpperBounds": [1, 1],
+                        "controlMagUpperBound": 2.5
+                    },
+                    "stochastic": false
+                }
+            ],
+
+            "scriptCompiler": null
+        }],
+        "environments": [{
+  "type":"FeatureCollection",
+  "features":[
+    {
+      "type":"Feature",
+      "properties":{
+        "obstacle":"True",
+        "number":1
+      },
+      "geometry":{
+        "type":"Polygon",
+        "coordinates":[
+          [
+            [
+              -170.9963154331155,
+              0.02578484078242246
+            ],
+            [
+              -171.0003594699402,
+              0.025784840835587436
+            ],
+            [
+              -171.00035946990502,
+              -0.0042522369125325985
+            ],
+            [
+              -170.996315433476,
+              -0.0042522369037650415
+            ],
+            [
+              -170.9963154331155,
+              0.02578484078242246
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type":"Feature",
+      "properties":{
+        "obstacle":"True",
+        "number":2
+      },
+      "geometry":{
+        "type":"Polygon",
+        "coordinates":[
+          [
+            [
+              -170.9963154331155,
+              0.02578484078242246
+            ],
+            [
+              -171.02543249742843,
+              0.02578483827878333
+            ],
+            [
+              -171.02543249665425,
+              0.021532601795120683
+            ],
+            [
+              -170.99631543322766,
+              0.021532603885878934
+            ],
+            [
+              -170.9963154331155,
+              0.02578484078242246
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type":"Feature",
+      "properties":{
+        "obstacle":"True",
+        "number":3
+      },
+      "geometry":{
+        "type":"Polygon",
+        "coordinates":[
+          [
+            [
+              -171.00323522946007,
+              0.025784840794715866
+            ],
+            [
+              -171.00736913375368,
+              0.02578484062139485
+            ],
+            [
+              -171.00736913327307,
+              0.015289958129582499
+            ],
+            [
+              -171.00323522924907,
+              0.015289958232358819
+            ],
+            [
+              -171.00323522946007,
+              0.025784840794715866
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type":"Feature",
+      "properties":{
+        "obstacle":"True",
+        "number":4
+      },
+      "geometry":{
+        "type":"Polygon",
+        "coordinates":[
+          [
+            [
+              -170.99631543342255,
+              0.01067582882117483
+            ],
+            [
+              -171.00611098846244,
+              0.010675828782266842
+            ],
+            [
+              -171.0061109883931,
+              0.00624264564434529
+            ],
+            [
+              -170.9963154334644,
+              0.0062426456670965705
+            ],
+            [
+              -170.99631543342255,
+              0.01067582882117483
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type":"Feature",
+      "properties":{
+        "obstacle":"True",
+        "number":5
+      },
+      "geometry":{
+        "type":"Polygon",
+        "coordinates":[
+          [
+            [
+              -171.00188721705277,
+              0.014113807614541785
+            ],
+            [
+              -171.00611098854125,
+              0.014113807541431414
+            ],
+            [
+              -171.0061109883931,
+              0.00624264564434529
+            ],
+            [
+              -171.001887217007,
+              0.0062426456766825665
+            ],
+            [
+              -171.00188721705277,
+              0.014113807614541785
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type":"Feature",
+      "properties":{
+        "obstacle":"True",
+        "number":6
+      },
+      "geometry":{
+        "type":"Polygon",
+        "coordinates":[
+          [
+            [
+              -171.00188721705277,
+              0.014113807614541785
+            ],
+            [
+              -171.0129409168248,
+              0.014113807259826293
+            ],
+            [
+              -171.01294091662518,
+              0.009861570458211403
+            ],
+            [
+              -171.00188721702366,
+              0.009861570706057482
+            ],
+            [
+              -171.00188721705277,
+              0.014113807614541785
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type":"Feature",
+      "properties":{
+        "obstacle":"True",
+        "number":7
+      },
+      "geometry":{
+        "type":"Polygon",
+        "coordinates":[
+          [
+            [
+              -170.99631543348607,
+              -0.0002714193768410501
+            ],
+            [
+              -171.02084925397153,
+              -0.00027141935931501205
+            ],
+            [
+              -171.02084925402832,
+              -0.004252236629190447
+            ],
+            [
+              -170.996315433476,
+              -0.0042522369037650415
+            ],
+            [
+              -170.99631543348607,
+              -0.0002714193768410501
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type":"Feature",
+      "properties":{
+        "obstacle":"True",
+        "number":8
+      },
+      "geometry":{
+        "type":"Polygon",
+        "coordinates":[
+          [
+            [
+              -171.01671535034504,
+              -0.004252236730441241
+            ],
+            [
+              -171.01671535123845,
+              0.01927077496293056
+            ],
+            [
+              -171.02084925514268,
+              0.01927077450407056
+            ],
+            [
+              -171.02084925402832,
+              -0.004252236629190447
+            ],
+            [
+              -171.01671535034504,
+              -0.004252236730441241
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type":"Feature",
+      "properties":{
+        "obstacle":"True",
+        "number":9
+      },
+      "geometry":{
+        "type":"Polygon",
+        "coordinates":[
+          [
+            [
+              -171.00862727774143,
+              0.007690215604942223
+            ],
+            [
+              -171.02084925415784,
+              0.007690215180128874
+            ],
+            [
+              -171.0208492540126,
+              0.0036189247908187745
+            ],
+            [
+              -171.0086272776813,
+              0.0036189249907309378
+            ],
+            [
+              -171.00862727774143,
+              0.007690215604942223
+            ]
+          ]
+        ]
+      }
+    },
+    {
+      "type":"Feature",
+      "properties":{
+        "obstacle":"True",
+        "number":10
+      },
+      "geometry":{
+        "type":"Polygon",
+        "coordinates":[
+          [
+            [
+              -171.01168277245628,
+              0.01927077538523068
+            ],
+            [
+              -171.02084925514268,
+              0.01927077450407056
+            ],
+              [
+                    -171.02084925469137,
+                0.015109010998353403
+            ],
+              [
+                    -171.0116827722034,
+                0.015109011689216023
+            ],
+              [
+                    -171.01168277245628,
+                0.01927077538523068
+            ]
+          ]
+        ]
+      }
+    }
+  ],
+            "properties":{
+                "name":"mersColonyProperties",
+                "id":201,
+                "annotations":null
+            }
+        }
+                        ]},
+    "worldState":{},
+    "goal":{"name":"ccqsp799",
+            "id":799,
+            "objective":"minTime",
+            "annotations":null},
+            "events": [{"name":"start",
+                        "id":1,
+                        "annotations":null},
+                       {"name":"end",
+                        "id":2,
+                        "annotations":null}],
+            "episodes":[{"name":"epi793",
+                         "id":793,
+                         "fromEvent":1,
+                         "toEvent":2,
+                         "duration": {
+                           "type": "simple",
+                           "lowerBound": 0,
+                           "upperBound": null
+                         },
+                         "predicate":{"type":"avoidObstacles",
+                                      "annotations":null,
+                                      "agents":[70],
+                                      "environment":201},
+                         "predicateDuration":"overAll",
+                         "annotations": null},
+                        {"name":"epi794",
+                         "id":794,
+                         "fromEvent":1,
+                         "toEvent":2,
+                         "duration": {
+                           "type": "simple",
+                           "lowerBound": 0,
+                           "upperBound": null
+                         },
+                         "predicate":{"type":"dynamics",
+                                      "annotations":null,
+                                      "agents":[70],
+                                      "dynamicsMode":"default",
+                                      "initialState":[-171.00222871339076,0.002008]},
+                         "predicateDuration":"overAll",
+                         "annotations":null},
+                         {"name":"epi796",
+                         "id":796,
+                         "fromEvent":1,
+                         "toEvent":2,
+                         "duration": {
+                           "type": "simple",
+                           "lowerBound": 0,
+                           "upperBound": null
+                         },
+                         "predicate":{"type":"dynamics",
+                                      "annotations":null,
+                                      "agents":[78],
+                                      "dynamicsMode":"default",
+                                      "initialState":[-171.00222871339076,0.002008]},
+                         "predicateDuration":"overAll",
+                         "annotations":null},
+                        {"name":"epi795",
+                         "id":795,
+                         "fromEvent":1,
+                         "toEvent":2,
+                         "duration": {
+                           "type": "simple",
+                           "lowerBound": 0,
+                           "upperBound": 3600
+                         },
+                         "predicate":{"type":"goTo",
+                                      "annotations":null,
+                                      "agents":[70],
+                                      "boundaries":{"type":"Feature",
+                                                    "geometry":{
+                                                        "type": "Polygon",
+                                                        "coordinates": [
+                                                            [
+                                                                [
+                                                                        -171.00301954737407,
+                                                                    0.021025
+                                                                ],
+                                                                [
+                                                                        -171.00301954734078,
+                                                                    0.019216
+                                                                ],
+                                                                [
+                                                                        -171.00122219773365,
+                                                                    0.019216
+                                                                ],
+                                                                [
+                                                                        -171.00122219774713,
+                                                                    0.021025
+                                                                ],
+                                                                [
+                                                                        -171.00301954737407,
+                                                                    0.021025
+                                                                ]
+                                                            ]
+                                                        ]
+                                                    },
+                                                    "properties":{"annotations":null}}},
+              "predicateDuration":"atEnd",
+              "annotations":null},
+            {"name":"epi794",
+                         "id":794,
+                         "fromEvent":1,
+                         "toEvent":2,
+                         "duration": {
+                           "type": "simple",
+                           "lowerBound": 0,
+                           "upperBound": null
+                         },
+                         "predicate":{"type": "agentSeperation",
+                                      "annotations": null,
+                                      "agents": [78, 70],
+                                      "min": null,
+                                      "max": 3},
+                         "predicateDuration":"overAll",
+                         "annotations":null}],
+ "chanceConstraints":[],
+ "require":["core"],
+ "stateSpace":{"eventAssignments":[{"event":1,
+                                    "lowerBound":0.0,
+                                    "upperBound":0.0},
+                                   {"event":2,
+                                    "lowerBound":102.3,
+                                    "upperBound":102.3}],
+               "agentAssignments":[{"agent":78,
+                                    "stateAssignment":{"type":"piecewiseLinear",
+                                                       "assignment":[[0.0,[-171.00222871339076,0.002008]],
+                                                                     [52.7,[456.9345,28.763]]
+                                                                     [102.3,[234.876,100.873]]]},
+                                    "controlAssignment":{"type":"piecewiseConstant",
+                                                         "assignment":[[0,[1,0]],
+                                                                       [52.7, [1, -0.7]]
+                                                                       [102.3,[0.5, 1]]]}},
+                                    {"agent":70,
+                                    "stateAssignment":{"type":"piecewiseLinear",
+                                                       "assignment":[[0.0,[-171.00222871339076,0.002008]],
+                                                                     [52.7,[456.9345,28.763]]
+                                                                     [102.3,[234.876,100.873]]]},
+                                    "controlAssignment":{"type":"piecewiseConstant",
+                                                         "assignment":[[0,[1,0]],
+                                                                       [52.7, [1, -0.7]]
+                                                                       [102.3,[0.5, 1]]]}}]}}
+}

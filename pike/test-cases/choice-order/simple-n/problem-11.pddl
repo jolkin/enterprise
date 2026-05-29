@@ -1,0 +1,34 @@
+(define (problem boeing-problem)
+	(:domain boeing-domain)
+  (:objects
+  	t1 - thing
+t2 - thing
+t3 - thing
+t4 - thing
+t5 - thing
+t6 - thing
+t7 - thing
+t8 - thing
+t9 - thing
+t10 - thing
+t11 - thing
+t12 - thing
+t13 - thing
+t14 - thing
+t15 - thing
+t16 - thing
+t17 - thing
+t18 - thing
+t19 - thing
+t20 - thing
+t21 - thing
+t22 - thing
+   )
+
+  (:init
+   )
+
+  (:goal
+
+   )
+  )

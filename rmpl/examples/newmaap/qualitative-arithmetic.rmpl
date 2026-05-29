@@ -1,0 +1,286 @@
+;;; -*- Mode:Common-Lisp; -*-
+
+(in-package :newmaap)
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; General definitions of qualitative values and relations
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; This file contains the qualitative representation (values and
+;;; relations) used to describe continuous parameters.
+;;; The idea is that a monitoring function will generate the following
+;;; types of qualitative values from the sensor stream.  The MI will
+;;; perform prediction and mode identification based on this qualitative form.
+
+;;;   See the file mpl.doc for a summary of the constructs provided by
+;;;   Livingston's Model-based Programming Language.
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;; Sign values
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; Parameters of type SIGN-VALUES can be either POSITIVE, NEGATIVE, or
+;;; ZERO.  This is the domain of a sign algebra.  In sign algebra
+;;; the sign of a real expression e is denoted by [e]. Signs are typically used to
+;;; describe the derivatives of continuous parameters, directions of
+;;; flow...
+
+;;; Note: We do not explicitly include the qualitative value
+;;; "?".  This in part is because defvalues presumes that the elements
+;;; of the domain are mutually exclusive and collectively exhaustive.
+
+;;; Says that a sign must be exactly one of positive, negative or zero.
+(defvalues sign-values (positive zero negative))
+
+;;; arg2 = arg1 => [arg2] = [arg1]
+(defrelation s-equal (?arg1 ?arg2)
+  
+  ;; ?arg1 and ?arg2 have the same sign
+  
+  (and (iff (positive ?arg1) (positive ?arg2))
+       (iff (negative ?arg1) (negative ?arg2))
+       (iff (zero ?arg1) (zero ?arg2))))
+
+;;; arg2 = - arg => [arg2] = - [arg1]
+(defrelation s-negate (?arg1 ?arg2)
+  
+  ;; ?arg1 and ?arg2 have opposite signs
+  
+  (and (iff (positive ?arg1) (negative ?arg2))
+       (iff (negative ?arg1) (positive ?arg2))
+       (iff (zero ?arg1) (zero ?arg2))))
+
+;;; qty3 = qty1 + qty2 => [qty3] subset [qty1] + [qty2]
+(defrelation s-plus (?qty1 ?qty2 ?qty3)
+
+  ;; Either they are all zero, or two have opposite signs
+
+  (and (implies (positive ?qty1) (or (negative ?qty2) (positive ?qty3)))
+       (implies (negative ?qty1) (or (positive ?qty2) (negative ?qty3)))
+       (implies (positive ?qty2) (or (negative ?qty1) (positive ?qty3)))
+       (implies (negative ?qty2) (or (positive ?qty1) (negative ?qty3)))
+       (implies (negative ?qty3) (or (negative ?qty1) (negative ?qty2)))
+       (implies (positive ?qty3) (or (positive ?qty1) (positive ?qty2)))))
+
+;;; qty3 = qty1 - qty2 => [qty3] subset [qty1] - [qty2]
+(defrelation s-minus (?qty1 ?qty2 ?qty3)
+
+  ;; Either they are all zero, or two have opposite signs
+  (and (implies (positive ?qty1) (or (positive ?qty2) (positive ?qty3)))
+       (implies (negative ?qty1) (or (negative ?qty2) (negative ?qty3)))
+       (implies (negative ?qty2) (or (negative ?qty1) (positive ?qty3)))
+       (implies (positive ?qty2) (or (positive ?qty1) (negative ?qty3)))
+       (implies (negative ?qty3) (or (negative ?qty1) (positive ?qty2)))
+       (implies (positive ?qty3) (or (positive ?qty1) (negative ?qty2)))))
+
+;;; 0 = qty1 + qty2 + qty3 => 0 in [qty1] + [qty2] + [qty3]
+(defrelation s-confluence (?qty1 ?qty2 ?qty3)
+  
+  ;; Either they are all zero, or two have opposite signs
+
+  (and (implies (positive ?qty1) (or (negative ?qty2) (negative ?qty3)))
+       (implies (negative ?qty1) (or (positive ?qty2) (positive ?qty3)))
+       (implies (positive ?qty2) (or (negative ?qty1) (negative ?qty3)))
+       (implies (negative ?qty2) (or (positive ?qty1) (positive ?qty3)))
+       (implies (positive ?qty3) (or (negative ?qty1) (negative ?qty2)))
+       (implies (negative ?qty3) (or (positive ?qty1) (positive
+						       ?qty2)))))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;; Relative values
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; Parameters of type RELATIVE-VALUES can be either LOW, NOMINAL, or HIGH.
+;;; These describe the sign of deviations from nominal behavior 
+;;; (that is [x]_r is isomorphic (=i) to [x-x_n]_s, where x_n is
+;;; nominal x).  They are used
+;;; during diagnosis to qualitatively describe symptomatic values.
+;;; We use the notation [e]_r to denote the relative value of real
+;;; expression e.
+
+(defvalues relative-values (low nominal high))
+  
+;;; arg2 = arg1 => [arg2]_r = [arg1]_r  that is...
+;;; (x_n + dx) = (y_n + dy) => [dx] = [dy]
+(defrelation r-equal (?arg1 ?arg2)
+  
+  ;;  [arg2]_r = [arg1]_r (relative changes in same direction)
+  
+  (and (iff (high ?arg1) (high ?arg2))
+       (iff (low ?arg2) (low ?arg1))
+       (iff (nominal ?arg1) (nominal ?arg2))))
+
+;;; arg2 = - arg1 => [arg2]_r = [- arg1]_r, that is...
+;;; (x_n + dx) = - (y_n + dy) => [dx] = - [dy]
+(defrelation r-negate (?arg1 ?arg2)
+  
+  ;;  [arg2]_r = [-arg1]_r (relative changes in opposite directions).
+  (and (iff (high ?arg1) (low ?arg2))
+       (iff (low ?arg1) (high ?arg2))
+       (iff (nominal ?arg1) (nominal ?arg2))))
+
+;;; qty3 = qty1 + qty2 => [qty3]_r subset [qty1]_r + [qty2]_r, that is...
+;;; (z_n + dz) = (x_n + dx) + (y_n + dy) => [dz] = [dx] + [dy]
+(defrelation r-plus (?qty1 ?qty2 ?qty3)
+
+  ;; Either they are all nominal, or two have opposite signs
+
+  (and (implies (high ?qty1) (or (low ?qty2) (high ?qty3)))
+       (implies (low ?qty1) (or (high ?qty2) (low ?qty3)))
+       (implies (high ?qty2) (or (low ?qty1) (high ?qty3)))
+       (implies (low ?qty2) (or (high ?qty1) (low ?qty3)))
+       (implies (low ?qty3) (or (low ?qty1) (low ?qty2)))
+       (implies (high ?qty3) (or (high ?qty1) (high ?qty2)))))
+
+;;; qty3 = qty1 - qty2 => [qty3]_r subset [qty1]_r - [qty2]_r, that is...
+;;; (z_n + dz) = (x_n + dx) - (y_n + dy) => [dz] = [dx] - [dy]
+(defrelation r-minus (?qty1 ?qty2 ?qty3)
+
+  ;; Either they are all nominal, or two have opposite signs
+  (and (implies (high ?qty1) (or (high ?qty2) (high ?qty3)))
+       (implies (low ?qty1) (or (low ?qty2) (low ?qty3)))
+       (implies (low ?qty2) (or (low ?qty1) (high ?qty3)))
+       (implies (high ?qty2) (or (high ?qty1) (low ?qty3)))
+       (implies (low ?qty3) (or (low ?qty1) (high ?qty2)))
+       (implies (high ?qty3) (or (high ?qty1) (low ?qty2)))))
+
+;;; 0 = qty1 + qty2 + qty3 => 0 in [qty1]_r + [qty2]_r + [qty3]_r
+(defrelation r-confluence (?qty1 ?qty2 ?qty3)
+  
+  ;; Either they are all nominal, or two have opposite signs
+
+  (and (implies (high ?qty1) (or (low ?qty2) (low ?qty3)))
+       (implies (low ?qty1) (or (high ?qty2) (high ?qty3)))
+       (implies (high ?qty2) (or (low ?qty1) (low ?qty3)))
+       (implies (low ?qty2) (or (high ?qty1) (high ?qty3)))
+       (implies (high ?qty3) (or (low ?qty1) (low ?qty2)))
+       (implies (low ?qty3) (or (high ?qty1) (high ?qty2)))))
+
+;;; multiplying relative values:
+
+;;; r-times is complicated, and is not represented here.
+
+;;; However we introduce pos-r-times, which assumes that
+;;; x, y, x_n and y_n are all positive.  Where x_n (y_n) is nominal x
+;;; (y) and dx (dy) is relative x (y), that is:
+;;;    x = x_n + dx
+;;;    y = y_n + dy
+
+;;; pos-r-times is defined by the following axiom:
+
+;;;  z = x y => [dz] subset [dy]+[dx]
+
+;;; Thus pos-r-times is a equivalent to r-plus.
+
+;;; We derive pos-r-times as follows:
+
+;;; z = xy equiv (z_n + dz) = (x_n + dx)(y_n + dy)
+;;;         => [dz] = [x_ndy+y_ndx+dxdy]   
+
+;;; AND
+
+;;; z_n = x_ny_n equiv (z - dz) = (x - dx)(y - dy)
+;;;         => [dz] = [xdy+ydx-dxdy]
+
+;;; Assuming x_n and y_n are positive, then:
+;;;  [dz] subset [dy]+[dx]+[dxdy]  (1) 
+
+;;; AND
+
+;;; Assuming x and y are positive, then:
+;;;  [dz] subset [dy]+[dx]-[dxdy]  (2)
+
+;;; Combining (1) and (2), by qualitatively resolving on [dxdy]:
+
+;;;  [dz] subset [dy]+[dx]         (3)
+
+;;; (z + dz) = (x + dx) - (y + dy) => [dz] = [dx] - [dy]
+
+(defrelation pos-r-times (?qty1 ?qty2 ?qty3)
+  ;; Either they are all nominal, or two have opposite signs
+  (r-plus ?qty1 ?qty2 ?qty3))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;; SR values
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; Declares that quantity is described by the (cross) product of
+;;; signs and relative values.
+;; (defrelation SR-values (?arg)
+;;   (and
+;;    (sign-values ?arg)
+;;    (relative-values ?arg)))
+
+(defstructure sr-values (self)
+  ((sign-value
+    :type sign-values)
+
+   (relative-value
+    :type relative-values)))
+
+(defmethod positive ((self sr-values))
+  (= (sign-value self) 'positive))
+
+(defmethod negative ((self sr-values))
+  (= (sign-value self) 'negative))
+
+(defmethod zero ((self sr-values))
+  (= (sign-value self) 'zero))
+
+(defmethod low ((self sr-values))
+  (= (relative-value self) 'low))
+
+(defmethod high ((self sr-values))
+  (= (relative-value self) 'high))
+
+(defmethod nominal ((self sr-values))
+  (= (relative-value self) 'nominal))
+
+;;; arg2 = arg1 => [arg2]_s = [arg1]_s and [arg2]_r = [arg1]_r
+(defrelation sr-equal (?arg1 ?arg2)
+  (and (s-equal ?arg1 ?arg2)
+       (r-equal ?arg1 ?arg2)))
+
+;;; arg2 = - arg1 => [arg2]_s = - [arg1]_s and [arg2]_r = - [arg1]_r
+(defrelation sr-negate (?arg1 ?arg2)
+  (and (s-negate ?arg1 ?arg2)
+       (r-negate ?arg1 ?arg2)))
+
+(defrelation sr-plus (?arg1 ?arg2 ?arg3)
+  (and (s-plus ?arg1 ?arg2 ?arg3)
+       (r-plus ?arg1 ?arg2 ?arg3)))
+
+(defrelation sr-minus (?arg1 ?arg2 ?arg3)
+  (and (s-minus ?arg1 ?arg2 ?arg3)
+       (r-minus ?arg1 ?arg2 ?arg3)))
+
+(defrelation sr-confluence (?arg1 ?arg2 ?arg3)
+  (and (s-confluence ?arg1 ?arg2 ?arg3)
+       (r-confluence ?arg1 ?arg2 ?arg3)))
+
+;;; SR-NEXT-EQUAL will copy the current sr-values of the first argument
+;;; into the sr-values of the second argument in the next state.
+;;; SR-SUSTAIN will copy the current sr-values of a variable into the next
+;;; state 
+
+(defrelation sr-next-equal (?arg1 ?arg2)
+  
+  (and
+   (implies (positive ?arg1) (rmpl/lib/automata/shared-meta:next
+                               (positive ?arg2)))
+   (implies (zero ?arg1) (rmpl/lib/automata/shared-meta:next
+                           (zero ?arg2)))
+   (implies (negative ?arg1) (rmpl/lib/automata/shared-meta:next
+                               (negative ?arg2)))
+   (implies (low ?arg1) (rmpl/lib/automata/shared-meta:next
+                          (low ?arg2)))
+   (implies (nominal ?arg1) (rmpl/lib/automata/shared-meta:next
+                              (nominal ?arg2)))
+   (implies (high ?arg1) (rmpl/lib/automata/shared-meta:next
+                           (high ?arg2)))))
+
+(defrelation sr-sustain (?arg)
+  
+  (sr-next-equal ?arg ?arg))

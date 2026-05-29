@@ -1,0 +1,34 @@
+;;;; -*- mode: common-lisp; -*-
+
+;; Define the cogrob package. Do NOT modify.
+(defpackage #:cogrob)
+
+;; Enter the cogrob package. Do NOT modify.
+(in-package #:cogrob)
+
+;; Define a glider. You should not need to add more slots to this class.
+(defclass glider ()
+  (
+  (battery
+   :initform 100
+   :type integer
+   :accessor battery
+   :documentation
+   "The current battery level")))
+
+(define-control-program move (glider)
+  (declare (primitive)
+           (requires (and (at :start (odo:ge (battery glider) 40))))
+           (effect (and (at :end  (odo:- (battery glider) 40))))
+           (duration (simple :lower-bound 5 :upper-bound 5))))
+
+(define-control-program main (glider)
+  (sequence (:slack t)
+    (move glider)
+    (move glider)))
+
+(define-initial-state start-state ()
+  (:objects
+   (glider_1 (make-instance 'glider :state-space-name "glider_1"))))
+
+(define-model test-model "test-dave-multi.yaml")

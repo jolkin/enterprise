@@ -1,0 +1,127 @@
+;;; -*- Mode:Common-Lisp; -*-
+
+(in-package :newmaap)
+
+;;; This file contains the definition of a generic device that can be
+;;; turned on/off and reset.  This will be used as a place holder for a
+;;; science instrument, the RPA, and the SSR.
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Generic-device
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defcomponent generic-device (?name)
+  
+  ;; ?name is the name of the generic device
+  ;;
+  ;; The device's interface to the rest of the flight software
+  ;; 
+  ;; Commands that can be sent to the device
+  ;;   (power-cmd-in ?name) : the on/off command to the device
+  ;;   (reset-cmd-in ?name) : the reset signal that is asserted or not
+  ;;
+  ;; Data returned by the device:
+  ;;   (status-out ?name) : the status of the device
+
+  (:interface
+   (power-cmd-in
+    :type on-off-command)
+   
+   (reset-cmd-in
+    :type assert-values)
+   
+   (status-out
+    :type status-values))
+  
+  ;; (:attributes
+  ;;  (and
+
+  ;;   ;; Commands to turn the device on/off, the reset signal, and its status values
+  ;;   (on-off-command (power-cmd-in ?name))
+  ;;   (assert-values (reset-cmd-in ?name))
+  ;;   (status-values (status-out ?name))
+  ;;   )
+  ;;  )
+
+  ;; TODO: initial mode
+  ;; (:background
+  ;;  :initial-mode powered-off
+  ;;  )
+
+  ;; TODO: :type ok-mode => neglected
+  ;; TODO: cost
+  ;; TODO: persist
+
+  (:modes
+   (powered-off
+    ;; the mode in which the device is off
+    :type :ok-mode
+    :model (none (status-out ?name))
+    :transitions ((powered-off.turn-on
+                   :when (on (power-cmd-in ?name))
+                   :next (powered-on)
+                   ;; :cost 1
+                   )
+                  ;;(:otherwise :persist)
+                  ))
+   
+   (powered-on
+    ;; the mode in which the device is on
+    :type :ok-mode
+    :model (ready (status-out ?name))
+    :transitions ((powered-on.turn-off
+                   :when (off (power-cmd-in ?name))
+                   :next (powered-off)
+                   ;; :cost 1
+                   )
+                  ;;(:otherwise :persist)
+                  ))
+   
+   (reset-clearable-failure-to-communicate
+    ;; The device fails to communicate, but this failure can be
+    ;; repaired by resetting it
+    :type :fault-mode
+    :probability .001
+    :model (none (status-out ?name))
+    :transitions (;; the device can be powered on by resetting it
+                  (reset-clearable-failure-to-communicate.reset
+                   :when (asserted (reset-cmd-in ?name))
+                   :next (powered-on)
+                   ;; :cost 1
+                   )
+                  ;; it can be turned off (and then turned on, so this
+                  ;; supports power-cycling)
+                  (reset-clearable-failure-to-communicate.turn-off
+                   :when (off (power-cmd-in ?name))
+                   :next (powered-off)
+                   ;; :cost 1
+                   )
+                  ;;(:otherwise :persist)
+                  ))
+   
+   (unrecoverable-failure-to-communicate
+    ;; The device fails to communicate, and this failure cannot be
+    ;; repaired
+    :type :fault-mode
+    :probability .0001
+    :model (none (status-out ?name))
+    :transitions ((unrecoverable-failure-to-communicate.turn-off
+                   :when (off (power-cmd-in ?name))
+                   :next (powered-off-and-failed)
+                   ;; :cost 1
+                   )
+                  ;;(:otherwise :persist)
+                  ))
+   
+   (powered-off-and-failed
+    ;; the device has failed and has been powered off
+    :type :fault-mode
+    :model (none (status-out ?name))
+    :probability .00001
+    ;; we define no transitions for such a mode.  In particular, turning on
+    ;; the accelerometer when it is powered down and failed has no effect
+    )))
+
+

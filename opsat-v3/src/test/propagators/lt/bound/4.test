@@ -1,0 +1,11 @@
+;; -*- Mode: common-lisp; -*-
+
+(test-case
+ :csp
+ (csp
+  :state-space
+  (:variables ((:x (integer :min 0 :max 5))))
+  :constraints ((:c1 (odo:lt (:var :x) 3)))
+  :objective-goal :satisfy)
+ :result
+ ((dom :x (integer 0 2))))

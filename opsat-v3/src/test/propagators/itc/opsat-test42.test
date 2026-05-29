@@ -1,0 +1,171 @@
+;; -*- Mode: common-lisp; -*-
+
+(test-case
+ :csp
+ (csp
+  :state-space
+  (:variables ((d30 (member :members (1 2 3)))
+
+               (0 (real))
+               (1 (real))
+               (2 (real))
+               (3 (real))
+               (4 (real))
+               (5 (real))
+               (6 (real))
+               (7 (real))
+               (8 (real))
+               (9 (real))
+               (10 (real))
+               (11 (real))
+               (12 (real))
+               (13 (real))
+               (14 (real))
+               (15 (real))
+               (16 (real))
+               (17 (real))
+               (18 (real))
+               (19 (real))
+               (20 (real))
+               (21 (real))
+               (22 (real))
+               (23 (real))
+               (24 (real))
+               (25 (real))
+               (26 (real))
+               (27 (real))
+               (28 (real))
+               (29 (real))
+
+               (start (real :min 0 :max 0))))
+  :constraints
+  ((c1 (odo:simple-temporal (:var 17) (:var 1)
+                        :lower-bound 0
+                        :upper-bound 0))
+   (c2 (odo:simple-temporal (:var 29) (:var 17)
+                        :lower-bound 0
+                        :upper-bound 0))
+   (c3 (odo:simple-temporal (:var 28) (:var 29)
+                        :lower-bound 0))
+   (c4 (odo:simple-temporal (:var 23) (:var 28)
+                        :lower-bound 0
+                        :upper-bound 0))
+   (c5 (odo:simple-temporal (:var 21) (:var 22)
+                        :lower-bound 0
+                        :upper-bound 0))
+   (c6 (odo:simple-temporal (:var 20) (:var 21)
+                        :lower-bound 0))
+   (c7 (odo:simple-temporal (:var 19) (:var 17)
+                        :lower-bound 0
+                        :upper-bound 0))
+   (c8 (odo:simple-temporal (:var 18) (:var 19)
+                        :lower-bound 0))
+   (c9 (odo:simple-temporal (:var 16) (:var 18)
+                        :lower-bound 0
+                        :upper-bound 0))
+   (c10 (odo:simple-temporal (:var 16) (:var 20)
+                         :lower-bound 0
+                         :upper-bound 0))
+   (c11 (odo:simple-temporal (:var 3) (:var 1)
+                         :lower-bound 0
+                         :upper-bound 0))
+   (c12 (odo:simple-temporal (:var 15) (:var 3)
+                         :lower-bound 0
+                         :upper-bound 0))
+   (c13 (odo:simple-temporal (:var 14) (:var 15)
+                         :lower-bound 0))
+   (c14 (odo:simple-temporal (:var 9) (:var 14)
+                         :lower-bound 0
+                         :upper-bound 0))
+   (c15 (odo:simple-temporal (:var 13) (:var 9)
+                         :lower-bound 0
+                         :upper-bound 0))
+   (c16 (odo:simple-temporal (:var 12) (:var 13)
+                         :lower-bound 0
+                         :upper-bound 1))
+   (c17 (odo:simple-temporal (:var 12) (:var 13)
+                         :lower-bound 0
+                         :upper-bound 1))
+   (c18 (odo:simple-temporal (:var 11) (:var 9)
+                         :lower-bound 0
+                         :upper-bound 0))
+   (c19 (odo:simple-temporal (:var 10) (:var 11)
+                         :lower-bound 0
+                         :upper-bound 0))
+   (c20 (odo:simple-temporal (:var 8) (:var 10)
+                         :lower-bound 0
+                         :upper-bound 0))
+   (c21 (odo:simple-temporal (:var 8) (:var 12)
+                         :lower-bound 0
+                         :upper-bound 0))
+   (c22 (odo:simple-temporal (:var 8) (:var 9)
+                         :lower-bound 0))
+   (c23 (odo:simple-temporal (:var 7) (:var 8)
+                         :lower-bound 0
+                         :upper-bound 0))
+   (c24 (odo:simple-temporal (:var 6) (:var 7)
+                         :lower-bound 0))
+   (c25 (odo:simple-temporal (:var 5) (:var 3)
+                         :lower-bound 0
+                         :upper-bound 0))
+   (c26 (odo:simple-temporal (:var 4) (:var 5)
+                         :lower-bound 0))
+   (c27 (odo:simple-temporal (:var 2) (:var 4)
+                         :lower-bound 0
+                         :upper-bound 0))
+   (c28 (odo:simple-temporal (:var 2) (:var 6)
+                         :lower-bound 0
+                         :upper-bound 0))
+   (c29 (odo:simple-temporal (:var 0) (:var 2)
+                         :lower-bound 0
+                         :upper-bound 0))
+   (c30 (odo:simple-temporal (:var 0) (:var 16)
+                         :lower-bound 0
+                         :upper-bound 0))
+   (c31 (odo:simple-temporal (:var 0) (:var 1)
+                         :lower-bound 0
+                         :upper-bound 10))
+
+   (c32 (odo:-> (odo:equal (:var D30) 2)
+            (odo:simple-temporal (:var 26)
+                             (:var 27)
+                             :lower-bound 1
+                             :upper-bound 2)))
+   (c33 (odo:-> (odo:equal (:var D30) 2)
+            (odo:simple-temporal (:var 26)
+                             (:var 27)
+                             :lower-bound 1
+                             :upper-bound 2)))
+   (c34 (odo:-> (odo:equal (:var D30) 2)
+            (odo:simple-temporal (:var 22)
+                             (:var 26)
+                             :lower-bound 0
+                             :upper-bound 0)))
+   (c35 (odo:-> (odo:equal (:var D30) 3)
+            (odo:simple-temporal (:var 25)
+                             (:var 23)
+                             :lower-bound 0
+                             :upper-bound 0)))
+   (c36 (odo:-> (odo:equal (:var D30) 3)
+            (odo:simple-temporal (:var 24)
+                             (:var 25)
+                             :lower-bound 0
+                             :upper-bound 0)))
+   (c37 (odo:-> (odo:equal (:var D30) 3)
+            (odo:simple-temporal (:var 22)
+                             (:var 24)
+                             :lower-bound 0
+                             :upper-bound 0))))
+  :objective-goal :maximize
+  :objective-function (attribute
+                       ((d30 . ((1 . 0)
+                                (2 . 0)
+                                (3 . 0))))))
+ :solver-options
+ (:numeric-solver nil)
+ :tests
+ ((:all-solutions
+   :solutions
+   (((= d30 1))
+    ((= d30 2))
+    ((= d30 3))))))

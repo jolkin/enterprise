@@ -1,0 +1,195 @@
+;;; -*- mode: common-lisp; -*-
+
+;; Define the cogrob package. Do NOT modify.
+(defpackage #:cogrob)
+
+;; Enter the cogrob package. Do NOT modify.
+(in-package #:cogrob)
+
+(defclass rover ()
+  (
+   (location
+    :initform "start"
+    :type (member nil "start" "crater" "comm-loc")
+    :accessor location
+    :documentation
+    "The location of the rover, or nil if it is in transit")
+   (comm-complete
+    :initform nil
+    :type boolean
+    :accessor comm-complete
+    :documentation
+    "Whether or not we have completed a comm")
+   (has-science
+    :initform nil
+    :type boolean
+    :accessor has-science
+    :documentation
+    "Whether or not the rover has onboard science data")
+   (orbiter-available
+    :initform nil
+    :type boolean
+    :accessor orbiter-available
+    :documentation
+    "whether or not the orbiter is available for communication")))
+
+(defclass battery ()
+  (
+   (charged
+    :initform t
+    :type boolean
+    :accessor charged)))
+   
+
+
+(define-control-program drive (rover loc bat)
+  (declare (primitive)
+           (requires (and
+                      ;;(at :start (odo:not (odo:equal (location rover) loc)))
+                      (at :start (odo:equal (charged bat) t))))
+           (effect (and
+                    (at :start (odo:equal (charged bat) nil))
+                    (at :end (odo:equal (location rover) loc))))
+           (duration (simple :lower-bound 30 :upper-bound 40) :contingent t)))
+
+(define-control-program comm (rover bat)
+  (declare (primitive)
+           (requires (and
+                      (at :start (odo:equal (charged bat) t))
+                      (at :start (odo:equal (location rover) "comm-loc"))
+                      (at :start (odo:equal (has-science rover) t))))
+                      ;;(at :start (odo:equal (orbiter-available rover) t))))
+           (effect (and
+                    (at :start (odo:equal (comm-complete rover) t))
+                    (at :start (odo:equal (charged bat) nil))))
+           (duration (simple :lower-bound 15 :upper-bound 15))))
+
+(define-control-program science (rover bat)
+  (declare (primitive)
+           (requires (and
+                      (at :start (odo:equal (location rover) "crater"))
+                      (at :start (odo:equal (charged bat) t))))
+           (effect (and
+                    (at :start (odo:equal (charged bat) nil))
+                    (at :end (odo:equal (has-science rover) t))))
+           (duration (simple :lower-bound 20 :upper-bound 25))))
+
+(define-control-program charge (bat1 bat2 bat3)
+  (declare (primitive)
+           (requires (and
+                      (at :start (odo:equal (charged bat1) nil))
+                      (at :start (odo:equal (charged bat2) nil))
+                      (at :start (odo:equal (charged bat3) nil))))
+
+           (effect (and
+                    (at :start (odo:equal (charged bat1) t))
+                    (at :start (odo:equal (charged bat2) t))
+                    (at :start (odo:equal (charged bat3) t))))
+           (duration (simple :lower-bound 15 :upper-bound 20))))
+                   
+                    
+
+(define-control-program orbiter-wait (rover)
+  (declare (primitive)
+           (effect (at :end (odo:equal (orbiter-available rover) t)))
+           (duration (simple :lower-bound 120 :upper-bound 150))))
+
+(define-control-program orbiter-a (rover)
+  (declare (primitive)
+           (requires (and (at :start (odo:equal (comm-complete rover) t))))
+           (duration (simple :lower-bound 0 :upper-bound 0))))
+
+(define-control-program mission-req (rover)
+  (declare (primitive)
+           (requires (and (at :start (odo:equal (comm-complete rover) t))))
+           (duration (simple :lower-bound 5 :upper-bound 5))))
+                     
+                     
+
+(define-control-program choose-act (rover used-battery)
+    (simple-choice (list
+                    (drive rover "crater" used-battery)
+                    ;;(drive rover "comm-loc" used-battery)
+                    (comm rover used-battery)
+                    (science rover used-battery))))
+
+(define-control-program choose-action (rover bat1 bat2 bat3)
+  (simple-choice (list
+                  ;;(choose-act rover bat1)
+                  ;;(choose-act rover bat2)
+                  ;;(choose-act rover bat3)
+                  
+                  (drive rover "crater" bat1)
+                  (drive rover "crater" bat2)
+                  (drive rover "crater" bat3)
+                  (drive rover "comm-loc" bat1)
+                  (drive rover "comm-loc" bat2)
+                  (drive rover "comm-loc" bat3)
+                  ;;(comm rover bat1)
+                  ;;(comm rover bat2)
+                  ;;(comm rover bat3)
+                  (science rover bat1)
+                  (science rover bat2)
+                  (science rover bat3)
+                  
+                  (charge bat1 bat2 bat3)
+                  )))
+
+(define-control-program choose-science (rover bat1 bat2 bat3)
+  (simple-choice (list
+                  ;;(choose-act rover bat1)
+                  ;;(choose-act rover bat2)
+                  ;;(choose-act rover bat3)
+                  (drive rover "crater" bat1)
+                  (drive rover "crater" bat2)
+                  (drive rover "crater" bat3)
+                  (drive rover "comm-loc" bat1)
+                  (drive rover "comm-loc" bat2)
+                  (drive rover "comm-loc" bat3)
+                  (science rover bat1)
+                  (science rover bat2)
+                  (science rover bat3)
+                  
+                  (charge bat1 bat2 bat3)
+                  )))
+
+
+
+(define-control-program main (rover bat1 bat2 bat3)
+  ;;(sequence (:slack :throughout)
+    (parallel (:slack :end)
+      (sequence (:slack t)
+        ;;(drive rover "crater" bat1)
+        ;;(science rover bat2)
+        ;;(drive rover "comm-loc" bat3)
+        ;;(charge bat1 bat2 bat3)
+        ;;(comm rover bat1))
+        (choose-action rover bat1 bat2 bat3)
+        ;;(science rover bat1)
+        (choose-science rover bat1 bat2 bat3)
+        (choose-action rover bat1 bat2 bat3)
+        (choose-action rover bat1 bat2 bat3)
+        ;;(drive rover "crater" bat1)
+        ;;(drive rover "crater" bat2)
+        ;;(drive rover "crater" bat3)
+        ;;(charge bat1 bat1 bat1)
+        ;;(drive rover "crate" bat1))
+        ;;(science rover bat1))
+        ;;(choose-action rover bat1 bat2 bat3)
+        ;;(choose-action rover bat1 bat2 bat3))
+        (comm rover bat2))
+        ;;(choose-action rover bat1 bat2 bat3))
+      (sequence (:slack :end)
+        (orbiter-wait rover)
+        (orbiter-a rover))))
+    ;;(mission-req rover)))
+  
+
+(define-model test-model "long-horizon.yaml")
+
+(define-initial-state start-state ()
+  (:objects
+   (bat-3 (make-instance 'battery :state-space-name "bat-3"))
+   (bat-2 (make-instance 'battery :state-space-name "bat-2"))
+   (bat-1 (make-instance 'battery :state-space-name "bat-1"))
+   (rover-1 (make-instance 'rover :state-space-name "rover-1"))))

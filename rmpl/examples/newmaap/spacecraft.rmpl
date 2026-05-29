@@ -1,0 +1,1148 @@
+;;; -*- Mode:Common-Lisp; -*-
+
+(in-package :newmaap)
+
+;;; This file contains the definition of the NewMaap spacecraft and the
+;;; code to set up the commands and monitors used by the NewMaap
+;;; spacecraft.  Use the function CREATE-SPACECRAFT to create a new
+;;; instance of the spacecraft.
+
+;;; FIX:
+;;; o egecu and vdecu are not compiling correctly.
+;;;   Removed them so that the rest of the system
+;;;   loads.  Go back and repair egecu and vdecu.
+;;; o When calling MPL-SAVE generates a large number of warnings
+;;;   of the form: PROBLEM: INCOMPATIBLE WFF: 
+;;;   For example,  PROBLEM: INCOMPATIBLE WFF: (ME-PROPELLANT-SYSTEM-OK)
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Interface function
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;; (defun create-spacecraft ()
+  
+;;   ;; Creates a new instance of the NewMaap spacecraft.  It defines all
+;;   ;; needed commands and monitors and creates the transition translator.
+
+;;   ;; All the translation tables  
+;; ;;;  (declare (special *NEWMAAP-MI-TO-E-COMPONENT-ALIST*
+;; ;;;		    *NEWMAAP-MI-TO-E-MODE-ALIST*
+;; ;;;		    *NEWMAAP-P-TO-MI-TOKEN-ALIST*
+;; ;;;		    *NEWMAAP-MI-TO-E-ACTION-ALIST*))
+;;   ;; The interface tables are preloaded in the load-newmaap file. - PN
+;;   ;; (load-spacecraft-interface-tables)
+;;   (instantiate-module '(newmaap-spacecraft))
+;; ;;;  (define-commands)
+;; ;;;  (define-monitors)
+;; ;;;  (define-proposition-monitors)
+;; ;;;  (init-monitors-for-rt)
+;; ;;;  ;;(init-translators *newmaap-MI-to-E-component-alist*
+;; ;;;;;		    *newmaap-MI-to-E-mode-alist*
+;; ;;;;;		    *newmaap-P-to-MI-token-alist*
+;; ;;;  ;; *newmaap-MI-to-E-action-alist*)
+;; ;;;  ;; Create an e-system with power information, which abstracts
+;; ;;;  ;; *system*
+;; ;;;;;  (create-spacecraft-e-system)
+;;   )
+
+;;;(defun create-spacecraft-e-system ()
+;;;  (declare (special *newmaap-device-table* *newmaap-mode-table*
+;;;		    *e-power-table* *e-mode-table*))
+;;;  (setq *e-power-table* *newmaap-device-table*)
+;;;  (setq *e-mode-table* *newmaap-mode-table*)
+;;;  (new-e-system *newmaap-device-table* *newmaap-mode-table*))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Handling rcs/rwa torque commands
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defmacro rcs-rwa-torque-commands (self)
+  
+  `(and
+    ;; Translating commands for the RCS
+    (forall ?rcs in (rcs_a rcs_b)
+      (forall ?vdecu in (vdecu_a vdecu_b)
+        (and
+         (if (and (active (control-loop rcs-control-loop))
+                  (?rcs (rcs-control-loop-actuating))
+                  (?vdecu (rcs-control-loop-communicating)))
+             ;; Then the torque command to the rcs through the vdecu is the
+             ;; same as torque-cmd
+             (forall ?sign in (positive zero negative no-command)
+               (iff (?sign torque-cmd)
+                    (?sign (torque-cmd-in ?rcs ?vdecu))))
+             ;; Otherwise, its definitely no-command
+             (no-command (torque-cmd-in ?rcs ?vdecu)))
+         ;; the command is always nominal
+         (nominal (torque-cmd-in ?rcs ?vdecu)))))
+    ;; Translating commands for the RWA
+    (forall ?rwa in (rwa_a rwa_b)
+      (and
+       (if (and (active (control-loop rwa-control-loop))
+                (?rwa (rwa-control-loop-actuating)))
+           ;; Then the torque command to the rwa is the same as torque-cmd
+           (forall ?sign in (positive zero negative no-command)
+             (iff (?sign torque-cmd)
+                  (?sign (torque-cmd-in ?rwa))))
+           ;; Otherwise, its definitely no-command
+           (no-command (torque-cmd-in ?rwa)))
+       ;; the command is always nominal
+       (nominal (torque-cmd-in ?rwa))))))
+
+;; TODO: rcs-rwa-torque-commands's logic:
+;; in control-loops.rmpl, we have rcs-control-loop module. It has different components. This is defining under what composite locations of these components, the constraints that are satisfied. A new declaration of torque-cmd of type SR-COMMAND is added in the spacecraft level. The composite locations effectively choose which devices are controled by which vdecu etc. and if so, torque-cmd is equivalent to the torque-cmd-in of which vdecu. Similarly for rwa-control-loop.
+;; Right now, we do not have a way to express constraints under composite locations. Is there a work around?
+
+"(AND
+ (AND
+  (AND
+   (AND
+    (IF (AND (ACTIVE (CONTROL-LOOP RCS-CONTROL-LOOP))
+             (RCS_A (RCS-CONTROL-LOOP-ACTUATING))
+             (VDECU_A (RCS-CONTROL-LOOP-COMMUNICATING)))
+        (AND (IFF (POSITIVE TORQUE-CMD) (POSITIVE (TORQUE-CMD-IN RCS_A VDECU_A)))
+             (IFF (ZERO TORQUE-CMD) (ZERO (TORQUE-CMD-IN RCS_A VDECU_A)))
+             (IFF (NEGATIVE TORQUE-CMD) (NEGATIVE (TORQUE-CMD-IN RCS_A VDECU_A)))
+             (IFF (NO-COMMAND TORQUE-CMD) (NO-COMMAND (TORQUE-CMD-IN RCS_A VDECU_A))))
+        (NO-COMMAND (TORQUE-CMD-IN RCS_A VDECU_A)))
+    (NOMINAL (TORQUE-CMD-IN RCS_A VDECU_A)))
+   (AND
+    (IF (AND (ACTIVE (CONTROL-LOOP RCS-CONTROL-LOOP))
+             (RCS_A (RCS-CONTROL-LOOP-ACTUATING))
+             (VDECU_B (RCS-CONTROL-LOOP-COMMUNICATING)))
+        (AND (IFF (POSITIVE TORQUE-CMD) (POSITIVE (TORQUE-CMD-IN RCS_A VDECU_B)))
+             (IFF (ZERO TORQUE-CMD) (ZERO (TORQUE-CMD-IN RCS_A VDECU_B)))
+             (IFF (NEGATIVE TORQUE-CMD) (NEGATIVE (TORQUE-CMD-IN RCS_A VDECU_B)))
+             (IFF (NO-COMMAND TORQUE-CMD) (NO-COMMAND (TORQUE-CMD-IN RCS_A VDECU_B))))
+        (NO-COMMAND (TORQUE-CMD-IN RCS_A VDECU_B)))
+    (NOMINAL (TORQUE-CMD-IN RCS_A VDECU_B))))
+  (AND
+   (AND
+    (IF (AND (ACTIVE (CONTROL-LOOP RCS-CONTROL-LOOP))
+             (RCS_B (RCS-CONTROL-LOOP-ACTUATING))
+             (VDECU_A (RCS-CONTROL-LOOP-COMMUNICATING)))
+        (AND (IFF (POSITIVE TORQUE-CMD) (POSITIVE (TORQUE-CMD-IN RCS_B VDECU_A)))
+             (IFF (ZERO TORQUE-CMD) (ZERO (TORQUE-CMD-IN RCS_B VDECU_A)))
+             (IFF (NEGATIVE TORQUE-CMD) (NEGATIVE (TORQUE-CMD-IN RCS_B VDECU_A)))
+             (IFF (NO-COMMAND TORQUE-CMD) (NO-COMMAND (TORQUE-CMD-IN RCS_B VDECU_A))))
+        (NO-COMMAND (TORQUE-CMD-IN RCS_B VDECU_A)))
+    (NOMINAL (TORQUE-CMD-IN RCS_B VDECU_A)))
+   (AND
+    (IF (AND (ACTIVE (CONTROL-LOOP RCS-CONTROL-LOOP))
+             (RCS_B (RCS-CONTROL-LOOP-ACTUATING))
+             (VDECU_B (RCS-CONTROL-LOOP-COMMUNICATING)))
+        (AND (IFF (POSITIVE TORQUE-CMD) (POSITIVE (TORQUE-CMD-IN RCS_B VDECU_B)))
+             (IFF (ZERO TORQUE-CMD) (ZERO (TORQUE-CMD-IN RCS_B VDECU_B)))
+             (IFF (NEGATIVE TORQUE-CMD) (NEGATIVE (TORQUE-CMD-IN RCS_B VDECU_B)))
+             (IFF (NO-COMMAND TORQUE-CMD) (NO-COMMAND (TORQUE-CMD-IN RCS_B VDECU_B))))
+        (NO-COMMAND (TORQUE-CMD-IN RCS_B VDECU_B)))
+    (NOMINAL (TORQUE-CMD-IN RCS_B VDECU_B)))))
+ (AND
+  (AND
+   (IF (AND (ACTIVE (CONTROL-LOOP RWA-CONTROL-LOOP))
+            (RWA_A (RWA-CONTROL-LOOP-ACTUATING)))
+       (AND (IFF (POSITIVE TORQUE-CMD) (POSITIVE (TORQUE-CMD-IN RWA_A)))
+            (IFF (ZERO TORQUE-CMD) (ZERO (TORQUE-CMD-IN RWA_A)))
+            (IFF (NEGATIVE TORQUE-CMD) (NEGATIVE (TORQUE-CMD-IN RWA_A)))
+            (IFF (NO-COMMAND TORQUE-CMD) (NO-COMMAND (TORQUE-CMD-IN RWA_A))))
+       (NO-COMMAND (TORQUE-CMD-IN RWA_A)))
+   (NOMINAL (TORQUE-CMD-IN RWA_A)))
+  (AND
+   (IF (AND (ACTIVE (CONTROL-LOOP RWA-CONTROL-LOOP))
+            (RWA_B (RWA-CONTROL-LOOP-ACTUATING)))
+       (AND (IFF (POSITIVE TORQUE-CMD) (POSITIVE (TORQUE-CMD-IN RWA_B)))
+            (IFF (ZERO TORQUE-CMD) (ZERO (TORQUE-CMD-IN RWA_B)))
+            (IFF (NEGATIVE TORQUE-CMD) (NEGATIVE (TORQUE-CMD-IN RWA_B)))
+            (IFF (NO-COMMAND TORQUE-CMD) (NO-COMMAND (TORQUE-CMD-IN RWA_B))))
+       (NO-COMMAND (TORQUE-CMD-IN RWA_B)))
+   (NOMINAL (TORQUE-CMD-IN RWA_B)))))"
+
+(defmacro tvc-activation-commands (self)
+  
+  ;; Connects the tvc mode activation/deactivation to turning on the main
+  ;; engine valve of the current main engine.
+  
+  `(forall ?vdecu in (vdecu_a vdecu_b)
+     ;; Send commands only when the vdecu is powered on.
+     (mpl-when (powered-on ?vdecu)
+       (and
+        ;; No command on the activation implies no command on the mev, and if
+        ;; the switch is to rcs or rwa, both valves are shut off
+        (forall ?mev in (mev_a mev_b)
+          (and
+           (mpl-when (no-command tvc-control-loop)
+             (no-command (valve-cmd-in ?mev ?vdecu)))
+           (mpl-when (deactivate tvc-control-loop)
+             (close (valve-cmd-in ?mev ?vdecu)))))
+        ;; When the control mode is switched to TVC, then mev of the main
+        ;; engine thats doing the actuating will be opened.  The mev of the
+        ;; other main engine will remain closed
+        (mpl-when (activate tvc-control-loop)
+          (and
+           (mpl-when (me_a (tvc-control-loop-actuating))
+             (and (open (valve-cmd-in mev_a ?vdecu))
+                  (close (valve-cmd-in mev_b ?vdecu))))
+           (mpl-when (me_b (tvc-control-loop-actuating))
+             (and (close (valve-cmd-in mev_a ?vdecu))
+                  (open (valve-cmd-in mev_b ?vdecu))))
+           (mpl-when (none (tvc-control-loop-actuating))
+             (and (close (valve-cmd-in mev_a ?vdecu))
+                  (close (valve-cmd-in mev_b ?vdecu))))))))))
+
+;; TODO: (NO-COMMAND TVC-CONTROL-LOOP) is ill-defined??
+"(AND
+ (MPL-WHEN (POWERED-ON VDECU_A)
+           (AND
+            (AND
+             (AND
+              (MPL-WHEN (NO-COMMAND TVC-CONTROL-LOOP)
+                        (NO-COMMAND (VALVE-CMD-IN MEV_A VDECU_A)))
+              (MPL-WHEN (DEACTIVATE TVC-CONTROL-LOOP)
+                        (CLOSE (VALVE-CMD-IN MEV_A VDECU_A))))
+             (AND
+              (MPL-WHEN (NO-COMMAND TVC-CONTROL-LOOP)
+                        (NO-COMMAND (VALVE-CMD-IN MEV_B VDECU_A)))
+              (MPL-WHEN (DEACTIVATE TVC-CONTROL-LOOP)
+                        (CLOSE (VALVE-CMD-IN MEV_B VDECU_A)))))
+            (MPL-WHEN (ACTIVATE TVC-CONTROL-LOOP)
+                      (AND
+                       (MPL-WHEN (ME_A (TVC-CONTROL-LOOP-ACTUATING))
+                                 (AND (OPEN (VALVE-CMD-IN MEV_A VDECU_A))
+                                      (CLOSE (VALVE-CMD-IN MEV_B VDECU_A))))
+                       (MPL-WHEN (ME_B (TVC-CONTROL-LOOP-ACTUATING))
+                                 (AND (CLOSE (VALVE-CMD-IN MEV_A VDECU_A))
+                                      (OPEN (VALVE-CMD-IN MEV_B VDECU_A))))
+                       (MPL-WHEN (NONE (TVC-CONTROL-LOOP-ACTUATING))
+                                 (AND (CLOSE (VALVE-CMD-IN MEV_A VDECU_A))
+                                      (CLOSE
+                                       (VALVE-CMD-IN MEV_B VDECU_A))))))))
+ (MPL-WHEN (POWERED-ON VDECU_B)
+           (AND
+            (AND
+             (AND
+              (MPL-WHEN (NO-COMMAND TVC-CONTROL-LOOP)
+                        (NO-COMMAND (VALVE-CMD-IN MEV_A VDECU_B)))
+              (MPL-WHEN (DEACTIVATE TVC-CONTROL-LOOP)
+                        (CLOSE (VALVE-CMD-IN MEV_A VDECU_B))))
+             (AND
+              (MPL-WHEN (NO-COMMAND TVC-CONTROL-LOOP)
+                        (NO-COMMAND (VALVE-CMD-IN MEV_B VDECU_B)))
+              (MPL-WHEN (DEACTIVATE TVC-CONTROL-LOOP)
+                        (CLOSE (VALVE-CMD-IN MEV_B VDECU_B)))))
+            (MPL-WHEN (ACTIVATE TVC-CONTROL-LOOP)
+                      (AND
+                       (MPL-WHEN (ME_A (TVC-CONTROL-LOOP-ACTUATING))
+                                 (AND (OPEN (VALVE-CMD-IN MEV_A VDECU_B))
+                                      (CLOSE (VALVE-CMD-IN MEV_B VDECU_B))))
+                       (MPL-WHEN (ME_B (TVC-CONTROL-LOOP-ACTUATING))
+                                 (AND (CLOSE (VALVE-CMD-IN MEV_A VDECU_B))
+                                      (OPEN (VALVE-CMD-IN MEV_B VDECU_B))))
+                       (MPL-WHEN (NONE (TVC-CONTROL-LOOP-ACTUATING))
+                                 (AND (CLOSE (VALVE-CMD-IN MEV_A VDECU_B))
+                                      (CLOSE
+                                       (VALVE-CMD-IN MEV_B VDECU_B)))))))))"
+
+;; TODO: declarations
+;; (defrelation recovery-token-definitions ()
+
+;;   (and
+;;    (iff (Telemetry_Mode_RTE)
+;; 	(powered-on (generic-device rpa_a)))
+;;    (iff (Telemetry_Mode_Dump_SSR)
+;; 	(and 
+;; 	 (powered-on (generic-device rpa_a))
+;; 	 (powered-on (generic-device ssr_a))))
+;;    (iff (Delta_V)
+;; 	(and
+;; 	 (Engine_Burn)
+;; 	 (Acceleration_Known)
+;; 	 (Attitude_Known Normal_Rel)))
+;;    (iff (Engine_Burn_Early_Prep)
+;; 	(and
+;; 	 ;; one of the branches is in early prep mode
+;; 	 (or (me-branch-early-prep a)
+;; 	     (me-branch-early-prep b))
+;; 	 ;; and the vdecu and egecu systems are ready
+;; 	 (vdecu-system-ready)
+;; 	 (egecu-system-ready)))
+;;    (iff (Engine_Burn_Late_Prep)
+;; 	(and
+;; 	 (or (me-branch-late-prep a)
+;; 	     (me-branch-late-prep b))
+;; 	 (vdecu-system-ready)
+;; 	 (egecu-system-ready)))
+;;    (iff (Engine_Burn)
+;; 	(and
+;; 	 (or (me-burning a)
+;; 	     (me-burning b))
+;; 	 (tvc-control-loop-ready)))
+;;    (iff (Engine_Shut_Down)
+;; 	(and (me-branch-off a)
+;; 	     (me-branch-off b)))
+;;    )
+;;   )
+
+;; TODO: declarations
+;; (defrelation recovery-token-declarations ()
+  
+;;   (and
+;;    (Telemetry_Mode_RTE)
+;;    (Telemetry_Mode_Dump_SSR)
+;;    (Delta_V)
+;;    (Engine_Burn_Early_Prep)
+;;    (Engine_Burn_Late_Prep)
+;;    (Engine_Burn)
+;;    (Engine_Shut_Down)
+;;    )
+;;   )
+
+;; TODO: declarations
+;; (defrelation safe-spacecraft-state (?sc)
+  
+;;   ;; This relation defines a safe state for the spacecraft.  This is the
+;;   ;; state that the recovery system returns to before replanning is
+;;   ;; requested.  These are taken from Doug's message
+  
+;;   (iff (spacecraft-safe ?sc)
+;;        (and
+;; 	;; Prime IRU on, backup unchanged
+;; 	(attitude_known normal_rel)
+;; 	;; accelerometer unchanged (no need to do anything here)
+;; 	;; RWA off
+;; 	(rwa-system-off)
+;; 	;; Instrument off, SSR on, RPA on
+;; 	(component-off (generic-device instr_a))
+;; 	(powered-on (generic-device ssr_a))
+;; 	(powered-on (generic-device rpa_a))
+;; 	;; EGECUs are off
+;; 	(component-off (egecu egecu_a (eged_a eged_b) (ega_a ega_b)))
+;; 	(component-off (egecu egecu_b (eged_a eged_b) (ega_a ega_b)))
+;; 	;; EGEDs off
+;; 	(driver-off (eged a))
+;; 	(driver-off (eged b))
+;; 	;; VDECU prime on, backup off
+;; 	;; I'm currently not enforcing the backup off part
+;; 	(vdecu-system-ready)
+;; 	;; HeLVD off
+;; 	(driver-off (helvd a))
+;; 	;; Helium latch valves unchanged (so we do nothing)
+;; 	;; BPLVs closed (if possible)
+;; 	(forall ?eng1 in (a b)
+;; 	   (forall ?lv in ((lv-ox ?eng1) (lv-fuel ?eng1))
+;; 	      (when (latch-valve-ok ?lv)
+;; 		(closed (latch-valve ?lv)))))
+;; 	;; BPLVDs are off
+;; 	(forall ?eng in (a b)
+;; 	   (forall ?driver in ((bplvd-ox ?eng) (bplvd-fuel ?eng))
+;; 	      (driver-off ?driver)))
+;; 	;; MEVD is off (and this presumably means that the MEVs close)
+;; 	(driver-off (mevd a))
+;; 	(driver-off (mevd b))
+;; 	;; One MPD is on, and its latch valve is open, and its cbh is on.
+;; 	;; The other one is off, closed, unchanged, respectively.  I'm
+;; 	;; going to simplify this by saying that we are in rcs control mode
+;; 	(rcs-control-loop-ready))))
+   
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; The NewMaap-Spacecraft
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; FIX:
+;;; o egecu and vdecu are not compiling correctly.
+;;;   Removing them so that the rest of the system
+;;;   loads.  Go back and repair egecu and vdecu.
+
+(defmodule newmaap-spacecraft (self)
+  (:structure
+   
+   (rtg_a radioisotope-thermal-electric-generator) ;; TODO: this one looks unfinished, and unconnected to anything else
+   ;; The rcs subsystem
+   (rcs reaction-control-system) ;; Connected, see todo
+   ;; the main engine subsystem
+   (mes main-engine-system) ;; Connected, see todo
+   ;; The RWAs
+   (rws reaction-wheels-system) ;; see spec for ports
+   ;; the two vdecus
+   (vs vdecu-system) ;; Connected, see todo
+   ;; the two egecus
+   (es egecu-system) ;; Connected, see todo
+   ;; the two IRUs sensing Cassini's attitude rate
+   (ads attitude-determination-system) ;; see spec for ports
+   ;; the delta-v measurement system consists of an accelerometer and a
+   ;; timer. 
+   (dvms delta-v-measurement-system) ;; see spec for ports
+   ;; the spacecraft dynamics
+   (dynamics spacecraft-dynamics) ;; Connected
+   ;; Placeholders for the SSR, the RPA, and the science instrument
+   ;; all generic devices ports are NOT connected
+   (ssr_a generic-device)
+   (rpa_a generic-device)
+   (instr_a generic-device)
+   ;; and the three control loops
+   ;; TODO: contorl loops?
+   (rcs-cl rcs-control-loop)
+   (rwa-cl rwa-control-loop)
+   (tvc-cl tvc-control-loop))
+  
+  (:facts
+   (and
+    ;; The connections
+    (vdecu-rcs-connections self)
+    (vdecu-me-connections self)
+    (egecu-me-connections self)
+    
+    ;; Additional facts to route torque commands to the correct rcs/rwa
+    ;; through the correct vdecu, and the facts to connect tvc
+    ;; activation/deactivation to main engine opening/closing.
+    ;; TODO
+    ;; (rcs-rwa-torque-commands)
+    ;; (tvc-activation-commands)
+    ;; Additional token definitions
+    ;; (recovery-token-definitions)
+    ;; Safing definition
+    ;; (safe-spacecraft-state cassini)
+    )
+   )
+
+  (:connections
+   ;; copied from connections.rmpl: spacecraft-dynamics-connections
+   (= (THRUST-THRSTR-A-POSITIVE-1 (DYNAMICS SELF))
+      (THRUST (THRSTR-POSITIVE-1 (CTL-THRST-POS (A (RCS SELF))))))
+   (= (THRUST-THRSTR-A-POSITIVE-2 (DYNAMICS SELF))
+      (THRUST (THRSTR-POSITIVE-2 (CTL-THRST-POS (A (RCS SELF))))))
+   (= (THRUST-THRSTR-B-POSITIVE-1 (DYNAMICS SELF))
+      (THRUST (THRSTR-POSITIVE-1 (CTL-THRST-POS (B (RCS SELF))))))
+   (= (THRUST-THRSTR-B-POSITIVE-2 (DYNAMICS SELF))
+      (THRUST (THRSTR-POSITIVE-2 (CTL-THRST-POS (B (RCS SELF))))))
+   (= (THRUST-THRSTR-A-NEGATIVE-1 (DYNAMICS SELF))
+      (THRUST (THRSTR-NEGATIVE-1 (CTL-THRST-NEG (A (RCS SELF))))))
+   (= (THRUST-THRSTR-A-NEGATIVE-2 (DYNAMICS SELF))
+      (THRUST (THRSTR-NEGATIVE-2 (CTL-THRST-NEG (A (RCS SELF))))))
+   (= (THRUST-THRSTR-B-NEGATIVE-1 (DYNAMICS SELF))
+      (THRUST (THRSTR-NEGATIVE-1 (CTL-THRST-NEG (B (RCS SELF))))))
+   (= (THRUST-THRSTR-B-NEGATIVE-2 (DYNAMICS SELF))
+      (THRUST (THRSTR-NEGATIVE-2 (CTL-THRST-NEG (B (RCS SELF))))))
+   (= (THRUST-ME_A (DYNAMICS SELF)) (THRUST (ME (A (MES SELF)))))
+   (= (THRUST-ME_B (DYNAMICS SELF)) (THRUST (ME (B (MES SELF)))))
+   (= (TORQUE-RWA_A (DYNAMICS SELF)) (TORQUE (RWA_A (RWS SELF))))
+   (= (TORQUE-RWA_B (DYNAMICS SELF)) (TORQUE (RWA_B (RWS SELF))))
+   (= (ATTITUDE-RATE (DYNAMICS SELF)) (ATTITUDE-RATE (IRU_A (ADS SELF))))
+   (= (ATTITUDE-RATE (DYNAMICS SELF)) (ATTITUDE-RATE (IRU_B (ADS SELF))))
+   (= (ACCELERATION (DYNAMICS SELF)) (ACCELERATION (ACC_A (DVMS SELF))))
+   ;; TODO: is this a cheating way to do it? should this have been in connections?
+   (vdecu-rcs-connections self)
+   (vdecu-me-connections self)
+   (egecu-me-connections self))
+
+  ;; TODO: declarations
+  ;; (:declarations
+  ;;  (and (sr-values torque-cmd)
+  ;;   (no-command torque-cmd)
+  ;;   (recovery-token-declarations)
+  ;;   (spacecraft-safe cassini)
+  ;;   ;; The following is already declared by propulsion-driver,
+  ;;   ;; however declarations aren't explicitly passed up, and
+  ;;   ;; the no-command proposition in the declaration wasn't
+   ;;   ;; used. -- BW 10/2/95
+   ;;   (no-command (cmd-in (eged a) ega))
+   ;;   (no-command (cmd-in (eged b) ega))
+   ;;   )
+   ;;  )
+  )
+
+(defmodule small-spacecraft (self)
+  (:structure
+   
+   (rcs reaction-control-system) ;; Connected, see todo
+   (vs vdecu-system) ;; Connected, see todo
+   )
+  
+  (:connections
+   (vdecu-rcs-connections self)))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Defining the command interface
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+
+;;;(defun define-commands (&optional (system *system*))
+;;;  
+;;;  ;; This function defines the commands for the NewMaap-Spacecraft
+;;;  
+;;;  (let ((*system* system))
+;;;    (new-command-table)
+;;;    ;; VDECU, EGECU, IRU and ACC commands
+;;;    (new-direct-power-reset-commands '(vdecu_a vdecu_b egecu_a egecu_b
+;;;				       iru_a iru_b acc_a 
+;;;				       rwa_a rwa_b
+;;;				       ssr_a rpa_a instr_a))
+;;;    ;; Turning on/off the timer
+;;;    (new-command '(timer-cmd-in timer_a) '(on off no-command) 'no-command)
+;;;    ;; Power commands to the CBHs, BPH, and all the drivers
+;;;    (new-power-commands '(cbh_a cbh_b bph_a) '(vdecu_a vdecu_b))
+;;;    (new-driver-commands '(
+;;;			   ;;mpvd_a mpvd_b
+;;;			   bpolvd_a bpflvd_a bpolvd_b bpflvd_b
+;;;			   mevd_a mevd_b
+;;;			   helvd_a)
+;;;			 '(vdecu_a vdecu_b))
+;;;    (new-rcs-driver-commands)
+;;;    (new-driver-commands '(eged_a eged_b) '(egecu_a egecu_b))
+;;;    ;; Valve commands to the RCS and ME valves
+;;;    (new-valve-commands '(;; The mpv commands are done separately
+;;;			  ;; mpv_a mpv_b
+;;;			  bpolv_a bpflv_a bpolv_b bpflv_b
+;;;			  ;; No direct valve command to the main engine
+;;;			  ;; valves: we are controlling them through the
+;;;			  ;; tvc control loops.
+;;;			  ;; mev_a mev_b
+;;;			  helv_a)
+;;;			'(vdecu_a vdecu_b))
+;;;    (new-rcs-valve-commands)
+;;;    ;; No torque commands to the rcs branches and the rwas.  The torque
+;;;    ;; commands are sent by the control loops.  These commands have been
+;;;    ;; replaced by the single torque-cmd, and this command get routed
+;;;    ;; to the correct place, depending on the active control loop's modes.
+;;;;;;     ;; Torque commands to the rcs branches  
+;;;;;;     (new-analog-commands 'torque-cmd-in
+;;;;;; 			 '(rcs_a rcs_b)
+;;;;;; 			 '(vdecu_a vdecu_b))
+;;;;;;     ;; Torque commands to the rwas
+;;;;;;     (new-analog-commands 'torque-cmd-in
+;;;;;; 			 '(rwa_a rwa_b)
+;;;;;; 			 nil)
+;;;    (new-command 'torque-cmd '(positive zero negative no-command)
+;;;		 'no-command)
+;;;    ;; angle commands to the gimbals
+;;;    (new-analog-commands 'gimbal-cmd-in 
+;;;			 '(ega_a ega_b)
+;;;			 '(egecu_a egecu_b))
+;;;    ;; Pyro command
+;;;    (new-pyro-commands '(vdecu_a vdecu_b))
+;;;;;;     (new-command '(fire-cmd-in me_pyro_b vdecu_a) 
+;;;;;;                  '(asserted not-asserted)
+;;;;;; 		 'not-asserted)
+;;;;;;     (new-command '(fire-cmd-in me_pyro_b vdecu_b) 
+;;;;;;                  '(asserted not-asserted)
+;;;;;; 		 'not-asserted)
+;;;    ;; Control loop commands
+;;;    (new-control-loop-commands)
+;;;    t
+;;;    )
+;;;  )
+;;;
+;;;(defun new-pyro-commands (control-units)
+;;;  
+;;;  (dolist (cu control-units)
+;;;    (new-command `(fire-cmd-in me ,cu) '(t not-asserted)
+;;;		 'not-asserted
+;;;		 `((t ((asserted (fire-cmd-in me_pyro_b ,cu))))
+;;;		   (not-asserted 
+;;;		    ((not-asserted (fire-cmd-in me_pyro_b ,cu))))))))
+;;;
+;;;(defun new-power-commands (devices control-units)
+;;;  
+;;;  ;; Creates new power commands to turn on/off each device in DEVICES
+;;;  ;; through CONTROL-UNITS
+;;;  
+;;;  (dolist (device devices)
+;;;    (dolist (cu control-units)
+;;;      (new-command `(power-cmd-in ,device ,cu) '(on off no-command)
+;;;		   'no-command))))
+;;;
+;;;(defun new-driver-commands (drivers control-units)
+;;;  
+;;;  ;; Creates the new driver commands for each driver in DRIVERS, commanded
+;;;  ;; through CONTROL-UNITS.  Currently, the only driver commands supported
+;;;  ;; are power commands.
+;;;  
+;;;  (new-power-commands drivers control-units))
+;;;
+;;;(defun new-direct-power-reset-commands (devices)
+;;;  
+;;;  ;; Creates the direct power and reset commands for each device in
+;;;  ;; DEVICES. 
+;;;  
+;;;  (dolist (device devices)
+;;;    (new-command `(power-cmd-in ,device) '(on off no-command) 'no-command)
+;;;    (new-command `(reset-cmd-in ,device) '(t not-asserted)
+;;;		 'not-asserted
+;;;		 `((t ((asserted (reset-cmd-in ,device))))
+;;;		   (not-asserted ((not-asserted (reset-cmd-in
+;;;						 ,device))))))))
+;;;(defun new-rcs-driver-commands ()
+;;;  
+;;;  ;; Defining special rcs driver commands because the rcs drivers are
+;;;  ;; called mpvd_a/b by MI but rcs_a/b by the rest of the system.
+;;;  
+;;;  (dolist (vdecu '(vdecu_a vdecu_b))
+;;;    (new-command `(power-cmd-in rcs_a ,vdecu) 
+;;;		 '(on off no-command)
+;;;		 'no-command
+;;;		 `((on ((on (power-cmd-in mpvd_a ,vdecu))))
+;;;		   (off ((off (power-cmd-in mpvd_a ,vdecu))))
+;;;		   (no-command
+;;;		    ((no-command (power-cmd-in mpvd_a ,vdecu))))))
+;;;    (new-command `(power-cmd-in rcs_b ,vdecu) 
+;;;		 '(on off no-command)
+;;;		 'no-command
+;;;		 `((on ((on (power-cmd-in mpvd_b ,vdecu))))
+;;;		   (off ((off (power-cmd-in mpvd_b ,vdecu))))
+;;;		   (no-command
+;;;		    ((no-command (power-cmd-in mpvd_b ,vdecu))))))))
+;;;
+;;;(defun new-rcs-valve-commands ()
+;;;  
+;;;  ;; Defining special rcs valve commands because the command is sent in
+;;;  ;; some odd way by the executive.
+;;;  ;;        (RCS-CMD RCS_A VDECU_A) OPEN/CLOSE
+;;;  
+;;;  (dolist (vdecu '(vdecu_a vdecu_b))
+;;;    (new-command `(rcs-cmd rcs_a ,vdecu)
+;;;		 '(open close no-command)
+;;;		 'no-command
+;;;		 `((open ((open (valve-cmd-in mpv_a ,vdecu))))
+;;;		   (close ((close (valve-cmd-in mpv_a ,vdecu))))
+;;;		   (no-command
+;;;		    ((no-command (valve-cmd-in mpv_a ,vdecu))))))
+;;;    (new-command `(rcs-cmd rcs_b ,vdecu)
+;;;		 '(open close no-command)
+;;;		 'no-command
+;;;		 `((open ((open (valve-cmd-in mpv_b ,vdecu))))
+;;;		   (close ((close (valve-cmd-in mpv_b ,vdecu))))
+;;;		   (no-command
+;;;		    ((no-command (valve-cmd-in mpv_b ,vdecu))))))))
+;;;
+;;;(defun new-valve-commands (valves control-units)
+;;;  
+;;;  ;; Creates new valve commands to open/close each valve in VALVES through
+;;;  ;; CONTROL-UNITS. 
+;;;  
+;;;  (dolist (valve valves)
+;;;    (dolist (cu control-units)
+;;;      (new-command `(valve-cmd-in ,valve ,cu) '(open close no-command)
+;;;		   'no-command))))
+;;;
+;;;(defun new-analog-commands (cmd-name devices control-units)
+;;;  
+;;;  ;; Creates new analog commands (positive, negative, zero, no-command) for
+;;;  ;; each device in DEVICES, commanded through CONTROL-UNITS.  CMD-NAME is
+;;;  ;; the name of the analog command.
+;;;  
+;;;  (if control-units
+;;;      ;; Then commanding is through the control units
+;;;      (dolist (device devices)
+;;;	(dolist (cu control-units)
+;;;	  (new-command `(,cmd-name ,device ,cu) 
+;;;		       '(positive zero negative no-command)
+;;;		       'no-command
+;;;		       (sr-command-clauses `(,cmd-name ,device ,cu)))))
+;;;    ;; Else its direct commanding
+;;;    (dolist (device devices)
+;;;      (new-command `(,cmd-name ,device)
+;;;		   '(positive zero negative no-command)
+;;;		   'no-command
+;;;		   (sr-command-clauses `(,cmd-name ,device))))))
+;;;
+;;;(defun sr-command-clauses (cmd)
+;;;  
+;;;  ;; Returns the clauses associated with each sr-command value.  Note that
+;;;  ;; we assume that when there is a command that it is always nominal.
+;;;  
+;;;  `((positive ((positive ,cmd))
+;;;	      ((nominal ,cmd))
+;;;	      ((not (no-command ,cmd))))
+;;;    (negative ((negative ,cmd))
+;;;	      ((nominal ,cmd))
+;;;	      ((not (no-command ,cmd))))
+;;;    (zero ((zero ,cmd))
+;;;	  ((nominal ,cmd))
+;;;	  ((not (no-command ,cmd))))
+;;;    (no-command ((no-command ,cmd)))))
+;;;
+;;;(defun new-control-loop-commands ()
+;;;  
+;;;  ;; This function defines all the control loop commands.  Currently, three
+;;;  ;; control loops are defined, and each control loop has a number of
+;;;  ;; components.  Commands are defined to change the modes of each of the
+;;;  ;; components. 
+;;;  
+;;;  (new-rcs-control-loop-commands)
+;;;  (new-rwa-control-loop-commands)
+;;;  (new-tvc-control-loop-commands)
+;;;  (new-command 'control-mode 
+;;;	       '(rcs rwa tvc none no-command)
+;;;	       'no-command
+;;;	       '((rcs ((activate rcs-control-loop))
+;;;		      ((deactivate rwa-control-loop))
+;;;		      ((deactivate tvc-control-loop)))
+;;;		 (rwa ((activate rwa-control-loop))
+;;;		      ((deactivate rcs-control-loop))
+;;;  		      ((deactivate tvc-control-loop)))
+;;;		 (tvc ((activate tvc-control-loop))
+;;;		      ((deactivate rcs-control-loop))
+;;;		      ((deactivate rwa-control-loop)))
+;;;		 (none ((deactivate rcs-control-loop))
+;;;		       ((deactivate rwa-control-loop))
+;;;		       ((deactivate tvc-control-loop)))
+;;;		 (no-command ((no-command rcs-control-loop))
+;;;		             ((no-command rwa-control-loop))
+;;;		             ((no-command tvc-control-loop)))))
+;;;  )
+;;;
+;;;(defun new-rcs-control-loop-commands ()
+;;;  
+;;;  ;; the commands to change the modes of the different parts of the rcs
+;;;  ;; control loop.
+;;;
+;;;  (new-command '(sensing rcs-control-loop) 
+;;;	       '(iru_a iru_b none no-command)
+;;;	       'no-command)
+;;;  (new-command '(actuating rcs-control-loop)
+;;;	       '(rcs_a rcs_b none no-command)
+;;;	       'no-command)
+;;;  (new-command '(communicating rcs-control-loop)
+;;;	       '(vdecu_a vdecu_b none no-command)
+;;;	       'no-command))
+;;;
+;;;(defun new-rwa-control-loop-commands ()
+;;;  
+;;;  ;; the commands to change the modes of the different parts of the rwa
+;;;  ;; control loop.
+;;;
+;;;  (new-command '(sensing rwa-control-loop) 
+;;;	       '(iru_a iru_b none no-command)
+;;;	       'no-command)
+;;;  (new-command '(actuating rwa-control-loop)
+;;;	       '(rwa_a rwa_b none no-command)
+;;;	       'no-command))
+;;;
+;;;(defun new-tvc-control-loop-commands ()
+;;;  
+;;;  ;; the commands to change the modes of the different parts of the rwa
+;;;  ;; control loop.
+;;;
+;;;  (new-command '(attitude-sensing tvc-control-loop)
+;;;	       '(iru_a iru_b none no-command)
+;;;	       'no-command)
+;;;  (new-command '(delta-v-sensing tvc-control-loop) 
+;;;	       '(acc_a timer_a none no-command)
+;;;	       'no-command)
+;;;  (new-command '(actuating tvc-control-loop) 
+;;;	       '(me_a me_b none no-command)
+;;;	       'no-command)
+;;;  (new-command '(communicating tvc-control-loop) 
+;;;	       '(vdecu_a vdecu_b none no-command)
+;;;	       'no-command)
+;;;  (new-command '(gimbal-communicating tvc-control-loop) 
+;;;	       '(egecu_a egecu_b none no-command)
+;;;	       'no-command)
+;;;  (new-command '(next-actuator tvc-control-loop) 
+;;;	       '(rcs_a rcs_b none no-command)
+;;;	       'no-command)
+;;;  )
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;;;;
+;;;;;; Defining the monitor interface
+;;;;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;;(defun define-monitors (&optional (system *system*))
+;;;  
+;;;  ;; Defines the monitors on the NewMaap-Spacecraft.  It also sets their
+;;;  ;; starting values to NO-DATA
+;;;  
+;;;  (let ((*system* system))
+;;;    (new-monitor-table)
+;;;    ;; Status monitors for devices whose status is directly sensed
+;;;    (new-status-monitors '(vdecu_a vdecu_b egecu_a egecu_b 
+;;;			   iru_a iru_b acc_a
+;;;			   rwa_a rwa_b
+;;;			   ssr_a rpa_a instr_a)
+;;;			 nil)
+;;;    ;; The IRUs need a special set up since they have the LOADING and
+;;;    ;; SELF-TEST-FAILURE values
+;;;    (new-iru-status-monitors '(iru_a iru_b))
+;;;    ;; Status monitors for devices whose status is sensed through a CU
+;;;    (new-status-monitors '(mpvd_a mpvd_b 
+;;;			   bpolvd_a bpflvd_a bpolvd_b bpflvd_b
+;;;			   mevd_a mevd_b
+;;;			   helvd_a)
+;;;			 '(vdecu_a vdecu_b))
+;;;    (new-status-monitors '(eged_a eged_b) '(egecu_a egecu_b))
+;;;    ;; Positions of the vdecu-controlled valves
+;;;    (new-valve-position-monitors '(bpolv_a bpflv_a bpolv_b bpflv_b)
+;;;				 '(vdecu_a vdecu_b))
+;;;    ;; Temperatures returned by the vdecus
+;;;    (new-analog-monitors 'temperature-out
+;;;			 'temperature-sign
+;;;			 '(cbh_a cbh_b meinj_a)
+;;;			 '(vdecu_a vdecu_b))
+;;;    ;; Gimbal angle monitors
+;;;    (new-analog-monitors 'angle-out
+;;;			 'angle-sign
+;;;			 '(ega_a ega_b)
+;;;			 '(egecu_a egecu_b))
+;;;    ;; RWA tachometer monitors
+;;;    (new-analog-monitors 'tachometer-count
+;;;			 'tachometer-sign
+;;;			 '(rwa_a rwa_b)
+;;;			 nil)
+;;;    ;; IRU estimated attitude rate
+;;;    (new-analog-monitors 'estimated-attitude-rate 
+;;;			 'estimated-attitude-sign
+;;;			 '(iru_a iru_b) nil)
+;;;    ;; Accelerometer delta-v-measurement
+;;;    (new-delta-v-monitor)
+;;;;;;    (new-analog-monitors 'delta-v-measurement 
+;;;;;;			 ;; Not monitoring the sign of the delta v
+;;;;;;			 ;; measurement. 
+;;;;;;			 ;; 'delta-v-sign
+;;;;;;			 nil
+;;;;;;			 '(acc_a)
+;;;;;;			 nil)
+;;;    ;; But we do want to accept the delta-v-sign message---we just ignore
+;;;    ;; it. 
+;;;    (new-monitor '(delta-v-sign acc_a)
+;;;		 '(positive zero negative no-data)
+;;;		 'no-data
+;;;		 ;; No clauses associated with the monitor's values
+;;;		 '((positive)
+;;;		   (zero)
+;;;		   (negative)
+;;;		   (no-data)))
+;;;    ;; data state monitors
+;;;    (new-data-state-monitors '(iru_a iru_b acc_a))
+;;;    )
+;;;  )
+;;;
+;;;(defun init-monitors-for-rt ()
+;;;  
+;;;  ;; This function initializes the monitors so that the initial values of
+;;;  ;; the monitors are not NO-DATA, but rather are NONE for status, and
+;;;  ;; CLOSED for valve positions.
+;;;  
+;;;  (do-ht (name monitor (monitor-table-ht *monitor-table*))
+;;;    (declare (ignore name))
+;;;    (cond ((member 'none (monitor-values monitor))
+;;;	   (setf (monitor-initial-value monitor) 'none))
+;;;	  ((member 'closed (monitor-values monitor))
+;;;	   (setf (monitor-initial-value monitor) 'closed)))))
+;;;
+;;;(defun init-monitors-for-no-rt ()
+;;;  
+;;;  ;; This function initializes the monitors so that the initial values of
+;;;  ;; the monitors are NO-DATA.
+;;;  
+;;;  (do-ht (name monitor (monitor-table-ht *monitor-table*))
+;;;    (declare (ignore name))
+;;;    (when (member 'no-data (monitor-values monitor))
+;;;      (setf (monitor-initial-value monitor) 'no-data))))
+;;;
+;;;
+;;;(defun conditional-value-wffs (values slot device cus predicate)
+;;;  
+;;;  ;; Creates the value wffs for each value in VALUES, for the predicate
+;;;  ;; (slot device cu), where cu is in CUS.  If the value is NO-DATA, then
+;;;  ;; no wff is created.  The idea is to conditionalize the above predicate
+;;;  ;; on the status of the control unit.  PREDICATE is a predicate
+;;;  ;; that gets applied to (slot device cu) to generate an additional
+;;;  ;; consequent conjunct.
+;;;  
+;;;  (let ((result nil))
+;;;    (dolist (value values)
+;;;      (let ((wffs nil))
+;;;	(unless (eq value 'no-data)
+;;;	  ;; create the empty wff for no-data
+;;;	  (dolist (cu cus)
+;;;	    ;; conditionalize it on the status of the control unit, and
+;;;	    ;; create the proposition with the control unit in there
+;;;	    (if predicate
+;;;		(push `(implies (ready (status-out ,cu))
+;;;				(and (,value (,slot ,device ,cu))
+;;;				     (,predicate (,slot ,device ,cu))))
+;;;		      wffs)
+;;;	      (push `(implies (ready (status-out ,cu))
+;;;			      (,value (,slot ,device ,cu)))
+;;;		    wffs))))
+;;;	(push (list value (cons 'and wffs)) result)))
+;;;    result))
+;;;
+;;;
+;;;(defun get-consistency-wff (values slot device cus predicate)
+;;;  
+;;;  ;; Gets the consistency wff corresponding to values.  The idea is to
+;;;  ;; prevent distinct VALUES being asserted (into the next state, though
+;;;  ;; the next state itself is added elsewhere).
+;;;  
+;;;  (let ((wff nil))
+;;;    (dolist (cu cus)
+;;;      (let ((cu-wff nil))
+;;;	(do* ((remaining-values values (cdr remaining-values))
+;;;	      (value (car remaining-values) (car remaining-values))) 
+;;;	    ((null (cdr remaining-values)))
+;;;	  (unless (eq (car remaining-values) 'no-data)
+;;;	    (dolist (val (cdr remaining-values))
+;;;	      (unless (eq val 'no-data)
+;;;		(push `(or (not (,value (,slot ,device ,cu)))
+;;;			   (not (,val (,slot ,device ,cu))))
+;;;		      cu-wff)))))
+;;;	(when cu-wff
+;;;	  (if (> (length cu-wff) 1)
+;;;	      (push 'and cu-wff)
+;;;	    (setq cu-wff (car cu-wff)))
+;;;	  (if predicate
+;;;	      (push `(implies (,predicate (,slot ,device ,cu))
+;;;			      ,cu-wff)
+;;;		    wff)
+;;;	    (push cu-wff wff)))))
+;;;    (when wff
+;;;      (push 'and wff))
+;;;    wff))
+;;;	  
+;;;			   
+;;;      
+;;;
+;;;(defun new-status-monitors (devices cus)
+;;;  
+;;;  ;; Creates the status monitors for DEVICES that are sensed through CUS.
+;;;  ;; If CUS is empty, then it means that the status is sensed directly.
+;;;  
+;;;  (dolist (device devices)
+;;;    (if cus
+;;;	(new-monitor `(status-out ,device)
+;;;		     '(ready none no-data)
+;;;		     'no-data
+;;;		     (conditional-value-wffs 
+;;;		      '(ready none no-data)
+;;;		      'status-out
+;;;		      device
+;;;		      cus
+;;;		      nil))
+;;;      (new-monitor `(status-out ,device) '(ready none no-data) 'no-data))))
+;;;
+;;;(defun new-iru-status-monitors (irus)
+;;;  
+;;;  ;; Creates the status monitors for IRUS.
+;;;  
+;;;  (dolist (iru irus)
+;;;    (new-monitor `(status-out ,iru)
+;;;		 '(ready loading self-test-failure none no-data)
+;;;		 'no-data)))
+;;;
+;;;(defun new-data-state-monitors (devices)
+;;;  
+;;;  ;; Creates a data-state monitor for each device in DEVICES.  The possible
+;;;  ;; values of this monitor are low, nominal, high, invalid, and no-data.
+;;;  ;; Nominal is translated to legal, no-data to nothing, and the rest to
+;;;  ;; illegal. 
+;;;  
+;;;  (dolist (device devices)
+;;;    (let ((mname `(data-state ,device)))
+;;;      (new-monitor mname
+;;;		   '(low nominal high invalid no-data)
+;;;		   'no-data
+;;;		   `((low (illegal ,mname))
+;;;		     (nominal (legal ,mname))
+;;;		     (high (illegal ,mname))
+;;;		     (invalid (illegal ,mname))
+;;;		     (no-data)))
+;;;      ;; adding a data-sign monitor that does nothing
+;;;      (new-monitor `(data-sign ,device)
+;;;		   '(negative zero positive no-data)
+;;;		   'no-data
+;;;		   '((negative)
+;;;		     (zero)
+;;;		     (positive)
+;;;		     (no-data))))))
+;;;
+;;;(defun new-valve-position-monitors (valves cus)
+;;;  
+;;;  ;; Creates the position monitors for each valve in VALVES.  The position
+;;;  ;; is reported through each control unit in CUS.
+;;;  
+;;;  (dolist (valve valves)
+;;;    (new-monitor `(position-out ,valve)
+;;;		 '(open closed no-data)
+;;;		 'no-data
+;;;		 (conditional-value-wffs
+;;;		  '(open closed no-data)
+;;;		  'position-out
+;;;		  valve
+;;;		  cus
+;;;		  ;; Don't need this valid-data predicate since it creates
+;;;		  ;; all sorts of problems...
+;;;		  ;;'valid-data
+;;;		  nil))))
+;;;
+;;;(defun new-analog-monitors (type sign-type devices cus)
+;;;  
+;;;  ;; creates a new analog monitor.  TYPE is the monitor name for
+;;;  ;; low/nominal/high, while SIGN-TYPE is the monitor name for
+;;;  ;; positive/zero/negative.  Both of them create clauses for TYPE.
+;;;  
+;;;  (dolist (device devices)
+;;;    (if cus
+;;;	(progn
+;;;	  ;; create the monitor for low/nominal/high.  Call it TYPE
+;;;	  (new-monitor `(,type ,device)
+;;;		       '(low nominal high no-data)
+;;;		       'no-data
+;;;		       (conditional-value-wffs
+;;;			'(low nominal high no-data)
+;;;			type
+;;;			device
+;;;			cus
+;;;			;; Leaving in the valid-data predicate can lead to
+;;;			;; problems. 
+;;;			;;'valid-data
+;;;			nil))
+;;;	  (when sign-type
+;;;	    ;; Call the monitor SIGN-TYPE, but generate clauses for TYPE
+;;;	    (new-monitor `(,sign-type ,device)
+;;;		       '(positive zero negative no-data)
+;;;		       'no-data
+;;;		       (conditional-value-wffs
+;;;			'(positive zero negative no-data)
+;;;			type
+;;;			device
+;;;			cus
+;;;			;; Leaving in the valid-data predicate can lead to
+;;;			;; problems 
+;;;			;;'valid-data
+;;;			nil))))
+;;;      (new-analog-monitor type sign-type device))))
+;;;
+;;;(defun new-delta-v-monitor ()
+;;;  
+;;;  ;; creates a new analog monitor.  TYPE is the monitor name for
+;;;  ;; low/nominal/high, while SIGN-TYPE is the monitor name for
+;;;  ;; positive/zero/negative.  Both of them create clauses for TYPE.
+;;;  
+;;;  (let ((mname '(delta-v-measurement acc_a)))
+;;;    (new-monitor mname
+;;;		 '(low nominal high no-data)
+;;;		 'no-data
+;;;		 ;; Removed the valid-data information
+;;;		 `((low (implies (active (control-loop tvc-control-loop))
+;;;				 (low ,mname)))
+;;;		   (nominal (implies (active (control-loop tvc-control-loop))
+;;;				     (nominal ,mname)))
+;;;		   (high (implies (active (control-loop tvc-control-loop))
+;;;				  (high ,mname)))
+;;;		   ;; the no-data wff is NIL
+;;;		   (no-data)))))
+;;;
+;;;(defun new-analog-monitor (type sign-type device)
+;;;  
+;;;  ;; Creates one or two new monitors for an analog signal.  TYPE is used to
+;;;  ;; generate the low/nominal/high monitor, while SIGN-TYPE is used to
+;;;  ;; generate the positive/negative/zero monitor.
+;;;  
+;;;  (let ((mname `(,type ,device))
+;;;	(sname (when sign-type `(,sign-type ,device))))
+;;;    (new-monitor mname
+;;;		 '(low nominal high no-data)
+;;;		 'no-data
+;;;		 ;; Removed the valid-data information
+;;;		 `((low (low ,mname))
+;;;		   (nominal (nominal ,mname))
+;;;		   (high (high ,mname))
+;;;		   ;; the no-data wff is NIL
+;;;		   (no-data)))
+;;;    (when sign-type
+;;;      ;; Call the monitor SNAME, but generate clauses for MNAME
+;;;      (new-monitor sname
+;;;		 '(positive zero negative no-data)
+;;;		 'no-data
+;;;		 ;; Removed the valid-data predicate
+;;;		 `((positive (positive ,mname))
+;;;		   (zero (zero ,mname))
+;;;		   (negative (negative ,mname))
+;;;		   ;; the no-data wff is NIL
+;;;		   (no-data))))))
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;;;;
+;;;;;; Defining proposition monitors
+;;;;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;;(defun define-proposition-monitors ()
+;;;  
+;;;  ;; Defines all proposition monitors for the NewMaap spacecraft.
+;;;  
+;;;  (setf (system-proposition-monitors *system*) nil)
+;;;  ;; Define the monitors for the status of the IRUs
+;;;  (define-value-monitor
+;;;      '(status-out iru_a)
+;;;      '(none loading ready self-test-failure)
+;;;    'status
+;;;    'iru_a
+;;;    nil)
+;;;  (define-value-monitor
+;;;      '(status-out iru_b)
+;;;      '(none loading ready self-test-failure)
+;;;    'status
+;;;    'iru_b
+;;;    nil)
+;;;  (new-proposition-monitor 
+;;;   '(((me-failed a) (health-state me_a failed)))
+;;;   '(health-state me_a ok))
+;;;  (new-proposition-monitor 
+;;;   '(((me-failed b) (health-state me_b failed)))
+;;;   '(health-state me_b ok))
+;;;  (new-proposition-monitor
+;;;   '(((me-burning a) (status me_a burning)))
+;;;   '(status me_a idle))
+;;;  (new-proposition-monitor
+;;;   '(((me-burning b) (status me_b burning)))
+;;;   '(status me_b idle))
+;;;  (new-proposition-monitor
+;;;   '(((over-heated (main-engine (me a))) (temperature-state me_a high)))
+;;;   '(temperature-state me_a nominal))
+;;;  (new-proposition-monitor
+;;;   '(((over-heated (main-engine (me b))) (temperature-state me_b high)))
+;;;   '(temperature-state me_a nominal))
+;;;  (new-proposition-monitor
+;;;   '(((active (control-loop tvc-control-loop)) (control-mode me tvc)))
+;;;   '(control-mode me none))
+;;;  (new-proposition-monitor
+;;;   '(((active (control-loop rcs-control-loop)) (control-mode ac rcs))
+;;;     ((active (control-loop rwa-control-loop)) (control-mode ac rwa))
+;;;     ;; Here's a hack: if the TVC control loop is active, we're assuming
+;;;     ;; that the control mode is RCS.  This should make the executive
+;;;     ;; happy...!
+;;;     ((active (control-loop tvc-control-loop)) (control-mode ac rcs)))
+;;;   '(control-mode ac none))   
+;;;  ;; Could add a pyro-isolation for me_a which is always off
+;;;  (new-proposition-monitor
+;;;   '(((closed (pyro-valve-normally-closed (pyro-ox b)))
+;;;      (pyro-isolation me_b on))
+;;;     ((closed (pyro-valve-normally-closed (pyro-fuel b)))
+;;;      (pyro-isolation me_b on)))
+;;;   '(pyro-isolation me_b off))
+;;;  )
+;;;
+;;;(defun define-value-monitor (variable values slot object default)
+;;;  
+;;;  ;; Defines a proposition monitor that is created out of VARIABLE.  For
+;;;  ;; each value in VALUES, the propositions are (value variable).  The
+;;;  ;; corresponding value is (slot object value).  DEFAULT is the default
+;;;  ;; value. 
+;;;  
+;;;  (let ((alist nil))
+;;;    (dolist (value values)
+;;;      (push `((,value ,variable) (,slot ,object ,value)) alist))
+;;;    (new-proposition-monitor alist default *system*)))
+

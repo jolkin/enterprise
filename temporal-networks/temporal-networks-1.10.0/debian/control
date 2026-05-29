@@ -1,0 +1,16 @@
+Source: temporal-networks
+Section: unknown
+Priority: optional
+Maintainer: Cameron Pittman <cameronp@mit.edu>
+Build-Depends: debhelper-compat (= 13)
+Standards-Version: 4.5.1
+Homepage: https://gitlab.com/mit-mers/enterprise/libs
+Vcs-Browser: https://gitlab.com/mit-mers/enterprise/libs
+Vcs-Git: https://gitlab.com/mit-mers/enterprise/libs.git
+Rules-Requires-Root: no
+
+Package: temporal-networks
+Architecture: all
+Depends: ${misc:Depends}
+Description: <insert up to 60 chars description>
+ <insert long description, indented with spaces>

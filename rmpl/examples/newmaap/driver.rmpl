@@ -1,0 +1,898 @@
+;;; -*- Mode:Common-Lisp; -*-
+
+(in-package :newmaap)
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Generic Driver Construction Macro
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; This file defines a general macro for constructing drivers.  
+;;; It is used to generate the mpd, mevd, hevd and bplvd.  It was
+;;; developed to support the frequent changes in a spacecraft's
+;;; specification, and is crucial to rapid prototyping, and
+;;; experimentation with different hardware architectures.
+
+;;; Drivers can be generated that drive arbitrary mixtures of
+;;; different numbers of different device and sensor types.
+
+;;; Devices include drivers for valves, heaters, rcs-branches and analog
+;;; devices, with a mixture of latched and unlatched devices.  
+
+;;; Sensors include position and analog signal sensors.
+;;; (This macro should be generalized to more cleanly support
+;;;  the full set of generic command types).
+
+;;; This code is built up in a modular fashion, making it
+;;; relatively easy to add new device and sensor types.  
+
+;;; The file is broken into three parts:
+
+;;; o Relations defining the driver behavior for each type of device
+;;;   or sensor being driven, in different driver modes.
+
+;;; o Relations defining the driver's composite behavior in different modes.
+
+;;; o Component model for the generic propulsion driver.
+
+;;;   THE READER SHOULD START AT THE BOTTOM WITH PROPULSION-DRIVER
+;;;   DEFCOMPONENT AND WORK UP.
+
+;;;   See the file mpl.doc for a summary of the constructs provided by
+
+;;;   Livingston's Model-based Programming Language.
+
+;;;   Listed on the web under engines - fault-protection, and
+;;;   fault-protection library - general.
+
+;;;   see rcs.lisp and me.lisp for uses of this macro.
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Things to Do:
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; o Presuming the commented change to unlatched valves works,
+;;;   then make the same change to unlatched heaters.
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Driver Behaviors for Different Device Types
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; Relations describing the driver behavior for each devices.
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Latch Valves
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;; Passes open/close commands to latch valves.
+
+;; (defrelation driver-latch-valve-attributes (?name ?latch-valve)
+;;   ;; Driver attributes pertaining to latch valve.
+;;   (and (open-close-command (cmd-in ?name ?latch-valve))
+;;        (open-close-command (cmd-out ?name ?latch-valve))))
+
+(defmacro driver-ready-commanding-latch-valve (?name ?latch-valve)
+  ;; Pass latch command, to be latched by the valve.
+  `(oc-equal (,(intern (format nil "CMD-OUT-~A" ?latch-valve)) ,?name)
+             (,(intern (format nil "CMD-IN-~A" ?latch-valve)) ,?name)))
+
+(defmacro driver-off-commanding-latch-valve (?name ?latch-valve)
+   ;; Latch command not passed.
+  `(no-command (,(intern (format nil "CMD-OUT-~A" ?latch-valve)) ,?name)))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Unlatched Valves
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; Latches the valve open/close commands and continuously signals the
+;;; valve.  State is latched within the driver with:
+
+;;;  (cmd-state ?name ?valve) 
+
+;;; and output with:
+
+;;;  (signal-out ?name ?valve)
+
+;; (defrelation driver-valve-attributes (?name ?valve)
+;;   ;; Driver attributes pertaining to unlatched valve.
+;;   (and (open-close-command (cmd-in ?name ?valve))
+;;        (open-close-values (cmd-state ?name ?valve))
+;;        (open-close-values (signal-out ?name ?valve))))
+
+;; TODO: initialization
+;; (defrelation driver-valve-initializations (?name ?valve)
+;;   ;; Until commanded, valves start driven closed.
+;;   (close (cmd-state ?name ?valve)))
+
+;;; The following model delayed the command signal going through the
+;;; driver by one state transition.  In this case the unlatched valve
+;;; would change its mode instantaneously.  Instead ....
+;(defrelation driver-ready-commanding-valve (?name ?valve)
+;  ;; Latch any new commands in cmd-state, and
+;  ;; output cmd-state to the valve
+;  
+;  (and 
+;   (oc-latch-command (cmd-state ?name ?valve)
+;		     (cmd-in ?name ?valve))
+;   (oc-equal (signal-out ?name ?valve)
+;	     (cmd-state ?name ?valve))))
+
+;;; Instead ...The following model propagates the command signal from input
+;;; to output instantaneously, and the unlatched valve takes on state
+;;; transition to change its mode.  This allows the elimination of
+;;; dependent modes for the thruster valves.  If this works we can do the
+;;; same thing for unlatched heaters.
+(defmacro driver-ready-commanding-valve (?name ?valve)
+  ;; Latch any new commands in cmd-state, and
+  ;; output cmd-state to the valve
+  
+  `(and 
+    (oc-latch-command (,(intern (format nil "CMD-STATE-~A" ?valve)) ,?name)
+                      (,(intern (format nil "CMD-IN-~A" ?valve)) ,?name))
+    (mpl-if (no-command (,(intern (format nil "CMD-IN-~A" ?valve)) ,?name))
+            (oc-equal (,(intern (format nil "SIGNAL-OUT-~A" ?valve)) ,?name)
+                      (,(intern (format nil "CMD-STATE-~A" ?valve)) ,?name))
+            (oc-equal (,(intern (format nil "SIGNAL-OUT-~A" ?valve)) ,?name)
+                      (,(intern (format nil "CMD-IN-~A" ?valve)) ,?name)))))
+
+(defmacro driver-off-commanding-valve (?name ?valve)
+  ;; Latched cmd-state is reset to closed, and
+  ;; valve output signal IMMEDIATELY falls to closed.
+  
+  `(and (rmpl/lib/automata/shared-meta:next
+          (close (,(intern (format nil "CMD-STATE-~A" ?valve)) ,?name)))
+        (close (,(intern (format nil "SIGNAL-OUT-~A" ?valve)) ,?name))))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Unlatched Heaters
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; Latches the heater on/off commands and signals the heater.
+
+;; (defrelation driver-heater-attributes (?name ?heater)
+;;   ;; Driver attributes pertaining to unlatched heater
+;;   (and (on-off-command (cmd-in ?name ?heater))
+;;        (on-off-values (cmd-state ?name ?heater))
+;;        (on-off-values (signal-out ?name ?heater))))
+
+;; TODO: initialization
+;; (defrelation driver-heater-initializations (?name ?heater)
+;;   ;; Until commanded, heater starts driven off
+;;   (off (cmd-state ?name ?heater)))
+
+(defmacro driver-ready-commanding-heater (?name ?heater)
+  ;; Latch any new commands in cmd-state, and
+  ;; output cmd-state to the heater.
+  
+  `(and
+    ;; TODO: this does not look right to me, should be cmd-state based on the comments.
+    (of-latch-command (,(intern (format nil "SIGNAL-OUT-~A" ?heater)) ,?name)
+                      (,(intern (format nil "CMD-IN-~A" ?heater)) ,?name))
+    (of-equal (,(intern (format nil "SIGNAL-OUT-~A" ?heater)) ,?name)
+              (,(intern (format nil "CMD-STATE-~A" ?heater)) ,?name))))
+
+(defmacro driver-off-commanding-heater (?name ?heater)
+  ;; Latched cmd-state is reset to off, and
+  ;; heater output signal IMMEDIATELY falls to off.
+  
+  `(and (rmpl/lib/automata/shared-meta:next
+          (off (,(intern (format nil "CMD-STATE-~A" ?heater)) ,?name)))
+        (off (,(intern (format nil "SIGNAL-OUT-~A" ?heater)) ,?name))))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Latched Analog Device
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;; Passes analog commands to latched devices.
+
+;; (defrelation driver-latched-analog-device-attributes 
+;;     (?name ?analog-device)
+
+;;   ;; Driver attributes pertaining to analog device.
+
+;;   (and (sr-command (cmd-in ?name ?analog-device))
+;;        (sr-command (cmd-out ?name ?analog-device))))
+
+;; (defrelation driver-latched-analog-device-declarations 
+;;     (?name ?analog-device)
+
+;;   ;; Driver declarations pertaining to analog device.
+
+;;   (and (no-command (cmd-in ?name ?analog-device))
+;;        (no-command (cmd-out ?name ?analog-device))))
+
+(defmacro driver-ready-commanding-latched-analog-device 
+    (?name ?analog-device)
+
+  ;; Pass analog command, to be latched by the analog device.
+
+  `(sr-equal (,(intern (format nil "CMD-OUT-~A" ?analog-device)) ,?name)
+             (,(intern (format nil "CMD-IN-~A" ?analog-device)) ,?name)))
+
+(defmacro driver-off-commanding-latched-analog-device 
+    (?name ?analog-device)
+
+  ;; Latched analog command not passed.
+
+  `(no-command (,(intern (format nil "CMD-OUT-~A" ?analog-device)) ,?name)))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Unlatched RCS Torque Commands
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; Translates RCS torque commands to thruster latch valve
+;;; opening and closing signals.
+
+;;; **Replaced 1/2 with positive/negative in all the following - PN**
+
+;; (defrelation driver-rcs-branch-attributes (?name ?rcs-branch)
+;;   ;; Driver attributes pertaining to unlatched rcs branch
+;;   (and (sr-command (cmd-in ?name (torque ?rcs-branch)))
+;;        (open-close-values
+;; 	(cmd-state ?name (thrst-vlv ?rcs-branch positive)))
+;;        (open-close-values
+;; 	(signal-out ?name (thrst-vlv ?rcs-branch positive)))
+;;        (open-close-values
+;; 	(cmd-state ?name (thrst-vlv ?rcs-branch negative)))
+;;        (open-close-values
+;; 	(signal-out ?name (thrst-vlv ?rcs-branch negative)))))
+
+;; (defrelation driver-rcs-branch-declarations (?name ?rcs-branch)
+;;   ;; Driver declarations pertaining to unlatched rcs branch
+;;   (no-command (cmd-in ?name (torque ?rcs-branch))))
+
+;; TODO: initialization
+;; (defrelation driver-rcs-branch-initializations (?name ?rcs-branch)
+;;   ;; Until commanded, thruster valves start driven closed
+;;   (and (close (cmd-state ?name (thrst-vlv ?rcs-branch positive)))
+;;        (close (cmd-state ?name (thrst-vlv ?rcs-branch negative)))))
+
+(defmacro rcs-torque-cmd-to-valve-states (?name ?rcs-branch)
+
+  ;; Translate a new torque command to thruster valve states.
+
+  `(and
+    (mpl-when (positive (,(intern (format nil "CMD-IN-TORQUE-~A" ?rcs-branch)) ,?name))
+              (and (rmpl/lib/automata/shared-meta:next
+                     (open (,(intern (format nil "CMD-STATE-THRST-VLV-~A-POSITIVE" ?rcs-branch)) ,?name))) 
+                   (rmpl/lib/automata/shared-meta:next
+                     (close (,(intern (format nil "CMD-STATE-THRST-VLV-~A-NEGATIVE" ?rcs-branch)) ,?name)))))
+
+    (mpl-when (negative (,(intern (format nil "CMD-IN-TORQUE-~A" ?rcs-branch)) ,?name))
+              (and (rmpl/lib/automata/shared-meta:next
+                     (close (,(intern (format nil "CMD-STATE-THRST-VLV-~A-POSITIVE" ?rcs-branch)) ,?name)))
+                   (rmpl/lib/automata/shared-meta:next
+                     (open (,(intern (format nil "CMD-STATE-THRST-VLV-~A-NEGATIVE" ?rcs-branch)) ,?name)))))
+
+    ;;   and close all thruster valves for zero torque.
+    (mpl-when (zero (,(intern (format nil "CMD-IN-TORQUE-~A" ?rcs-branch)) ,?name))
+              (and (rmpl/lib/automata/shared-meta:next
+                     (close (,(intern (format nil "CMD-STATE-THRST-VLV-~A-POSITIVE" ?rcs-branch)) ,?name)))
+                   (rmpl/lib/automata/shared-meta:next
+                     (close (,(intern (format nil "CMD-STATE-THRST-VLV-~A-NEGATIVE" ?rcs-branch)) ,?name)))))))
+
+(defmacro driver-ready-commanding-rcs-thrusters (?name ?rcs-branch)
+
+  ;; Output latched cmd-states to the thruster valves, 
+  ;; translate any new commands to thruster valve settings,
+  ;; and latch in cmd-states.
+
+  `(and (oc-equal (,(intern (format nil "SIGNAL-OUT-THRST-VLV-~A-POSITIVE" ?rcs-branch)) ,?name)
+                  (,(intern (format nil "CMD-STATE-THRST-VLV-~A-POSITIVE" ?rcs-branch)) ,?name))
+        (oc-equal (,(intern (format nil "SIGNAL-OUT-THRST-VLV-~A-NEGATIVE" ?rcs-branch)) ,?name)
+                  (,(intern (format nil "CMD-STATE-THRST-VLV-~A-NEGATIVE" ?rcs-branch)) ,?name))
+
+        ;; Convert the new command to next valve states.
+        (mpl-unless (no-command (,(intern (format nil "CMD-IN-TORQUE-~A" ?rcs-branch)) ,?name))
+                    (rcs-torque-cmd-to-valve-states ,?name ,?rcs-branch))
+        
+        ;; No new command, sustain current valve states
+        (mpl-when (no-command (,(intern (format nil "CMD-IN-TORQUE-~A" ?rcs-branch)) ,?name))
+                  (and (oc-sustain 
+                        (,(intern (format nil "CMD-STATE-THRST-VLV-~A-POSITIVE" ?rcs-branch)) ,?name))
+                       (oc-sustain
+                        (,(intern (format nil "CMD-STATE-THRST-VLV-~A-NEGATIVE" ?rcs-branch)) ,?name))))))
+
+(defmacro driver-off-commanding-rcs-thrusters (?name ?rcs-branch)
+
+  ;; Latched thruster-valve-states are reset to closed, and
+  ;; thruster valve output signals IMMEDIATELY fall to closed.
+  `(and
+    (rmpl/lib/automata/shared-meta:next
+      (close (,(intern (format nil "CMD-STATE-THRST-VLV-~A-POSITIVE" ?rcs-branch))
+               ,?name)))
+    (close (,(intern (format nil "SIGNAL-OUT-THRST-VLV-~A-POSITIVE" ?rcs-branch))
+             ,?name))
+    (rmpl/lib/automata/shared-meta:next
+      (close (,(intern (format nil "CMD-STATE-THRST-VLV-~A-NEGATIVE" ?rcs-branch))
+               ,?name)))
+    (close (,(intern (format nil "SIGNAL-OUT-THRST-VLV-~A-NEGATIVE" ?rcs-branch))
+             ,?name))))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Analog Sensing
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;; Passes out analog sensor measurements.
+
+;; (defrelation driver-analog-signal-attributes 
+;;     (?name ?analog-signal)
+;;   ;; Driver attributes pertaining to sensed analog signal.
+;;   (and (sr-values (analog-in ?name ?analog-signal))
+;;        (sr-values (analog-out ?name ?analog-signal))))
+
+;; (defrelation driver-analog-signal-declarations
+;;     (?name ?analog-signal)
+;;   ;; Driver declarations pertaining to sensed analog signal.
+;;   (and (valid-data (analog-out ?name ?analog-signal))
+;;        (valid-data (analog-in ?name ?analog-signal))))
+
+(defmacro driver-ready-analog-sensing (?name ?analog-signal)
+  ;; Pass up analog data.
+  `(valid-sr-equal (,(intern (format nil "ANALOG-OUT-~A" ?analog-signal)) ,?name)
+                  (,(intern (format nil "ANALOG-IN-~A" ?analog-signal)) ,?name)))
+
+(defmacro driver-off-analog-sensing (?name ?analog-signal)
+  ;; analog data, no longer passed.
+  `(not (valid-data (,(intern (format nil "ANALOG-OUT-~A" ?analog-signal)) ,?name))))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Valve Position Sensing
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; Passes out valve position sensor measurements.
+
+;; (defrelation driver-sensed-position-attributes 
+;;     (?name ?sensed-position)
+;;   ;; Driver attributes pertaining to sensed position.
+;;   (and (open-closed-values (position-in ?name ?sensed-position))
+;;        (open-closed-values (position-out ?name ?sensed-position))))
+
+;; (defrelation driver-sensed-position-declarations
+;;     (?name ?sensed-position)
+;;   ;; Driver declarations pertaining to sensed position.
+;;   (and (valid-data (position-out ?name ?sensed-position))
+;;        (valid-data (position-in ?name ?sensed-position))))
+
+(defmacro driver-ready-sensing-position (?name ?sensed-position)
+  ;; Pass up sensed valve position data.
+  `(valid-ocd-equal (,(intern (format nil "POSITION-OUT-~A" ?sensed-position)) ,?name)
+                    (,(intern (format nil "POSITION-IN-~A" ?sensed-position)) ,?name)))
+
+(defmacro driver-off-sensing-position (?name ?sensed-position)
+  ;; Valve position data, no longer passed.
+  `(not (valid-data (,(intern (format nil "POSITION-OUT-~A" ?sensed-position)) ,?name))))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Composite Driver Behavior in Different Modes
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; A) Behavior pertaining to passing of commands.
+
+(defmacro driver-commanding-ready
+    (?name ?latch-valves ?valves ?heaters 
+     ?latched-analog-devices ?rcs-branches)
+
+  ;; Manage command outputs when the driver is ready
+  ;; Commands are passed to latched devices, driver latches states for
+  ;; unlatched devices, and continuously outputs latched states.
+
+  `(and
+    (forall ?latch-valve in ,?latch-valves
+      (driver-ready-commanding-latch-valve ,?name ?latch-valve))
+    (forall ?valve in ,?valves
+      (driver-ready-commanding-valve ,?name ?valve))
+    (forall ?heater in ,?heaters
+      (driver-ready-commanding-heater ,?name ?heater))
+    (forall ?device in ,?latched-analog-devices
+      (driver-ready-commanding-latched-analog-device ,?name ?device))
+    (forall ?rcs-branch in ,?rcs-branches
+      (driver-ready-commanding-rcs-thrusters ,?name ?rcs-branch))))
+
+(defmacro driver-commanding-off 
+    (?name ?latch-valves ?valves ?heaters 
+	   ?latched-analog-devices ?rcs-branches)
+
+  ;; Manage command outputs when the driver goes off.
+  ;; ... no commands are passed, driver's latched states are lost,
+  ;; and unlatched devices immediately go off.
+
+  `(and
+    (forall ?latch-valve in ,?latch-valves
+      (driver-off-commanding-latch-valve ,?name ?latch-valve))
+    (forall ?valve in ,?valves
+      (driver-off-commanding-valve ,?name ?valve))
+    (forall ?heater in ,?heaters
+      (driver-off-commanding-heater ,?name ?heater))
+    (forall ?device in ,?latched-analog-devices
+      (driver-off-commanding-latched-analog-device ,?name ?device))
+    (forall ?rcs-branch in ,?rcs-branches
+      (driver-off-commanding-rcs-thrusters ,?name ?rcs-branch))))
+
+;;; B) Behavior pertaining to passing measurements and state.
+
+(defmacro driver-data-passed
+    (?name ?analog-signals ?sensed-positions)
+
+  ;; Passes along driver status and sensor outputs when the driver is ready.
+
+  `(and
+    (ready (status-out ,?name))
+    (forall ?analog-signal in ,?analog-signals
+      (driver-ready-analog-sensing ,?name ?analog-signal))
+    (forall ?sensed-position in ,?sensed-positions
+      (driver-ready-sensing-position ,?name ?sensed-position))))
+
+(defmacro driver-data-invalid (?name ?analog-signals ?sensed-positions)
+
+  ;; Manage driver status and sensor outputs when the driver goes off.
+
+  `(and
+    (none (status-out ,?name))
+    (forall ?analog-signal in ,?analog-signals
+      (driver-off-analog-sensing ,?name ?analog-signal))
+    (forall ?sensed-position in ,?sensed-positions
+      (driver-off-sensing-position ,?name ?sensed-position))))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Propulsion Driver Model
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; Note: Unlatched devices (heaters and thrust valves)
+;;; immediately turn off when power is lost.
+;;; Note: For unlateched devices the driver uses an internal state
+;;; variable to latch the commanding state for that device.  This
+;;; state variable is used to generate a continuous output signal
+;;; to the driven device.
+;;;   o the output signal goes immediately low when the driver goes
+;;;     off.
+
+;;;   o When the driver is on and a command comes in there
+;;;     is a one state delay before the unlatched device's change state,
+;;;     to be consistent with the behavior of the latched valves.
+
+(defmacro propulsion-driver-template (component-name
+                                      ?latch-valves ?valves ?heaters
+                                      ?latched-analog-devices ?rcs-branches
+                                      ?analog-signals ?sensed-positions)
+  (let ((latch-valves
+         (loop :for ?latch-valve :in ?latch-valves
+            :collect `(,(intern (format nil "CMD-IN-~A" ?latch-valve))
+                        :type open-close-command)
+            :collect `(,(intern (format nil "CMD-OUT-~A" ?latch-valve))
+                        :type open-close-command)))
+        (valves
+         (loop :for ?valve :in ?valves
+            :collect `(,(intern (format nil "CMD-IN-~A" ?valve))
+                        :type open-close-command)
+            :collect `(,(intern (format nil "CMD-STATE-~A" ?valve))
+                        :type open-close-values)
+            :collect `(,(intern (format nil "SIGNAL-OUT-~A" ?valve))
+                        :type open-close-values)))
+        (heaters
+         (loop :for ?heater :in ?heaters
+            :collect `(,(intern (format nil "CMD-IN-~A" ?heater))
+                        :type on-off-command)
+            :collect `(,(intern (format nil "CMD-STATE-~A" ?heater))
+                        :type on-off-values)
+            :collect `(,(intern (format nil "SIGNAL-OUT-~A" ?heater))
+                        :type on-off-values)))
+        (latched-analog-devices
+         (loop :for ?device :in ?latched-analog-devices
+            :collect `(,(intern (format nil "CMD-IN-~A" ?device))
+                        :type sr-command)
+            :collect `(,(intern (format nil "CMD-OUT-~A" ?device))
+                        :type sr-command)))
+        (rcs-branches
+         (loop :for ?rcs-branch :in ?rcs-branches
+            :collect `(,(intern (format nil "CMD-IN-TORQUE-~A" ?rcs-branch))
+                        :type sr-command)
+            :collect `(,(intern (format nil "CMD-STATE-THRST-VLV-~A-POSITIVE" ?rcs-branch))
+                        :type open-close-values)
+            :collect `(,(intern (format nil "SIGNAL-OUT-THRST-VLV-~A-POSITIVE" ?rcs-branch))
+                        :type open-close-values)
+            :collect `(,(intern (format nil "CMD-STATE-THRST-VLV-~A-NEGATIVE" ?rcs-branch))
+                        :type open-close-values)
+            :collect `(,(intern (format nil "SIGNAL-OUT-THRST-VLV-~A-NEGATIVE" ?rcs-branch))
+                        :type open-close-values)))
+        (analog-signals
+         (loop :for ?analog-signal :in ?analog-signals
+            :collect `(,(intern (format nil "ANALOG-IN-~A" ?analog-signal))
+                        :type valid-sr-values)
+            :collect `(,(intern (format nil "ANALOG-OUT-~A" ?analog-signal))
+                        :type valid-sr-values)))
+        (sensed-positions
+         (loop :for ?sensed-position :in ?sensed-positions
+            :collect `(,(intern (format nil "POSITION-IN-~A" ?sensed-position))
+                        :type valid-open-closed-values)
+            :collect `(,(intern (format nil "POSITION-OUT-~A" ?sensed-position))
+                        :type valid-open-closed-values))))
+
+    `(defcomponent ,component-name (?name)
+       (:interface
+        ;; Command the driver on/off, and acknowledge status (Ready/none) ...
+        (power-cmd-in
+         :type on-off-command)
+        (status-out
+         :type status-values)
+
+        ,@latch-valves
+        ,@valves
+        ,@heaters
+        ,@latched-analog-devices
+        ,@rcs-branches
+        ,@analog-signals
+        ,@sensed-positions)
+
+       ;; TODO: declarations of predicate on locations...
+       ;; Declare predicates.
+       ;; (:declarations
+       ;;  (and
+       ;;   ;; **added two new predicates DRIVER-OFF and DRIVER-ON.  Their use is
+       ;;   ;; to syntactically simplify specification of the state of the driver.
+       ;;   ;; It assumes that drivers are different iff they have different NAMES.
+       ;;   ;; I've also added DRIVER-OK - PN**
+       ;;   (driver-on ?name)
+       ;;   (driver-off ?name)
+       ;;   (driver-ok ?name)))
+
+       ;; (:background
+       ;;  ;; TODO: this model defines that predicate...
+       ;;  :model (and
+       ;;          ;; **the definitions of driver-on, driver-off, and driver-ok - PN**
+       ;;          (iff (driver-on ?name)
+       ;;               (on (propulsion-driver ?name ?latch-valves ?valves ?heaters
+       ;;                                      ?latched-analog-devices ?rcs-branches
+       ;;                                      ?analog-signals ?sensed-positions)))
+       ;;          (iff (driver-off ?name)
+       ;;               (or 
+       ;;                (off (propulsion-driver ?name ?latch-valves ?valves ?heaters
+       ;;                                        ?latched-analog-devices ?rcs-branches
+       ;;                                        ?analog-signals ?sensed-positions))
+       ;;                (powered-off-and-failed
+       ;;                 (propulsion-driver ?name ?latch-valves ?valves ?heaters
+       ;;                                    ?latched-analog-devices ?rcs-branches
+       ;;                                    ?analog-signals ?sensed-positions))))
+       ;;          (iff (driver-ok ?name)
+       ;;               (or 
+       ;;                (on (propulsion-driver 
+       ;;                     ?name ?latch-valves ?valves ?heaters
+       ;;                     ?latched-analog-devices ?rcs-branches
+       ;;                     ?analog-signals ?sensed-positions))
+       ;;                (off (propulsion-driver 
+       ;;                      ?name ?latch-valves ?valves ?heaters
+       ;;                      ?latched-analog-devices ?rcs-branches
+       ;;                      ?analog-signals ?sensed-positions)))))
+       ;;  ;; TODO: initially on cmd-state and initial-mode
+       ;;  :initial-mode off
+       ;;  :initially
+       ;;  (and 
+       ;;   (forall ?valve in ?valves
+       ;;     (driver-valve-initializations ?name ?valve))
+       ;;   (forall ?heater in ?heaters
+       ;;     (driver-heater-initializations ?name ?heater))
+       ;;   (forall ?rcs-branch in ?rcs-branches
+       ;;     (driver-rcs-branch-initializations ?name ?rcs-branch))))
+
+       (:modes
+        (off
+         ;; Mode in which the MPD has been commanded to be off.
+         ;; Note: The latch valve maintains its state during power off.
+         :type :ok-mode
+         :model (and (driver-commanding-off ?name ,?latch-valves ,?valves
+                                            ,?heaters ,?latched-analog-devices
+                                            ,?rcs-branches) 
+                     (driver-data-invalid ?name ,?analog-signals
+                                          ,?sensed-positions)) 
+         :transitions ((off.turn-on
+                        :when (on (power-cmd-in ?name))
+                        :next (on)
+                        ;;:cost 1
+                        )))
+        (on
+         ;; Driver on -- immediately ready to sense and command.
+         :type :ok-mode
+         :model (and (driver-commanding-ready ?name ,?latch-valves ,?valves ,?heaters
+                                              ,?latched-analog-devices ,?rcs-branches)
+                     (driver-data-passed ?name ,?analog-signals ,?sensed-positions))
+         :transitions ((on.turn-off
+                        :when (off (power-cmd-in ?name))
+                        :next (off)
+                        ;;:cost 1
+                        )))
+        
+        (unexpectedly-off
+         ;; Driver has spontaneously turned off -- can try to turn it back on.  
+         ;; Note: Haven't modeled that resets might fail.
+         :type :fault-mode
+         ;; **Increased the probability to .001 - PN**
+         :probability 0.001
+         :model (and (driver-commanding-off ?name ,?latch-valves ,?valves
+                                            ,?heaters ,?latched-analog-devices
+                                            ,?rcs-branches)  
+                     (driver-data-invalid ?name ,?analog-signals ,?sensed-positions)) 
+         :transitions ((unexpectedly-off.turn-on
+                        :when (on (power-cmd-in ?name))
+                        :next (on)
+                        ;;:cost 1
+                        )
+                       ;; **added the following transition - PN**
+                       (unexpectedly-off.turn-off
+                        :when (off (power-cmd-in ?name))
+                        :next (powered-off-and-failed)
+                        ;;:cost 1
+                        )))
+        (hard-off
+         ;; Driver has spontaneously turned off, and is completely
+         ;; dead -- can't turn back on.
+         :type :fault-mode
+         ;; **Increased the probability to .0001 - PN**
+         :probability 0.0001
+         :model (and
+                 (driver-commanding-off ?name ,?latch-valves ,?valves ,?heaters
+                                        ,?latched-analog-devices ,?rcs-branches)  
+                 (driver-data-invalid ?name ,?analog-signals ,?sensed-positions))
+         ;; **added the following transition - PN**
+         :transitions ((hard-off.turn-off
+                        :when (off (power-cmd-in ?name))
+                        :next (powered-off-and-failed)
+                        ;;:cost 1
+                        )))
+        ;; ;; **added a new mode - PN**
+        (powered-off-and-failed
+         ;; The driver has failed and has now been powered off
+         :type :fault-mode
+         :probability 0.00001
+         :model (and
+                 (driver-commanding-off ?name ,?latch-valves ,?valves ,?heaters
+                                        ,?latched-analog-devices ,?rcs-branches)  
+                 (driver-data-invalid ?name ,?analog-signals ,?sensed-positions))
+         ;; No transitions are possible from this mode.  The idea is that once
+         ;; its put in this mode, you don't do anything with it.
+         )))))
+
+
+;; (defcomponent Propulsion-Driver (?name ?latch-valves ?valves ?heaters
+;; 				       ?latched-analog-devices ?rcs-branches
+;; 				       ?analog-signals ?sensed-positions)
+
+;;   ;; Parameters:
+;;   ;; ?name - the name of the Propulsion driver.
+;;   ;; ?latch-valves - names of all latch valves being commanded.
+;;   ;; ?valves - Names of all non-latched valves being commanded.
+;;   ;; ?heaters - Names of all heaters being commanded.
+;;   ;; ?latched-analog-devices - Names of all latched analog devices
+;;   ;; being commanded. 
+;;   ;; ?rcs-branches - Names of RCS branches being commanded (one or none).
+
+;;   ;; ?sensed-positions - names of sensed valve positions being passed through.
+;;   ;; ?analog-signals - names of analog signals being passed through.
+  
+;;   ;; Inputs/Outputs:
+;;   ;;
+;;   ;;   Commands from the control unit (CU):
+;;   ;;   (power-cmd-in ?name): 
+;;   ;;      Turns on or off the driver (ON, OFF, NO-COMMAND). 
+;;   ;;   (cmd-in ?name ?device): 
+;;   ;;      Commands device's state.  
+;;   ;;      If ?device is a valve then (OPEN, CLOSE or NO-COMMAND).  
+;;   ;;      If ?device is a heater, then (ON, OFF, NO-COMMAND). I
+;;   ;;      If ?device is latched analog, then (type sr-values or NO-COMMAND). I
+;;   ;;      If ?device is (torque ?rcs-branch)
+;;   ;;         then commands (OPEN/CLOSE) the thruster valves of branch to
+;;   ;;         produce the specified torque.  Torque is positive, negative  
+;;   ;;         or zero.  (In reality a set of values in the interval (-1.0
+;;   ;;         to 1.0 nm)). 
+;;   ;;
+;;   ;;   Outputs to the CU:
+;;   ;;
+;;   ;;   (status-out ?name) 
+;;   ;;      Indicates whether or not the driver is on and ready.
+;;   ;;      Of type status-values (READY or NONE).
+  
+;;   ;;   (analog-out ?name ?analog-signal)
+;;   ;;      Analog signals, of type sr-values.  Maintains VALID-DATA
+;;   ;;      predicate. 
+;;   ;;
+;;   ;;   (position-out ?name ?sensed-position)
+;;   ;;      Position measurement, of type oc-values.  Maintains VALID-DATA
+;;   ;;      predicate. 
+;;   ;;
+;;   ;; Commands and signals going out to device being driven:
+;;   ;;   (cmd-out ?name ?device): 
+;;   ;;      Passes a discrete command to device, for a device that is able
+;;   ;;      to latch its command (currently latch valves and 
+;;   ;;      latched-analog-devices).
+
+;;   ;;   (signal-out ?name ?device): 
+;;   ;;      Uses a continuous signal to command a device, for a device
+;;   ;;      that is unable to latch its command (currently valves,
+;;   ;;      thruster valves and heaters).
+  
+;;   ;; Signals coming in from devices being driven:
+;;   ;;   (analog-in ?name ?analog-signal)
+;;   ;;      Analog measurement, of type sr-values.  Supplies VALID-DATA
+;;   ;;      predicate. 
+;;   ;;   (position-in ?name ?sensed-position)
+;;   ;;      Valve position measurement, of on-off-values  Supplies VALID-DATA
+;;   ;;      predicate. 
+  
+;;   ;; Parameter type information:
+;;   (:attributes
+;;    (and 
+;;     ;; Command the driver on/off, and acknowledge status (Ready/none) ...
+;;     (on-off-command (power-cmd-in ?name))
+;;     (status-values (status-out ?name))
+;;     (forall ?latch-valve in ?latch-valves
+;; 	    (driver-latch-valve-attributes ?name ?latch-valve))
+;;     (forall ?valve in ?valves
+;; 	    (driver-valve-attributes ?name ?valve))
+;;     (forall ?heater in ?heaters
+;; 	    (driver-heater-attributes ?name ?heater))
+;;    (forall ?device in ?latched-analog-devices
+;; 	   (driver-latched-analog-device-attributes ?name ?device))
+;;    (forall ?rcs-branch in ?rcs-branches
+;; 	    (driver-rcs-branch-attributes ?name ?rcs-branch))
+;;     (forall ?analog-signal in ?analog-signals
+;; 	    (driver-analog-signal-attributes ?name ?analog-signal))
+;;     (forall ?sensed-position in ?sensed-positions
+;; 	    (driver-sensed-position-attributes ?name ?sensed-position))))
+
+;;   ;; Declare predicates.
+;;   (:declarations
+;;    (and
+;;     (forall ?device in ?latched-analog-devices
+;; 	(driver-latched-analog-device-declarations ?name ?device))
+;;     (forall ?rcs-branch in ?rcs-branches
+;; 	    (driver-rcs-branch-declarations ?name ?rcs-branch))
+;;     (forall ?analog-signal in ?analog-signals
+;; 	    (driver-analog-signal-declarations ?name ?analog-signal)) 
+;;     (forall ?sensed-position in ?sensed-positions
+;; 	    (driver-sensed-position-declarations ?name ?sensed-position))
+;;     ;; **added two new predicates DRIVER-OFF and DRIVER-ON.  Their use is
+;;     ;; to syntactically simplify specification of the state of the driver.
+;;     ;; It assumes that drivers are different iff they have different NAMES.
+;;     ;; I've also added DRIVER-OK - PN**
+;;     (driver-on ?name)
+;;     (driver-off ?name)
+;;     (driver-ok ?name)
+;;     )
+;;    )  
+;;   (:background
+;;    :model (and
+;; 	   ;; **the definitions of driver-on, driver-off, and driver-ok - PN**
+;; 	   (iff (driver-on ?name)
+;; 		(on (propulsion-driver ?name ?latch-valves ?valves ?heaters
+;; 				       ?latched-analog-devices ?rcs-branches
+;; 				       ?analog-signals ?sensed-positions)))
+;; 	   (iff (driver-off ?name)
+;; 		(or 
+;; 		 (off (propulsion-driver ?name ?latch-valves ?valves ?heaters
+;; 					 ?latched-analog-devices ?rcs-branches
+;; 					 ?analog-signals ?sensed-positions))
+;; 		 (powered-off-and-failed
+;; 		  (propulsion-driver ?name ?latch-valves ?valves ?heaters
+;; 				     ?latched-analog-devices ?rcs-branches
+;; 				     ?analog-signals ?sensed-positions))))
+;; 	   (iff (driver-ok ?name)
+;; 		(or 
+;; 		 (on (propulsion-driver 
+;; 		      ?name ?latch-valves ?valves ?heaters
+;; 		      ?latched-analog-devices ?rcs-branches
+;; 		      ?analog-signals ?sensed-positions))
+;; 		 (off (propulsion-driver 
+;; 		       ?name ?latch-valves ?valves ?heaters
+;; 		       ?latched-analog-devices ?rcs-branches
+;; 		       ?analog-signals ?sensed-positions)))))
+;;    :initial-mode off
+;;    :initially
+;;    (and 
+;;     (forall ?valve in ?valves
+;; 	    (driver-valve-initializations ?name ?valve))
+;;     (forall ?heater in ?heaters
+;; 	    (driver-heater-initializations ?name ?heater))
+;;     (forall ?rcs-branch in ?rcs-branches
+;; 	    (driver-rcs-branch-initializations ?name ?rcs-branch))))
+;;   (off
+;;    ;; Mode in which the MPD has been commanded to be off.
+;;    ;; Note: The latch valve maintains its state during power off.
+;;    :type :ok-mode
+;;    :model (and (driver-commanding-off ?name ?latch-valves ?valves
+;; 				      ?heaters ?latched-analog-devices
+;; 				      ?rcs-branches) 
+;; 	       (driver-data-invalid ?name ?analog-signals
+;; 				    ?sensed-positions)) 
+;;    :transitions ((turn-on :when (on (power-cmd-in ?name))
+;; 			  :next on
+;; 			  :cost 1)))
+;;   (on
+;;    ;; Driver on -- immediately ready to sense and command.
+;;    :type :ok-mode
+;;    :model (and (driver-commanding-ready ?name ?latch-valves ?valves ?heaters
+;; 					?latched-analog-devices ?rcs-branches)
+;; 	       (driver-data-passed ?name ?analog-signals ?sensed-positions))
+;;    :transitions ((turn-off
+;; 		  :when (off (power-cmd-in ?name))
+;; 		  :next off
+;; 		  :cost 1)))
+  
+;;   (unexpectedly-off
+;;    ;; Driver has spontaneously turned off -- can try to turn it back on.  
+;;    ;; Note: Haven't modeled that resets might fail.
+;;    :type :fault-mode
+;;    ;; **Increased the probability to .001 - PN**
+;;    :probability 0.001
+;;    :model (and (driver-commanding-off ?name ?latch-valves ?valves
+;; 				      ?heaters ?latched-analog-devices
+;; 				      ?rcs-branches)  
+;; 	       (driver-data-invalid ?name ?analog-signals ?sensed-positions)) 
+;;    :transitions ((turn-on
+;; 		  :when (on (power-cmd-in ?name))
+;; 		  :next on
+;; 		  :cost 1)
+;; 		 ;; **added the following transition - PN**
+;; 		 (turn-off
+;; 		  :when (off (power-cmd-in ?name))
+;; 		  :next powered-off-and-failed
+;; 		  :cost 1))
+;;    )
+;;   (hard-off
+;;    ;; Driver has spontaneously turned off, and is completely
+;;    ;; dead -- can't turn back on.
+;;    :type :fault-mode
+;;    ;; **Increased the probability to .0001 - PN**
+;;    :probability 0.0001
+;;    :model (and
+;; 	   (driver-commanding-off ?name ?latch-valves ?valves ?heaters
+;; 				  ?latched-analog-devices ?rcs-branches)  
+;; 	   (driver-data-invalid ?name ?analog-signals ?sensed-positions))
+;;    ;; **added the following transition - PN**
+;;    :transitions ((turn-off
+;; 		  :when (off (power-cmd-in ?name))
+;; 		  :next powered-off-and-failed
+;; 		  :cost 1))
+;;    )
+;;   ;; **added a new mode - PN**
+;;   (powered-off-and-failed
+;;    ;; The driver has failed and has now been powered off
+;;    :type :fault-mode
+;;    :probability 0.00001
+;;    :model (and
+;; 	   (driver-commanding-off ?name ?latch-valves ?valves ?heaters
+;; 				  ?latched-analog-devices ?rcs-branches)  
+;; 	   (driver-data-invalid ?name ?analog-signals ?sensed-positions))
+;;    ;; No transitions are possible from this mode.  The idea is that once
+;;    ;; its put in this mode, you don't do anything with it.
+;;    )
+;;   )

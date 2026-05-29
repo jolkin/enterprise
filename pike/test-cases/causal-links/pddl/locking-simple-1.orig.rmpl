@@ -1,0 +1,16 @@
+class Thing {
+  primitive method go() [2, 4];
+}
+
+
+
+class Main {
+  Thing th;
+  
+  method run() {
+    parallel {
+      th.go();
+      th.go();
+    }
+  }
+} 

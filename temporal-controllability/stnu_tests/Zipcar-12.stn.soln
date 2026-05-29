@@ -1,0 +1,43 @@
+NIL
+
+((#<SIMPLE-TEMPORAL-CONSTRAINT
+    #<Printer Error, obj=#x10000000af9: No methods applicable for generic function
+#<STANDARD-GENERIC-FUNCTION NAME> with args (NIL) of classes (NULL)>>
+  :LB)
+ (#<SIMPLE-CONTINGENT-TEMPORAL-CONSTRAINT
+    from: #<TEMPORAL-EVENT
+            ID-5778096c-1240-4d7b-ae16-d8bd8ab3b6da>, to: #<TEMPORAL-EVENT
+                                                            ID-864ff8af-0e42-4700-aa8b-64c973c7f5cc>, network: G6917>
+  :UB)
+ (#<SIMPLE-TEMPORAL-CONSTRAINT
+    #<Printer Error, obj=#x10000000af9: No methods applicable for generic function
+#<STANDARD-GENERIC-FUNCTION NAME> with args (NIL) of classes (NULL)>>
+  :LB)
+ (#<SIMPLE-CONTINGENT-TEMPORAL-CONSTRAINT
+    from: #<TEMPORAL-EVENT
+            ID-4aa2a14b-6d60-4b5b-a843-ba2fe8b104f5>, to: #<TEMPORAL-EVENT
+                                                            ID-962ee294-cf87-4ee1-bf0b-dd33cc1d5bc8>, network: G6917>
+  :UB)
+ (#<SIMPLE-TEMPORAL-CONSTRAINT
+    #<Printer Error, obj=#x10000000af9: No methods applicable for generic function
+#<STANDARD-GENERIC-FUNCTION NAME> with args (NIL) of classes (NULL)>>
+  :LB)
+ (#<SIMPLE-CONTINGENT-TEMPORAL-CONSTRAINT
+    from: #<TEMPORAL-EVENT
+            ID-d3a326ec-5475-40d3-a9de-dd910c7a06c1>, to: #<TEMPORAL-EVENT
+                                                            ID-e985711f-6d42-4ae2-aebb-cecd503d2bc1>, network: G6917>
+  :UB)
+ (#<SIMPLE-TEMPORAL-CONSTRAINT
+    #<Printer Error, obj=#x10000000af9: No methods applicable for generic function
+#<STANDARD-GENERIC-FUNCTION NAME> with args (NIL) of classes (NULL)>>
+  :LB)
+ (#<SIMPLE-CONTINGENT-TEMPORAL-CONSTRAINT
+    from: #<TEMPORAL-EVENT
+            ID-a57edfda-375f-4a40-ada6-b59dd61c3d46>, to: #<TEMPORAL-EVENT
+                                                            ID-6dbfefef-d446-4f88-a8fc-475e60db41c5>, network: G6917>
+  :UB)
+ (#<SIMPLE-TEMPORAL-CONSTRAINT
+    from: #<TEMPORAL-EVENT
+            ID-a57edfda-375f-4a40-ada6-b59dd61c3d46>, to: #<TEMPORAL-EVENT
+                                                            ID-f562f7b2-0cf7-4069-bd1c-60f24e4eba42>, network: G6917>
+  :UB))

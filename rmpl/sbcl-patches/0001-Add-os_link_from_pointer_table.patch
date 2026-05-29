@@ -1,0 +1,110 @@
+From d0ad5ff770f7b8edb2e75a7f13cd7d3abe1bd288 Mon Sep 17 00:00:00 2001
+From: Eric Timmons <etimmons@mit.edu>
+Date: Wed, 28 Oct 2020 12:09:20 -0400
+Subject: [PATCH 1/4] Add os_link_from_pointer_table
+
+Move the linkage table filling for shrinkwrapped executables into its own
+function.
+---
+ src/runtime/coreparse.c | 25 +------------------------
+ src/runtime/os-common.c | 27 +++++++++++++++++++++++++++
+ src/runtime/runtime.h   |  2 ++
+ 3 files changed, 30 insertions(+), 24 deletions(-)
+
+diff --git a/src/runtime/coreparse.c b/src/runtime/coreparse.c
+index be5f0a5bf..c5b1b1dac 100644
+--- a/src/runtime/coreparse.c
++++ b/src/runtime/coreparse.c
+@@ -727,30 +727,7 @@ process_directory(int count, struct ndir_entry *entry,
+                (uword_t)&lisp_code_start, (uword_t)&lisp_code_end,
+                varyobj_free_pointer);
+ #endif
+-        // Prefill the Lisp linkage table so that shrinkwrapped executables which link in
+-        // all their C library dependencies can avoid linking with -ldl.
+-        // All data references are potentially needed because aliencomp doesn't emit
+-        // SAP-REF-n in a way that admits elision of the linkage entry. e.g.
+-        //     MOV RAX, [#x20200AA0] ; some_c_symbol
+-        //     MOV RAX, [RAX]
+-        // might be rendered as
+-        //     MOV RAX, some_c_symbol(%rip)
+-        // but that's more of a change to the asm instructions than I'm comfortable making;
+-        // whereas "CALL linkage_entry_for_f" -> "CALL f" is quite straightforward.
+-        // (Rarely would a jmp indirection be used; maybe for newly compiled code?)
+-        lispobj* ptr = &lisp_linkage_values;
+-        gc_assert(ptr);
+-        int entry_index = 0;
+-        int count;
+-        extern int lisp_linkage_table_n_prelinked;
+-        count = lisp_linkage_table_n_prelinked = *ptr++;
+-        for ( ; count-- ; entry_index++ ) {
+-            boolean datap = *ptr == (lispobj)-1; // -1 can't be a function address
+-            if (datap)
+-                ++ptr;
+-            arch_write_linkage_table_entry(entry_index, (void*)*ptr++, datap);
+-        }
+-
++        os_link_from_pointer_table(&lisp_linkage_values);
+         // unprotect the pages
+         os_protect((void*)VARYOBJ_SPACE_START, varyobj_space_size, OS_VM_PROT_ALL);
+     } else
+diff --git a/src/runtime/os-common.c b/src/runtime/os-common.c
+index 501f68af9..6d9abe994 100644
+--- a/src/runtime/os-common.c
++++ b/src/runtime/os-common.c
+@@ -16,6 +16,7 @@
+ #include "sbcl.h"
+ #include "globals.h"
+ #include "runtime.h"
++#include "gc-assert.h"
+ #include "genesis/config.h"
+ #include "genesis/constants.h"
+ #include "genesis/cons.h"
+@@ -148,6 +149,32 @@ os_sem_destroy(os_sem_t *sem)
+  * table entry for each element of REQUIRED_FOREIGN_SYMBOLS.
+  */
+ 
++void os_link_from_pointer_table(lispobj* table_ptr)
++{
++    // Prefill the Lisp linkage table so that shrinkwrapped executables which link in
++    // all their C library dependencies can avoid linking with -ldl.
++    // All data references are potentially needed because aliencomp doesn't emit
++    // SAP-REF-n in a way that admits elision of the linkage entry. e.g.
++    //     MOV RAX, [#x20200AA0] ; some_c_symbol
++    //     MOV RAX, [RAX]
++    // might be rendered as
++    //     MOV RAX, some_c_symbol(%rip)
++    // but that's more of a change to the asm instructions than I'm comfortable making;
++    // whereas "CALL linkage_entry_for_f" -> "CALL f" is quite straightforward.
++    // (Rarely would a jmp indirection be used; maybe for newly compiled code?)
++    gc_assert(table_ptr);
++    int entry_index = 0;
++    int count;
++    extern int lisp_linkage_table_n_prelinked;
++    count = lisp_linkage_table_n_prelinked = *table_ptr++;
++    for ( ; count-- ; entry_index++ ) {
++        boolean datap = *table_ptr == (lispobj)-1; // -1 can't be a function address
++        if (datap)
++            ++table_ptr;
++        arch_write_linkage_table_entry(entry_index, (void*)*table_ptr++, datap);
++    }
++}
++
+ #ifndef LISP_FEATURE_WIN32
+ void *
+ os_dlsym_default(char *name)
+diff --git a/src/runtime/runtime.h b/src/runtime/runtime.h
+index f751fc0b5..d5243a857 100644
+--- a/src/runtime/runtime.h
++++ b/src/runtime/runtime.h
+@@ -404,6 +404,8 @@ extern char *copied_string (char *string);
+ # define GENCGC_IS_PRECISE 0
+ #endif
+ 
++void os_link_from_pointer_table(lispobj *table_ptr);
++
+ void *os_dlsym_default(char *name);
+ 
+ struct lisp_startup_options {
+-- 
+2.28.0
+

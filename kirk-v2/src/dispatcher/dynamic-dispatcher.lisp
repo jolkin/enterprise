@@ -1,0 +1,338 @@
+;;;; A dynamic dispatcher largely based on event-dispatcher. A key difference is that we wait as
+;;;; long as possible to send events to the driver. This allows contingent events to preempt free
+;;;; event execution
+;;;;
+;;;; The scheduler follows the semantics of variable-delay controllability (VDC) checking in our
+;;;; response to contingent events. The execution range of contingent events in the commitments is
+;;;; not necessarily representative of the /possible/ range of observations. This is due to the
+;;;; "worst-case scenario" behavior of VDC. As a result we:
+;;;;
+;;;; 1. Buffer contingent responses to their lower bounds (as given by the commitments)
+;;;; 2. Imagine that contingent events occur at their upper bounds if we have not received an
+;;;;    observation by then
+
+(in-package #:kirk-v2/dispatcher)
+
+(defclass dynamic-dispatcher (dispatcher)
+  ((%scheduler)
+   (start-timestamp
+    :initform nil
+    :accessor start-timestamp-of
+    :documentation "Track the start time of dispatching")
+   (epsilon
+    :initarg :epsilon
+    :initform 0.01
+    :reader epsilon-of
+    :documentation
+    "Used to compare current time with execution time for an event. We'll send a free event to the
+     driver to be executed when it's within epsilon time units of its lower bound. An epsilon of 0
+     will execute events at the exact lower bounds. You may want a small epsilon to account for a
+     lag in execution, eg. from sending a ROS message or an HTTP POST.")
+   (tolerance
+    :initarg :tolerance
+    :initform 0.1
+    :reader tolerance-of
+    :documentation "Will give this tolerance to the scheduler")
+   (rted-invalidated-p
+    :initform nil
+    :accessor rted-invalidated-p
+    :documentation "Marks whether the current decision might have been preempted by a contingent event")
+   (history
+    :initform (make-hash-table :test #'equal)
+    :accessor history-of
+    :documentation
+    "Maps events to the times at which they were dispatched to the driver. This is not the same as
+     scheduler assignments!")
+   (optimistic-p
+    :initarg :optimistic
+    :initform nil
+    :reader is-optimistic
+    :documentation
+    "Should the dispatcher try to rewrite the VDC STNU after receiving early contingent events, with the
+     goal of finding a new VDC STNU that is also controllable and has a shorter overall makespan.
+     Defaults to `nil'")
+   (verbose
+    :initarg :verbose
+    :initform nil
+    :accessor verbosep
+    :documentation "Display a lot of debug info")
+   (%last-message
+    :initform ""
+    :accessor last-message
+    :documentation "Track the last message printed so we don't spam the terminal with `print-when-verbose'"))
+  (:documentation
+   "An online dispatcher that sends events to a driver to be executed and updates a schedule as
+    contingent events are observed. Assume the driver is the thing that's actually capable of
+    sending instructions to an agent to be executed immediately. This dispatcher can differentiate
+    between normal events and noop events. Noop events won't be sent to the driver, and will instead
+    simply result in an updated schedule."))
+
+(defmethod initialize-instance :after ((dispatcher dynamic-dispatcher) &key (plan nil))
+  (when (not (null plan)) (init-scheduler dispatcher plan)))
+
+(defmethod init-scheduler ((dispatcher dynamic-dispatcher) plan)
+  (setf (slot-value dispatcher '%scheduler)
+        (make-instance 'sched:dynamic-scheduler :state-plan plan
+                                                :tolerance (tolerance-of dispatcher)
+                                                :verbose (verbosep dispatcher))))
+
+(defmethod observe-event! ((dispatcher dynamic-dispatcher) event-id)
+  "A contingent event has been seen and we need to update the schedule accordingly. Mark the
+   current RTED invalidated
+
+   Returns - bool success"
+  (let* ((scheduler (scheduler-of dispatcher))
+         (assignments (sched:partial-assignments scheduler))
+         (optimistic-p (is-optimistic dispatcher))
+         (clock (clock-of dispatcher))
+         (elapsed-time (time:timestamp-difference (exec:clock-timestamp clock)
+                                                  (start-timestamp-of dispatcher))))
+
+    (multiple-value-bind (success-p already-executed early-ctg-event)
+        (update-schedule! dispatcher event-id elapsed-time)
+
+      (when (and (not success-p)
+                 (not early-ctg-event)
+                 (not optimistic-p))
+        ;; we couldn't make this observation
+        (return-from observe-event! nil))
+
+      ;; the user wants to try to rewrite the STNU
+      (when (and early-ctg-event optimistic-p)
+        ;; we'll try to create a new scheduler with the new STNU
+        (print-when-verbose dispatcher "Attempting optimistic update with ~A at ~A~%" event-id elapsed-time)
+        (let ((new-vdc-stnu (sched:rewrite-stnu scheduler event-id elapsed-time)))
+          (if (not (null new-vdc-stnu))
+              (multiple-value-bind (controllable-p fdc-stnu full-rev-graph gamma)
+                  (sched:is-delay-controllable scheduler new-vdc-stnu)
+
+                (declare (ignore full-rev-graph gamma))
+                (if controllable-p
+                    ;; the new STNU is controllable! let's use it because it can't be any worse than the
+                    ;; old one
+                    (let* ((new-scheduler (make-instance 'sched:dynamic-scheduler
+                                                         :vdc-stnu new-vdc-stnu
+                                                         :tolerance (tolerance-of dispatcher)
+                                                         :verbose (verbosep dispatcher)))
+                           (commitments (sched:get-commitments new-scheduler))
+                           (normalized-lower-bound-event-id (format nil "++LOWER-~A-REWOL++" event-id))
+                           (normalized-lower-bound-event-time (first (gethash (list normalized-lower-bound-event-id nil) commitments))))
+
+                      ;; get the new scheduler up to speed. this h-t of partial assignments won't
+                      ;; include the ctg event that was just observed
+                      (maphash #'(lambda (past-event-id time)
+                                   (sched:update-schedule! new-scheduler past-event-id time))
+                               assignments)
+
+                      ;; now that we're sure the new scheduler is good and up to speed, commit it
+                      (setf (scheduler-of dispatcher) new-scheduler)
+
+                      ;; in case the assignment to the old scheduler was buffered, update the
+                      ;; schedule again for both the contingent event and its normalized lower
+                      ;; bound. set the normalized lower bound to its lower bound. we aren't using
+                      ;; the dispatcher method for `update-schedule!' because we want to be sure the
+                      ;; new scheduler
+                      (update-schedule! dispatcher normalized-lower-bound-event-id normalized-lower-bound-event-time)
+                      (update-schedule! dispatcher event-id elapsed-time))
+
+                    ;; (setf (gethash normalized-lower-bound-event-id (history-of dispatcher))
+                    ;;       normalized-lower-bound-event-time)
+                    ;; (setf (gethash event-id (history-of dispatcher)) elapsed-time)
+
+                    (print-when-verbose dispatcher "Optimistic update failed: not controllable~%")))
+              (print-when-verbose dispatcher "Optimistic update failed: could not rewrite STNU~%"))))
+
+      ;; force the dispatcher to ask for a new decision because the schedule has been updated
+      ;; TODO why does this not actually invalidate the RTED? or why do we get a bad RTED on the next tick?
+      ;; (setf (rted-invalidated-p dispatcher) t)
+
+      ;; let the caller know scheduling was successful
+      t)))
+
+(defmethod update-schedule! ((dispatcher dynamic-dispatcher) event-id elapsed-time)
+  "Try to schedule an event
+
+   Returns: (values recorded already-executed was-early)"
+  (let ((scheduler (scheduler-of dispatcher)))
+    (multiple-value-bind (recorded-p already-executed too-early too-late early-ctg-event inf-delay)
+        (sched:update-schedule! scheduler event-id elapsed-time)
+      (if (not recorded-p)
+          (print-when-verbose dispatcher "~A not scheduled: ~A~%" event-id
+                              (cond (already-executed "already executed")
+                                    (too-early "too early")
+                                    (too-late "too late")
+                                    (inf-delay "γ = ∞")))
+          (progn
+            (setf (gethash event-id (history-of dispatcher)) elapsed-time)
+            (print-when-verbose dispatcher "~A execution confirmed~%" event-id)))
+      (values recorded-p already-executed early-ctg-event))))
+
+(defmethod waiting? ((dispatcher dynamic-dispatcher))
+  "Are we waiting for a contingent event to arrive? When can we expect them?
+
+   Returns:
+    (list (values event-name (list lower-bound upper-bound)))"
+  (let ((scheduler (scheduler-of dispatcher)))
+    (sched:waiting-for-ctg scheduler)))
+
+(defmethod all-events ((dispatcher dynamic-dispatcher))
+  "Get all the events in this temporal problem. Includes executed and unexecuted events. Events are
+   not guaranteed to be listed in ascending temporal order.
+
+   Returns a list of (list string contingent-p)"
+  (alex:hash-table-keys (sched:get-commitments (scheduler-of dispatcher))))
+
+(defmethod commitments ((dispatcher dynamic-dispatcher))
+  (sched:get-commitments (scheduler-of dispatcher)))
+
+(defstruct dispatch-status
+  message
+  next-rted)
+
+(defmethod run-dispatcher ((dispatcher dynamic-dispatcher))
+  "Ask the scheduler which events should be sent to the driver to be executed"
+  (let* ((clock (clock-of dispatcher))
+         ;; allocate a status object outside the dispatch loop
+         (start-stamp (exec:clock-timestamp clock))
+         (status (make-dispatch-status)))
+
+    (setf (start-timestamp-of dispatcher) start-stamp)
+
+    ;; run until `tick' says we don't have any more events to dispatch
+    ;; TODO is this going to block other calls? eg. observe-event!?
+    (loop :while (tick dispatcher status))))
+
+(defmethod tick ((dispatcher dynamic-dispatcher) status)
+  "The logic for deciding what to dispatch next. Use a mailbox to communicate with a driver. The
+   procedure is as follows:
+
+    1. See if we have a message from the driver confirming execution. If so, update the schedule
+    2. Get the next decision. Make sure it's not too early and check we're not just waiting for
+       the driver to tell us these events have been executed
+    3. When we're within epsilon of the event's scheduled time, either:
+        a. If a normal event, send it to the driver to execute with a callback with instructions
+           for sending a message confirming execution
+        b. If a noop event, immediately update the schedule and unset the decision. Skip the driver
+
+   NOTE: time: we track times in absolute (clock) times, while we send times relative to the start
+   event to the scheduler.
+
+   Returns can-continue-p"
+  (let* ((driver (driver-of dispatcher))
+         (scheduler (scheduler-of dispatcher))
+         (clock (clock-of dispatcher))
+         (start-stamp (start-timestamp-of dispatcher)))
+
+    (if (not (sched:has-unexecuted-events-p scheduler))
+      ;; nothing left to do!
+      (return-from tick nil))
+
+    ;;; Step 1 - updating schedule after confirming execution from the driver
+
+    ;; check the mailbox for messages from the driver
+    (let ((new-message (safe-queue:mailbox-receive-message (mailbox-of dispatcher) :timeout 1f-2)))
+      (when (not (null new-message))
+        ;; keep track of the message
+        (setf (dispatch-status-message status) new-message)
+
+        ;; update the schedule accordingly
+        (destructuring-bind (message-type &rest args) new-message
+          (ecase message-type
+            (:executed
+             (loop :for (event-ids execution-time) :in args
+                   :do (loop :for event-id :in event-ids
+                             :do
+                                ;; FYI `execution-time' is a timestamp. the scheduler uses time
+                                ;; relative to the start event, hence `elapsed-time'
+                                (let ((elapsed-time (time:timestamp-difference execution-time start-stamp)))
+                                  (update-schedule! dispatcher event-id elapsed-time))))
+
+             ;; invalidate next decision (if one exists) after updating the schedule
+             (setf (dispatch-status-next-rted status) nil))))))
+
+    ;; Step 2 - getting the next decision
+
+    ;; always ask for a new execution decision. a new contingent event may have come in.
+    ;; automatically asking for a new one is safer than using a flag to indicate we need one when
+    ;; we're running the dispatcher threaded. eg. if setting the flag happens at the wrong point in
+    ;; the loop, the dispatch-status may not get updated
+    (let ((last-rted (dispatch-status-next-rted status))
+          (next-rted (sched:get-next-rted scheduler)))
+      (setf (dispatch-status-next-rted status) next-rted)
+
+      (when (not (equal last-rted next-rted))
+        (print-when-verbose dispatcher "Next Decision: ~{~a~^, ~} at ~d~%"
+                            (map 'list #'(lambda (event-noop) (first event-noop))
+                                 (sched:rted-events next-rted))
+                            (sched:rted-time next-rted))))
+
+    ;; double check we haven't already tried to dispatch this decision
+    ;; TODO there might be a bug in the reduce loop. should it be an 'or' over all? and init with nil?
+    (when (reduce #'(lambda (prev event-noop)
+                      (and prev (gethash (first event-noop) (history-of dispatcher))))
+                  (sched:rted-events (dispatch-status-next-rted status))
+                  :initial-value t)
+
+      ;; we need to wait for the driver to let us know these events have been executed. they should
+      ;; (hopefully) be showing up in the messages momentarily
+      (print-when-verbose dispatcher "We already tried to dispatch ~A~%" (dispatch-status-next-rted status))
+      (return-from tick t))
+
+    ;; try to send the decision to the driver.
+    (let ((elapsed-time (time:timestamp-difference (exec:clock-timestamp clock)
+                                                   start-stamp))
+          ;; `event-time' is relative to the start event
+          (event-time (sched:rted-time (dispatch-status-next-rted status)))
+          (event-noops (sched:rted-events (dispatch-status-next-rted status))))
+
+      (when (not (<= (- event-time elapsed-time) (epsilon-of dispatcher)))
+        ;; it's too early to dispatch the next decision, so run this loop again and hopefully enough
+        ;; time passes
+        (return-from tick t))
+
+      ;;; Step 3 - initiating execution
+
+      (print-when-verbose dispatcher "Dispatching ~{~a~^, ~}~%" event-noops)
+
+      ;; separate events that actually need to be executed vs noops
+      (let* (real-events
+             noop-events)
+        (loop :for (event-id noop) :in event-noops
+              :if noop
+                :do (setf noop-events (cons event-id noop-events))
+              :else
+                :do (setf real-events (cons event-id real-events)))
+
+        (print "noops:")
+        (print noop-events)
+        ;; 3.a) Send the real events to the driver
+        (execute-now! driver (make-instance 'batch-dispatch-events :events real-events))
+
+        ;; 3.b) Update the schedule with the noop events at the exact event time
+        (loop :for event-id :in noop-events
+              :do (progn (sched:update-schedule! scheduler event-id event-time)
+                         ;; invalidate next decision (if one exists) after updating the schedule
+                         (setf (dispatch-status-next-rted status) nil)))
+
+        ;; track when events were dispatched
+        (mapc (lambda (e) (setf (gethash e (history-of dispatcher)) elapsed-time))
+              (nconc real-events noop-events))
+
+        ;; events were definitely dispatched. return t to indicate we can continue
+        t))))
+
+(defmethod tick :after ((dispatcher dynamic-dispatcher) status)
+  "Run code after each tick of the dispatcher"
+  (tick-callback dispatcher status))
+
+(defmethod print-when-verbose ((dispatcher dynamic-dispatcher) &rest message)
+  "Print something if the user wants a lot of timestamped debug info"
+  (when (and (verbosep dispatcher)
+             (not (equal (last-message dispatcher) message)))
+    (let* ((clock (clock-of dispatcher))
+           (start-stamp (start-timestamp-of dispatcher))
+           (elapsed-time (time:timestamp-difference (exec:clock-timestamp clock)
+                                                    start-stamp)))
+      (format t "DISP: t=~d: " (round elapsed-time))
+      (apply 'format t message)
+      (setf (last-message dispatcher) message))))

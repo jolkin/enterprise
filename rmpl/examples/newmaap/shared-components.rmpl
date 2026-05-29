@@ -1,0 +1,1620 @@
+;;; -*- Mode:Common-Lisp; -*-
+
+(in-package :newmaap)
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Shared Components
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; This file contains the models of primitive components shared
+;;; through out the propulsion system.  This file is used heavily
+;;; in the definition of the reaction control system and the main
+;;; engine system (rcs.lisp and me.lisp).
+
+;;; This file contains models for the following types of components:
+
+;;; o Tanks (helium, propulsion)
+;;; o Pipes
+;;; o Valves (latch, pyro, thrust)
+;;; o Heaters (latched, unlatched)
+;;; o Sensors (continuous, pyro, thrust)
+;;; o Drivers (driver warmup)
+
+;;;   See the file mpl.doc for a summary of the constructs provided by
+;;;   Livingston's Model-based Programming Language.
+
+;;;   Listed on the web under engines - fault-protection, and
+;;;   fault-protection library - general.
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Things To Do
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; Future:
+
+;;; o The latch valves and multiflow valves can be written more compactly. 
+;;;   See the way state variables are latched in driver.lisp,
+;;;   unlatched-valve.
+
+;;; o Change the thruster valves and unlatched heaters, similar to how
+;;;   the unlatched multiflow valve is treated.
+
+;;; o Can the valves be parameterized such that there are
+;;;   fewer valve type?
+
+;;; o Need to think through more carefully how we model the
+;;;   propagation of the nominal/ not-nominal signal, according
+;;;   to a) the D algorithm, b) qualitative modeling and c) multi
+;;;   signal flow diagrams.
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; The DefComponent Syntax
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; Components are specified by:
+
+;;;   (defcomponent name parameter-list . mode-descriptions)
+
+;;; where:
+
+;;; name is any valid symbol
+
+;;; parameter-list is a list of symbols beginning with ? (e.g.,
+;;;   ?term1).  These may appear in the mode descriptions and are bound
+;;;   when component instances are created.
+
+;;; model-descriptions is a list, each of whose element is of the
+;;; form:
+
+;;; (mode-name . mode-property-list)
+
+;;; mode-name is any valid symbol.
+
+;;; property-list consists of the following optional keyword value pairs:
+
+;;;   :type type
+;;;      where type is :ok-mode or :fault-mode, there is no default.
+
+;;;   :probability number
+;;;      where number represents a relative likelihood --
+;;;      probabilities needn't add up to 1.
+;;;      Default is 1.
+
+;;;   :model formula
+;;;      formula is any well-formed formula.  The only free variables
+;;;      are those in the component's parameter list.
+;;;      defaults to none.
+
+;;;   :transitions transition-list
+
+;;;      A clause in a transition list is of the form:
+
+;;;       (name :when cond :next mode :cost number)
+
+;;;      with the following exceptions:
+
+;;;       0) name is optional (but is normally specified unless
+;;;         :otherwise is used). 
+
+;;;       1) :persist translates to :next <current-mode>
+
+;;;       2) :otherwise translates to :when (not (or
+;;;         <other-conditions>)) 
+
+;;;       3) :transitions  clause list defaults to "((:otherwise
+;;;         :persist))". 
+
+;;;       4) :cost defaults to  0.
+
+;;;       5) :when defaults to "true".
+
+;;; Note: Currently we do not allow a state to persist by default, except
+;;; by eliminating the :transitions keyword and value entirely (as in 3).
+
+;;; There are reasonable arguments for and against automatic state
+;;; persistance.
+
+;;; Note: We could use various checks on legal transitions.
+
+;;;	o nondeterministic transitions
+;;;	o no transition
+;;;	o ....
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; General Conventions
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; o Components communicate through terminals.
+
+;;; o Flows, currents etc. are into a device.
+
+;;; o Quantities are represented by their sign and
+;;;   deviation from nominal behavior.
+
+;;; o Model flows and absolute pressures, but not pressure differences.
+
+;;; o flow continuity law modeled.
+
+;;; o pressure compatibility law not modeled.
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Tanks
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; Note: Eventually we will generalize this model to deal with time-evolved 
+;;; failures, both for diagnosis and recovery.
+;;; Currently a leaky regulator that depletes a tank below nominal would be 
+;;; falsely diagnosed as a faulty tank.
+
+(defstructure helium (self)
+  ((amount
+    :type amount-values)))
+
+(defcomponent helium-tank (?name)
+  
+  ;; Attributes:
+  ;;   output : a hydraulic terminal out of which helium flows
+  ;;                     with associated pressure and flow.
+  ;;   helium : the amount of helium in the tank.
+
+  ;; Model:
+  ;;   Behavior is governed by fluid capacity: 
+  ;;   [Amount(helium)] = [Capacity(tank)] * [P(helium)]
+
+  (:interface
+   (output
+    :type hydraulic-terminal)
+   (helium
+    :type helium))
+
+  ;; (:attributes (and
+  ;;   	;; Has one supply terminal.
+  ;;   	(hydraulic-terminal (output ?name))
+  ;;   	(amount-values (amount (helium ?name)))))
+
+  (:modes
+   (ok 
+    ;; A normally operating helium tank has a nominal, non zero supply
+    ;; of helium and a nominal, non-zero pressure.
+    :type :ok-mode
+    :model (and
+            (nominal (amount (helium ?name)))
+            (positive (amount (helium ?name)))
+            ;; By fluid capacity: Amount(helium) = Capacity(tank) * P(helium)
+            (sr-equal (pressure (output ?name)) (amount (helium ?name)))))
+   ;; The primary failure is for the tank to be unexpectedly depleted,
+   ;; resulting in a low pressure.
+   (low-pressure
+    :type :fault-mode
+    ;; **made this probability be 10e-5, so that it is hundred times more
+    ;; unlikely than our usual failures (10e-3) - PN**
+    :probability 0.00001
+    :model (and (low (amount (helium ?name)))
+                (positive (amount (helium ?name)))
+                ;; By fluid capacity Amount(helium) = Capacity(tank) * P(helium)
+                ;; Note, this allows for changes in capacity, but it can't
+                (sr-equal (pressure (output ?name)) 
+                          (amount (helium ?name)))))
+   ;; It is also possibly, but extremely unlikely for the tank to become 
+   ;;completely empty.   
+   (empty
+    :type :fault-mode
+    ;; **made this probability be 10e-5, so that it is hundred times more
+    ;; unlikely than our usual failures (10e-3) - PN**
+    :probability 0.00001
+    :model (and (low (amount (helium ?name)))
+                (zero (amount (helium ?name)))
+                (sr-equal (pressure (output ?name))
+                          (amount (helium ?name)))))))
+
+(defcomponent propellant-tank (?name)
+  
+  ;; Attributes:
+  ;;   input : the input flow terminal through which helium flows
+  ;;                    into the tank
+  ;;   output : the output flow terminal through which propellant
+  ;;                     flows out of the tank
+
+  ;; Model:
+  ;;   Behavior is governed by fluid capacity and compatibility: 
+  ;;   [Amount(helium&propellant)] = [Capacity(tank)] * [P(tank)]
+  ;;   [P(in) - P(out)] = [P(tank)]
+  
+  ;; We presume that [P(in)] = [P(out)].  This is a global effect of the
+  ;; system, true only because the system is essentially RC.  With these
+  ;; presumptions the tank behaves similar to a pipe.
+
+  ;; Note we presume that the tank always supplies propellant.  That it doesn't
+  ;; run out of propellant or start supplying helium.  This
+  ;; can be fixed by adding another attribute to all flow terminals---the
+  ;; type of material flowing.
+
+  (:interface
+   (input
+    :type hydraulic-terminal)
+   (output
+    :type hydraulic-terminal))
+  
+  ;; (:attributes (and (hydraulic-terminal (input ?name))
+  ;;   	    (hydraulic-terminal (output ?name))))
+
+  (:modes
+   (ok
+    :type :ok-mode
+    :model (and
+            ;; Input and output flows have opposite signs
+            (sr-negate (flow (input ?name))
+                       (flow (output ?name)))
+            ;; Input and output pressures are the same
+            (sr-equal (pressure (input ?name))
+                      (pressure (output ?name)))))
+   (unknown
+    :type :fault-mode
+    ;; The unknown failure mode with no corresponding model
+    ;; **made this probability be 10e-5, so that it is hundred times more
+    ;; unlikely than our usual failures (10e-3) - PN**
+    :probability 0.00001)))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Pipes
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; What are the common failure modes of pipes?
+(defcomponent pipe (?name)
+  
+  ;; An ideal pipe that merely transmits pressures.  Currently it has no
+  ;; failure modes, but leaks, blockages, etc. are certainly possible.
+  ;; It doesn't model fluid resistance or inertance.
+  ;; Attributes:
+  ;;   input : the input flow terminal of the pipe
+  ;;   output : the output flow terminal of the pipe
+  
+  ;; Model:
+  ;;   Behavior, when open, is governed by continuity, fluid resistivity, 
+  ;;   and compatibility: 
+  ;;   [flow(in)] = -[flow(out)] 
+  ;;   [flow(in)] = [resistance] * [P(pipe)]
+  ;;   [P(in) - P(out)] = [P(pipe)]
+  
+  ;; We presume that [P(in)] = [P(out)].  This is a global effect of the
+  ;; system, true only because the system is essentially RC.
+  
+  (:interface
+   (input
+    :type hydraulic-terminal)
+   (output
+    :type hydraulic-terminal))
+
+  ;; (:attributes (and (hydraulic-terminal (input ?name))
+  ;;   	    (hydraulic-terminal (output ?name))))
+
+  (:modes
+   (ok
+    :type :ok-mode
+    ;; For the time being, we assume that this component cannot fail
+    :model (and ;; The flows have opposite signs
+            (sr-negate (flow (input ?name))
+                       (flow (output ?name)))
+            ;; The pressures are equal
+            (sr-equal (pressure (input ?name))
+                      (pressure (output ?name)))))))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Valves
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defcomponent latch-valve (?name)
+  
+  ;; A latch valve can be opened and closed by the valve driver.
+  ;; Being a latch valve means that the valve does not require
+  ;; sustained power to remain open or closed.  Thus there is
+  ;; no cost in sustaining a state.
+  
+  ;; Attributes:
+  ;;   input : the input flow terminal of the valve
+  ;;   output : the output flow terminal of the valve
+  ;;   cmd-in : a signal that commands the valve to open or close.
+  ;;   position-out: position of valve -- open/close.
+  ;; **Added the following state variable to track the commanded state of
+  ;; the valve - PN**
+  ;; State variables:
+  ;;   commanded-state : the command state of the valve
+  ;; Model:
+  ;;   Behavior, when open, is governed by continuity and fluid resistivity.
+  ;;   [flow(in)] = -[flow(out)] 
+  ;;   [flow(in)] = [resistance] * [P(in)-P(out)]
+  ;;   resistance is idealized to zero, making: 
+  ;;   [P(in)]=[P(out)]
+
+  ;; Has an input and output terminal w flow and non-negative pressure.
+  (:interface
+   (input
+    :type hydraulic-terminal)
+   (output
+    :type hydraulic-terminal)
+   (cmd-in
+    :type open-close-command)
+   (position-out
+    :type open-closed-values)
+   (commanded-state
+    :type open-closed-values
+    ;; TODO: is this the right way to do the one in initially? refer down. Also should it be a state variable?
+    ;; :initform 'closed
+    ))
+  
+  ;; (:attributes (and (hydraulic-terminal (input ?name))
+  ;;   	    (hydraulic-terminal (output ?name))
+  ;;   	    (open-close-command (cmd-in ?name))
+  ;;   	    (open-closed-values (position-out ?name))
+  ;;   	    ;; **the type of the commanded-state - PN**
+  ;;   	    (open-closed-values (commanded-state ?name))
+  ;;   	    ))
+
+  ;; TODO: component predicate used in facts
+  ;; TODO: model says that it is true when latch valve itself is in open or closed mode.
+  ;; TODO: other places use latch-valve as predicate for mode assertions.
+  ;; (:declarations
+  ;;  (latch-valve-ok ?name))
+
+  (:model
+   (and
+    ;; when there is no command, merely sustain the commanded state
+    (mpl-when (no-command (cmd-in ?name))
+              (and 
+               (implies (open (commanded-state ?name))
+                        (rmpl/lib/automata/shared-meta:next (open (commanded-state ?name))))
+               (implies (closed (commanded-state ?name))
+                        (rmpl/lib/automata/shared-meta:next (closed (commanded-state ?name))))))
+    ;; when there is an open or close command, assert the
+    ;; appropriate commanded state.
+    (implies (open (cmd-in ?name))
+             (rmpl/lib/automata/shared-meta:next (open (commanded-state ?name))))
+    (implies (close (cmd-in ?name))
+             (rmpl/lib/automata/shared-meta:next (closed (commanded-state ?name))))
+    ;; TODO: component mode assertions.
+    ;; (iff (latch-valve-ok ?name)
+    ;;      (or (open (latch-valve ?name))
+    ;;          (closed (latch-valve ?name))))
+    ))
+
+  ;; TODO: initially and initial-mode
+  ;; (:background
+  ;;  ;; **added the model to make the commanded state persist.  Also added
+  ;;  ;; latch-valve-ok to simplify saying that a latch valve is ok. - PN**
+  ;;  :model (and
+  ;;      ;; when there is no command, merely sustain the commanded state
+  ;;      (when (no-command (cmd-in ?name))
+  ;;        (and 
+  ;;         (implies (open (commanded-state ?name))
+  ;;   	       (next (open (commanded-state ?name))))
+  ;;         (implies (closed (commanded-state ?name))
+  ;;   	       (next (closed (commanded-state ?name))))))
+  ;;      ;; when there is an open or close command, assert the
+  ;;      ;; appropriate commanded state.
+  ;;      (implies (open (cmd-in ?name))
+  ;;   	    (next (open (commanded-state ?name))))
+  ;;      (implies (close (cmd-in ?name))
+  ;;   	    (next (closed (commanded-state ?name))))
+  ;;      (iff (latch-valve-ok ?name)
+  ;;   	(or (open (latch-valve ?name))
+  ;;   	    (closed (latch-valve ?name))))
+  ;;      )
+  ;;  :initial-mode closed
+  ;;  ;; **The commanded state of the valve is initially closed - PN**
+  ;;  :initially (closed (commanded-state ?name))
+  ;;  )
+
+  (:modes
+   (open
+    :type :ok-mode
+    :model (and
+            ;; When the valve is okay and open, the input and output
+            ;; pressures are equal, and the terminal flows
+            ;; have opposite signs.  We presume the pressure drop is negligible.
+            (sr-equal (pressure (input ?name))
+                      (pressure (output ?name)))
+            (sr-negate (flow (input ?name))
+                       (flow (output ?name)))
+            (open (position-out ?name)))
+    :transitions ((open.close-valve :when (close (cmd-in ?name))
+                               :next (closed)
+                               ;;:cost 2
+                               )
+                  ;;(:otherwise :persist)
+                  ))
+   (closed
+    :type :ok-mode
+    :model (and
+            ;; When the valve is okay and closed, the terminal flows are
+            ;; zero 
+            (zero (flow (input ?name)))
+            (nominal (flow (input ?name)))
+            (zero (flow (output ?name)))
+            (nominal (flow (output ?name)))
+            (closed (position-out ?name)))
+    :transitions ((closed.open-valve :when (open (cmd-in ?name))
+                              :next (open)
+                              ;;:cost 2
+                              )
+                  ;;(:otherwise :persist)
+                  ))
+   (stuck-open
+    :type :fault-mode
+    ;; Failure mode where the valve is stuck in an open position.
+    ;; **changed the probabilities to the uniform e-3 - PN**
+    :probability 0.001
+    :model (and
+            ;; If the valve is stuck open, then the input and output
+            ;; pressures are equal, and the flows have opposite signs.
+            (s-equal (pressure (input ?name))
+                     (pressure (output ?name)))
+            (s-negate (flow (input ?name))
+                      (flow (output ?name)))
+            ;; Can't say much about whether the signals are nominal
+            ;; because we don't know if the valve is supposed to be
+            ;; open or closed.
+            ;; **But now with the addition of the commanded-state, we can
+            ;; say whether the signal is nominal or not - PN**
+            (mpl-when (open (commanded-state ?name))
+              ;; if the commanded state is open, then pass through the
+              ;; relative values.  
+              (and (r-equal (pressure (input ?name))
+                            (pressure (output ?name)))
+                   (r-negate (flow (input ?name))
+                             (flow (output ?name)))))
+            (mpl-when (closed (commanded-state ?name))
+              ;; if the commanded state is closed, then the valve is
+              ;; supposed to be closed, i.e., there should be no flow
+              ;; through the valve.  Hence, if there isn't any flow, then
+              ;; surely it means that the flow is nominal...!  Furthermore,
+              ;; a positive (negative) flow implies that the flow is high
+              ;; (low) compared to zero.
+              (and
+               (implies (zero (flow (input ?name)))
+                        (nominal (flow (input ?name))))
+               (implies (positive (flow (input ?name)))
+                        (high (flow (input ?name))))
+               (implies (negative (flow (input ?name)))
+                        (low (flow (input ?name))))
+               (implies (zero (flow (output ?name)))
+                        (nominal (flow (output ?name))))
+               (implies (positive (flow (output ?name)))
+                        (high (flow (output ?name))))
+               (implies (negative (flow (output ?name)))
+                        (low (flow (output ?name))))))
+            (open (position-out ?name))))
+   (stuck-closed
+    :type :fault-mode
+    ;; Failure mode where the valve is stuck in a closed position
+    ;; **changed the probabilities to the uniform e-3 - PN**
+    :probability 0.001
+    :model (and
+            ;; If the valve is stuck closed, then the flows are zero.
+            (zero (flow (input ?name)))
+            (zero (flow (output ?name)))
+            ;; Can't say much about whether the signals are nominal
+            ;; because we don't know if the valve is supposed to be
+            ;; open or closed.
+            ;; **But now with the addition of the commanded-state, we can
+            ;; say whether the signal is nominal or not - PN**
+            (mpl-when (closed (commanded-state ?name))
+              ;; if the commanded state is closed, then the flow is
+              ;; nominal.  Note that if the commanded value is open, then
+              ;; one can't say what the relative value will be.
+              (and (nominal (flow (input ?name)))
+                   (nominal (flow (output ?name)))))
+            (closed (position-out ?name))))))
+
+(defcomponent pyro-valve-normally-closed (?name)
+  
+  ;; A pyro valve behaves similar to a latch-valve, except
+  ;; that it can only change its state once and at a high cost.
+  ;; This pyro valve starts closed, and can only open.
+  
+  ;; Note: although we have not yet modeled transition probabilities,
+  ;; the probability of a successful transition is much higher for a
+  ;; pyro than for a latch valve.
+  
+  ;; Attributes:
+  ;;   input : the input flow terminal of the valve
+  ;;   output : the output flow terminal of the valve
+  ;;   cmd-in : a signal that commands the valve to open or close.
+  
+  ;; Model:
+  ;;   Behavior, when open, is governed by continuity and fluid resistivity.
+  ;;   [flow(in)] = -[flow(out)] 
+  ;;   [flow(in)] = [resistance] * [P(in)-P(out)]
+  ;;   resistance is idealized to zero, making: 
+  ;;   [P(in)]=[P(out)]
+
+  ;; Has an input and output terminal w flow and non-negative pressure.
+
+  (:interface
+   (input
+    :type hydraulic-terminal)
+   (output
+    :type hydraulic-terminal)
+   (cmd-in
+    :type open-close-command))
+  
+  ;; (:attributes (and (hydraulic-terminal (input ?name))
+  ;;   	    (hydraulic-terminal (output ?name))
+  ;;   	    (open-close-command (cmd-in ?name))))
+  
+  ;; TODO: initial-mode
+  ;; (:background
+  ;;  :initial-mode closed)
+
+  (:modes
+   (open
+    :type :ok-mode
+    :model (and
+            ;; When the valve is okay and open, the input and output
+            ;; pressures are qualitatively equal, and the terminal flows
+            ;; have opposite signs.
+            (sr-equal (pressure (input ?name))
+                      (pressure (output ?name)))
+            (sr-negate (flow (input ?name))
+                       (flow (output ?name))))
+    ;; Once in the open state the pyro-valve remains there with zero cost,
+    ;; (unless it fails).  Hence no transitions are specified.
+    )
+
+   (closed
+    :type :ok-mode
+    :model (and
+            ;; When the valve is okay and closed, the terminal flows are
+            ;; zero 
+            (zero (flow (input ?name)))
+            (nominal (flow (input ?name)))
+            (zero (flow (output ?name)))
+            (nominal (flow (output ?name))))
+     :transitions ((closed.open-pyro
+                    :when (open (cmd-in ?name))
+                    :next (open)
+                    ;;:cost 10
+                    )
+                   ;;(:otherwise :persist)
+                   )))
+  
+  ;; Currently we assume a pyro valve cannot fail...
+  )
+
+(defcomponent pyro-valve-normally-open (?name)
+  
+  ;; A pyro valve behaves similar to a latch-valve, except
+  ;; that it can only change its state once and at a high cost.
+  ;; This pyro valve starts open, and can only closed
+  
+  ;; Note: although we have not yet modeled transition probabilities,
+  ;; the probability of a successful transition is much higher for a
+  ;; pyro than for a latch valve.
+  
+  ;; Attributes:
+  ;;   input : the input flow terminal of the valve
+  ;;   output : the output flow terminal of the valve
+  ;;   cmd-in : a signal that commands the valve to open or close.
+  
+  ;; Model:
+  ;;   Behavior, when open, is governed by continuity and fluid resistivity.
+  ;;   [flow(in)] = -[flow(out)] 
+  ;;   [flow(in)] = [resistance] * [P(in)-P(out)]
+  ;;   resistance is idealized to zero, making: 
+  ;;   [P(in)]=[P(out)]
+
+  ;; Has an input and output terminal w flow and non-negative pressure.
+
+  (:interface
+   (input
+    :type hydraulic-terminal)
+   (output
+    :type hydraulic-terminal)
+   (cmd-in
+    :type open-close-command))
+  
+  ;; (:attributes (and (hydraulic-terminal (input ?name))
+  ;;   	    (hydraulic-terminal (output ?name))
+  ;;   	    (open-close-command (cmd-in ?name))))
+
+  ;; TODO: initial-mode
+  ;; (:background :initial-mode open)
+
+  (:modes
+   (open
+    :type :ok-mode
+    :model (and
+            ;; When the valve is okay and open, the input and output
+            ;; pressures are qualitatively equal, and the terminal flows
+            ;; have opposite signs.
+            (sr-equal (pressure (input ?name))
+                      (pressure (output ?name)))
+            (sr-negate (flow (input ?name))
+                       (flow (output ?name))))
+    
+    :transitions ((open.close-pyro
+                   :when (close (cmd-in ?name))
+                   :next (closed)
+                   ;;:cost 10
+                   )
+                  ;;(:otherwise :persist)
+                  ))
+   (closed
+    :type :ok-mode
+    :model (and
+            ;; When the valve is okay and closed, the terminal flows are
+            ;; zero 
+            (zero (flow (input ?name)))
+            (nominal (flow (input ?name)))
+            (zero (flow (output ?name)))
+            (nominal (flow (output ?name))))
+    ;; Once in the closed state the pyro-valve remains there with zero cost,
+    ;; (unless it fails).  Hence no transitions are specified.
+    ))
+  
+  ;; Currently we assume a pyro valve cannot fail...
+  )
+
+;; NOTE: all connected
+(defcomponent thrust-valve (?name)
+  
+  ;; A thrust-valve is used to control flow into a thruster or main-engine.
+  ;; Its difference from a latch-valve is that a continuous open command
+  ;; is required for it to remain open. 
+  
+  ;; Attributes:
+  ;;   input : the input flow terminal
+  ;;   output : the output flow terminal
+  ;;   cmd-in : a signal that continuously commands the valve open or
+  ;;            closed (i.e., unlatched).  
+
+  ;; Model:
+  ;;   Behavior, when open, is governed by continuity and fluid resistivity.
+  ;;     [flow(in)] = -[flow(out)]
+  ;;     [flow(in)] = [resistance] * [P(in)-P(out)]
+  ;;   Resistance is idealized to zero, making: 
+  ;;     [P(in)]=[P(out)]
+
+  (:interface
+   (input
+    :type hydraulic-terminal)
+   (output
+    :type hydraulic-terminal)
+   (cmd-in
+    :type open-close-command))
+
+  ;; (:attributes (and (hydraulic-terminal (input ?name))
+  ;;   	    (hydraulic-terminal (output ?name))
+  ;;   	    (open-close-values (cmd-in ?name))))
+
+  ;; TODO: weird, rewritten into open and closed modes
+  ;; TODO: original ok mode is split into open, close and no-input mode, where no-input mode has no model?
+  ;; (:declarations (and (open (thrust-valve ?name))
+  ;;   	      (closed (thrust-valve ?name))))
+
+  ;; (:background :dependent-modes (open closed))
+
+  (:modes
+   ;; (ok
+   ;;  :type :ok-mode
+   ;;  :model (and
+   ;;          ;; Dependent mode definitions:
+   ;;          (iff (open (cmd-in ?name)) (open (thrust-valve ?name)))
+   ;;          (iff (close (cmd-in ?name)) (closed (thrust-valve ?name)))
+
+   ;;          ;; When the valve is okay and open, the input and output
+   ;;          ;; pressures are qualitatively equal, and the terminal flows
+   ;;          ;; have opposite signs.
+   ;;          (when (open (thrust-valve ?name))
+   ;;            (and
+   ;;             (open (thrust-valve ?name))
+   ;;             (sr-equal (pressure (input ?name))
+   ;;                       (pressure (output ?name)))
+   ;;             (sr-negate (flow (input ?name))
+   ;;                        (flow (output ?name)))))
+   ;;          (when (closed (thrust-valve ?name))
+   ;;            (and 
+   ;;             (zero (flow (input ?name)))
+   ;;             (zero (flow (output ?name)))
+   ;;             (nominal (flow (input ?name)))
+   ;;             (nominal (flow (output ?name)))))))
+   (open
+    :type :ok-mode
+    :model (and
+            (sr-equal (pressure (input ?name))
+                      (pressure (output ?name)))
+            (sr-negate (flow (input ?name))
+                       (flow (output ?name))))
+    :transitions ((open.command-close
+                   :when (close (cmd-in ?name))
+                   :next (closed))
+                  (open.command-none
+                   :when (no-command (cmd-in ?name))
+                   :next (no-input))
+                  ;;(:otherwise :persist)
+                  ))
+   (closed
+    :type :ok-mode
+    :model (and
+            (zero (flow (input ?name)))
+            (zero (flow (output ?name)))
+            (nominal (flow (input ?name)))
+            (nominal (flow (output ?name))))
+    :transitions ((closed.command-open
+                   :when (open (cmd-in ?name))
+                   :next (open))
+                  (closed.command-none
+                   :when (no-command (cmd-in ?name))
+                   :next (no-input))
+                  ;;(:otherwise :persist)
+                  ))
+   (no-input
+    :type :ok-mode
+    :transitions ((no-input.command-open
+                   :when (open (cmd-in ?name))
+                   :next (open))
+                  (no-input.command-close
+                   :when (close (cmd-in ?name))
+                   :next (closed))
+                  ;;(:otherwise :persist)
+                  ))
+   (stuck-open
+    :type :fault-mode
+    ;; Failure mode where the valve is stuck in an open position.
+    ;; **Increased the probability to 0.001 - PN**
+    :probability 0.001
+    :model (and
+            ;; If the valve is stuck open, then the input and output
+            ;; pressures are qualitatively equal, and the flows have
+            ;; opposite signs.
+            (s-equal (pressure (input ?name))
+                     (pressure (output ?name)))
+            (s-negate (flow (input ?name))
+                      (flow (output ?name)))
+            ;; Can't say much about whether the signals are nominal
+            ;; because we don't know if the valve is supposed to be
+            ;; open or closed.
+            ;; **But we do know whether the valve is supposed to be open or
+            ;; closed from the input command. - PN**
+            ;; This model differs slightly from that of a latch valve.  The
+            ;; reason is that this valve is supposed to be used to provide a
+            ;; nominal thrust by pulsing it, yielding any required thrust
+            ;; over a period of time.  Hence, if the valve is stuck open,
+            ;; and the input pressure is nominal, the output pressure can
+            ;; never be low (it could be nominal if the valve is required to
+            ;; be on all of the time, or more typically it will be
+            ;; high---but never low).  However, note that the input flow is
+            ;; always equal to the output flow.  
+            ;; This model clearly assumes the function that this valve is
+            ;; going to play in the spacecraft...
+            (mpl-when (open (cmd-in ?name))
+              (and (implies (nominal (pressure (input ?name)))
+                            (not (low (pressure (output ?name)))))
+                   (r-negate (flow (input ?name))
+                             (flow (output ?name)))))
+            (mpl-when (close (cmd-in ?name))
+              ;; if the command is close, then the valve is supposed to be
+              ;; closed, i.e., there should be no flow through the valve.
+              ;; Hence, if there isn't any flow, then surely it means that
+              ;; the flow is nominal...!  Furthermore, if there is a
+              ;; positive flow, then that flow is surely high (compared to
+              ;; zero), and if there is a negative flow, then that flow is
+              ;; surely low (compared to zero)
+              (and
+               (implies (zero (flow (input ?name)))
+                        (nominal (flow (input ?name))))
+               (implies (positive (flow (input ?name)))
+                        (high (flow (input ?name))))
+               (implies (negative (flow (input ?name)))
+                        (low (flow (input ?name))))
+               (implies (zero (flow (output ?name)))
+                        (nominal (flow (output ?name))))
+               (implies (positive (flow (output ?name)))
+                        (high (flow (output ?name))))
+               (implies (negative (flow (output ?name)))
+                        (low (flow (output ?name))))))))
+   (stuck-closed
+    :type :fault-mode
+    ;; Failure mode where the valve is stuck in a closed position
+    ;; **Increased the probability to 0.001 - PN**
+    :probability 0.001
+    :model (and
+            ;; If the valve is stuck closed, then the flows are zero.
+            (zero (flow (input ?name)))
+            (zero (flow (output ?name)))
+            ;; Can't say much about whether the signals are nominal
+            ;; because we don't know if the valve is supposed to be
+            ;; open or closed.
+            ;; **But we do know whether the valve is supposed to be open or
+            ;; closed from the input command. - PN**
+            (mpl-when (close (cmd-in ?name))
+              ;; the valve is supposed to be closed, so set relative
+              ;; values.
+              (and (nominal (flow (input ?name)))
+                   (nominal (flow (output ?name)))))
+            (mpl-when (open (cmd-in ?name))
+              ;; the valve is supposed to be open.  Reasoning as in the case
+              ;; of stuck-closed, we note that the if the input pressure is
+              ;; nominal, the output pressure can never be high.  
+              (implies (nominal (pressure (input ?name)))
+                       (not (high (pressure (output ?name))))))))))
+
+;;;   **We have decided to do away with the stuck-half-toward-closed mode,
+;;;   and instead replaced it with the 4 thruster model for a thruster
+;;;   branch - PN*
+
+;;;   (stuck-half-toward-closed
+;;;    :type :fault-mode
+;;;    ;; Failure mode where the valve produces a fraction of the desired
+;;;    ;; opening. 
+;;;    ;; Thus the device produces the right signs of quantities, but
+;;;    ;; not necessarily the right relative values.
+;;;    :probability 0.00005
+;;;    :model (and
+;;; 	   (implies (open (cmd-in ?name))
+;;; 		    (and
+;;; 		     (s-equal (pressure (input ?name))
+;;; 			      (pressure (output ?name)))
+;;; 		     (s-negate (flow (input ?name))
+;;; 			       (flow (output ?name)))))
+;;; 	   (implies (close (cmd-in ?name))
+;;; 		    (and 
+;;; 		     (zero (flow (input ?name)))
+;;; 		     (zero (flow (output ?name)))))))
+
+;;; The following has the valve modes changing instantaneously with
+;;; the input, but at the cost that dependent modes are introduced.
+;;; Dependent modes are not fully supported within Livingston.  Instead ...
+;(defcomponent multiflow-valve (?name ?paths)
+;  
+;  ;; A multiflow-valve is used to control several flow paths by a
+;  ;; single valve cock.
+;  ;; Its difference from a latch-valve is that a continuous open command
+;  ;; is required for it to remain open, and a single stuck failure
+;  ;; effects all paths.
+;  
+;  ;; Attributes:
+;  ;;   (input ?name {?path in ?paths}): the input flow terminals
+;  ;;   (output ?name {?path in ?paths}): the output flow terminals
+;  ;;   (cmd-in ?name) : a signal that continuously commands the valve open or
+;  ;;            closed (i.e., unlatched).  
+;
+;  ;; Model:
+;  ;;   Behavior of each path, when open, is governed by continuity and
+;  ;;   fluid resistivity. 
+;  ;;   
+;  ;;     [flow(in)] = -[flow(out)]
+;  ;;     [flow(in)] = [resistance] * [P(in)-P(out)]
+;  ;;   Resistance is idealized to zero, making: 
+;
+;  ;;     [P(in)]=[P(out)]
+;
+;  (:attributes (and 
+;		(forall ?path in ?paths
+;			(and (hydraulic-terminal (input ?name ?path))
+;			     (hydraulic-terminal (output ?name ?path))))
+;		(open-close-values (cmd-in ?name))))
+;  (:declarations (and (open (multiflow-valve ?name ?paths))
+;		      (closed (multiflow-valve ?name ?paths))))
+;  (:background :dependent-modes (open closed))
+;  (ok
+;   :type :ok-mode
+;   :model (and
+;	   ;; Dependent mode definitions:
+;	   (iff (open (cmd-in ?name)) (open (multiflow-valve ?name ?paths)))
+;	   (iff (close (cmd-in ?name)) (closed (multiflow-valve ?name ?paths)))
+;
+;	   ;; When the valve is okay and open, the input and output
+;	   ;; pressures are qualitatively equal, and the terminal flows
+;	   ;; have opposite signs.
+;	   (when (open (multiflow-valve ?name ?paths))
+;	     (forall ?path in ?paths
+;		     (and
+;		      (sr-equal (pressure (input ?name ?path))
+;				(pressure (output ?name ?path)))
+;		      (sr-negate (flow (input ?name ?path))
+;				 (flow (output ?name ?path))))))
+;	   (implies (closed (multiflow-valve ?name ?paths))
+;		    (forall ?path in ?paths
+;			    (and 
+;			     (zero (flow (input ?name ?path)))
+;			     (zero (flow (output ?name ?path)))
+;			     (nominal (flow (input ?name ?path)))
+;			     (nominal (flow (output ?name ?path))))))))
+;  (stuck-open
+;   :type :fault-mode
+;   ;; Failure mode where the valve is stuck in an open position.
+;   :probability 0.00005
+;   :model (and
+;	   ;; If the valve is stuck open, then the input and output
+;	   ;; pressures are qualitatively equal, and the flows have
+;	   ;; opposite signs.
+;	   (forall ?path in ?paths
+;		   (and
+;		    (s-equal (pressure (input ?name ?path))
+;			     (pressure (output ?name ?path)))
+;		    (s-negate (flow (input ?name ?path))
+;			      (flow (output ?name ?path)))))
+;	   ;; Can't say much about whether the signals are nominal
+;	   ;; because we don't know if the valve is supposed to be
+;	   ;; open or closed.
+;	   ;; **But we do know whether the valve is supposed to be open or
+;	   ;; closed from the input command. - PN**
+;	   (when (open (cmd-in ?name))
+;	     ;; the valve is supposed to be open, so transfer relative
+;	     ;; values.
+;	     (forall ?path in ?paths
+;		     (and
+;		      (r-equal (pressure (input ?name ?path))
+;			       (pressure (output ?name ?path)))
+;		      (r-negate (flow (input ?name ?path))
+;				(flow (output ?name ?path))))))
+;	   (when (close (cmd-in ?name))
+;	     ;; if the command is close, then the valve is supposed to be
+;	     ;; closed, i.e., there should be no flow through the valve.
+;	     ;; Hence, if there isn't any flow, then surely it means that
+;	     ;; the flow is nominal...!  Furthermore, a positive (negative)
+;	     ;; flow means that the flow is high (low) compared to zero.
+;	     (forall ?path in ?paths
+;		     (and
+;		      (implies (zero (flow (input ?name ?path)))
+;			       (nominal (flow (input ?name ?path))))
+;		      (implies (positive (flow (input ?name ?path)))
+;			       (high (flow (input ?name ?path))))
+;		      (implies (negative (flow (input ?name ?path)))
+;			       (low (flow (input ?name ?path))))
+;		      (implies (zero (flow (output ?name ?path)))
+;			       (nominal (flow (output ?name ?path))))
+;		      (implies (positive (flow (output ?name ?path)))
+;			       (high (flow (output ?name ?path))))
+;		      (implies (negative (flow (output ?name ?path)))
+;			       (low (flow (output ?name ?path)))))))
+;	   ))
+;  (stuck-closed
+;   :type :fault-mode
+;   ;; Failure mode where the valve is stuck in a closed position
+;   :probability 0.00005
+;   :model (and
+;	   ;; If the valve is stuck closed, then the flows are zero.
+;	   (forall ?path in ?paths
+;		   (and 
+;		    (zero (flow (input ?name ?path)))
+;		    (zero (flow (output ?name ?path)))))
+;	   ;; Can't say much about whether the signals are nominal
+;	   ;; because we don't know if the valve is supposed to be
+;	   ;; open or closed.
+;	   ;; **But we do know whether the valve is supposed to be open or
+;	   ;; closed from the input command. - PN**
+;	   (when (close (cmd-in ?name))
+;	     ;; the valve is supposed to be closed, so set relative
+;	     ;; values.  Note that if the command is open, then we don't
+;	     ;; know what the relative values should be
+;	     (forall ?path in ?paths
+;		     (and
+;		      (nominal (flow (input ?name ?path)))
+;		      (nominal (flow (output ?name ?path))))))
+;	   )))
+
+;;; The following has the valve mode changing in the next state, after
+;;; the input changes.  This works like all other components, and doesn't
+;;; require dependent modes. - BW**  The changes are denoted PN**, since
+;;; They are copies of the PN changes for the latch valve.
+;; TODO: rewrite this into one that allows two paths fixed.
+;; (defcomponent multiflow-valve (?name ?paths)
+  
+;;   ;; A multiflow-valve is used to control several flow paths by a
+;;   ;; single valve cock.
+;;   ;; Its difference from a latch-valve is that a continuous open command
+;;   ;; is required for it to remain open, and a single stuck failure
+;;   ;; effects all paths.
+  
+;;   ;; Attributes:
+;;   ;;   (input ?name {?path in ?paths}): the input flow terminals
+;;   ;;   (output ?name {?path in ?paths}): the output flow terminals
+;;   ;;   (cmd-in ?name) : a signal that continuously commands the valve open or
+;;   ;;            closed (i.e., unlatched).  
+;;   ;; **Added the following state variable to track the commanded state of
+;;   ;; the valve - PN**
+;;   ;; State variables:
+;;   ;;   commanded-state : the command state of the valve
+  
+;;   ;; Model:
+;;   ;;   Behavior of each path, when open, is governed by continuity and
+;;   ;;   fluid resistivity. 
+;;   ;;   
+;;   ;;     [flow(in)] = -[flow(out)]
+;;   ;;     [flow(in)] = [resistance] * [P(in)-P(out)]
+;;   ;;   Resistance is idealized to zero, making: 
+
+;;   ;;     [P(in)]=[P(out)]
+
+;;   (:attributes (and 
+;; 		(forall ?path in ?paths
+;; 			(and (hydraulic-terminal (input ?name ?path))
+;; 			     (hydraulic-terminal (output ?name ?path))))
+;; 		(open-close-values (cmd-in ?name))
+;; 		;; **the type of the commanded-state - PN**
+;; 		(open-closed-values (commanded-state ?name))
+;; 		))
+;;   (:declarations (and (open (multiflow-valve ?name ?paths))
+;; 		      (closed (multiflow-valve ?name ?paths))))
+;;   (:background 
+;;    ;; **added the model to make the commanded state persist.  - PN**
+;;    :model (and
+;; 	   ;; There is always an open or close command, assert the
+;; 	   ;; appropriate commanded state.
+;; 	   (implies (open (cmd-in ?name))
+;; 		    (next (open (commanded-state ?name))))
+;; 	   (implies (close (cmd-in ?name))
+;; 		    (next (closed (commanded-state ?name)))))
+;;    :initial-mode closed
+;;    ;; **The commanded state of the valve is initially closed - PN**
+;;    :initially (closed (commanded-state ?name)))
+;;   (open
+;;    :type :ok-mode
+;;    :model (forall ?path in ?paths
+;; 		  ;; When the valve is okay and open, the input and output
+;; 		  ;; pressures are equal, and the terminal flows
+;; 		  ;; have opposite signs.  We presume the pressure drop is
+;; 		  ;; negligible. 
+;; 		  (and
+;; 		   (sr-equal (pressure (input ?name ?path))
+;; 			     (pressure (output ?name ?path)))
+;; 		   (sr-negate (flow (input ?name ?path))
+;; 			      (flow (output ?name ?path)))))
+   
+;;    :transitions ((close-valve :when (close (cmd-in ?name))
+;; 			      :next closed
+;; 			      :cost 1)
+;; 		 (:otherwise :persist)))
+;;   (closed
+;;    :type :ok-mode
+;;    :model (forall ?path in ?paths
+;; 		  ;; When the valve is okay and closed, the terminal flows
+;; 		  ;; are zero.
+;; 		  (and 
+;; 		   (zero (flow (input ?name ?path)))
+;; 		   (zero (flow (output ?name ?path)))
+;; 		   (nominal (flow (input ?name ?path)))
+;; 		   (nominal (flow (output ?name ?path)))))
+
+;;    :transitions ((open-valve :when (open (cmd-in ?name))
+;; 			     :next open
+;; 			     :cost 1)
+;; 		 (:otherwise :persist)))
+  
+;;   (stuck-open
+;;    :type :fault-mode
+;;    ;; Failure mode where the valve is stuck in an open position.
+;;    :probability 0.00005
+;;    :model (and
+;; 	   ;; If the valve is stuck open, then the input and output
+;; 	   ;; pressures are qualitatively equal, and the flows have
+;; 	   ;; opposite signs.
+;; 	   (forall ?path in ?paths
+;; 		   (and
+;; 		    (s-equal (pressure (input ?name ?path))
+;; 			     (pressure (output ?name ?path)))
+;; 		    (s-negate (flow (input ?name ?path))
+;; 			      (flow (output ?name ?path)))))
+;; 	   ;; Can't say much about whether the signals are nominal
+;; 	   ;; because we don't know if the valve is supposed to be
+;; 	   ;; open or closed.
+;; 	   ;; **But now with the addition of the commanded-state, we can
+;; 	   ;; say whether the signal is nominal or not - PN**
+;; 	   (when (open (commanded-state ?name))
+;; 	     ;; if the commanded state is open, then pass through the
+;; 	     ;; relative values.  
+;; 	     (forall ?path in ?paths
+;; 		     (and
+;; 		      (r-equal (pressure (input ?name ?path))
+;; 			       (pressure (output ?name ?path)))
+;; 		      (r-negate (flow (input ?name ?path))
+;; 				(flow (output ?name ?path))))))
+;; 	   (when (closed (commanded-state ?name))
+;; 	     ;; if the command state is close, then the valve is supposed
+;; 	     ;; to be closed, i.e., there should be no flow through the valve.
+;; 	     ;; Hence, if there isn't any flow, then surely it means that
+;; 	     ;; the flow is nominal...!  Furthermore, a positive (negative)
+;; 	     ;; flow means that the flow is high (low) compared to zero.
+;; 	     (forall ?path in ?paths
+;; 		     (and
+;; 		      (implies (zero (flow (input ?name ?path)))
+;; 			       (nominal (flow (input ?name ?path))))
+;; 		      (implies (positive (flow (input ?name ?path)))
+;; 			       (high (flow (input ?name ?path))))
+;; 		      (implies (negative (flow (input ?name ?path)))
+;; 			       (low (flow (input ?name ?path))))
+;; 		      (implies (zero (flow (output ?name ?path)))
+;; 			       (nominal (flow (output ?name ?path))))
+;; 		      (implies (positive (flow (output ?name ?path)))
+;; 			       (high (flow (output ?name ?path))))
+;; 		      (implies (negative (flow (output ?name ?path)))
+;; 			       (low (flow (output ?name ?path)))))))
+;; 	   ))
+;;   (stuck-closed
+;;    :type :fault-mode
+;;    ;; Failure mode where the valve is stuck in a closed position
+;;    :probability 0.00005
+;;    :model (and
+;; 	   ;; If the valve is stuck closed, then the flows are zero.
+;; 	   (forall ?path in ?paths
+;; 		   (and 
+;; 		    (zero (flow (input ?name ?path)))
+;; 		    (zero (flow (output ?name ?path)))))
+;; 	   ;; Can't say much about whether the signals are nominal
+;; 	   ;; because we don't know if the valve is supposed to be
+;; 	   ;; open or closed.
+;; 	   ;; **But now with the addition of the commanded-state, we can
+;; 	   ;; say whether the signal is nominal or not - PN**
+;; 	   (when (closed (commanded-state ?name))
+;; 	     ;; the valve is supposed to be closed, so set relative
+;; 	     ;; values.  Note that if the command is open, then we don't
+;; 	     ;; know what the relative values should be
+;; 	     (forall ?path in ?paths
+;; 		     (and
+;; 		      (nominal (flow (input ?name ?path)))
+;; 		      (nominal (flow (output ?name ?path))))))
+;; 	   )))
+(defcomponent multiflow-valve (?name)
+  
+  ;; A multiflow-valve is used to control several flow paths by a
+  ;; single valve cock.
+  ;; Its difference from a latch-valve is that a continuous open command
+  ;; is required for it to remain open, and a single stuck failure
+  ;; effects all paths.
+  
+  ;; Attributes:
+  ;;   (input ?name {?path in ?paths}): the input flow terminals
+  ;;   (output ?name {?path in ?paths}): the output flow terminals
+  ;;   (cmd-in ?name) : a signal that continuously commands the valve open or
+  ;;            closed (i.e., unlatched).  
+  ;; **Added the following state variable to track the commanded state of
+  ;; the valve - PN**
+  ;; State variables:
+  ;;   commanded-state : the command state of the valve
+  
+  ;; Model:
+  ;;   Behavior of each path, when open, is governed by continuity and
+  ;;   fluid resistivity. 
+  ;;   
+  ;;     [flow(in)] = -[flow(out)]
+  ;;     [flow(in)] = [resistance] * [P(in)-P(out)]
+  ;;   Resistance is idealized to zero, making: 
+
+  ;;     [P(in)]=[P(out)]
+
+  (:interface
+   (cmd-in
+    :type open-close-values)
+   (commanded-state
+    :type open-closed-values
+    ;; TODO: initially
+    ;; :initform 'closed
+    )
+   (input-a
+    :type hydraulic-terminal)
+   (output-a
+    :type hydraulic-terminal)
+   (input-b
+    :type hydraulic-terminal)
+   (output-b
+    :type hydraulic-terminal))
+  
+  ;; (:attributes (and 
+  ;;   	(forall ?path in ?paths
+  ;;   		(and (hydraulic-terminal (input ?name ?path))
+  ;;   		     (hydraulic-terminal (output ?name ?path))))
+  ;;   	(open-close-values (cmd-in ?name))
+  ;;   	;; **the type of the commanded-state - PN**
+  ;;   	(open-closed-values (commanded-state ?name))
+  ;;   	))
+  ;; TODO: not used. meant for dependent modes
+  ;; (:declarations (and (open (multiflow-valve ?name ?paths))
+  ;;   	      (closed (multiflow-valve ?name ?paths))))
+
+  (:model
+   (and
+    ;; There is always an open or close command, assert the
+    ;; appropriate commanded state.
+    (implies (open (cmd-in ?name))
+             (rmpl/lib/automata/shared-meta:next (open (commanded-state ?name))))
+    (implies (close (cmd-in ?name))
+             (rmpl/lib/automata/shared-meta:next (closed (commanded-state ?name))))))
+
+  ;; TODO initial-mode
+  ;; (:background 
+  ;;  ;; **added the model to make the commanded state persist.  - PN**
+  ;;  :model (and
+  ;;      ;; There is always an open or close command, assert the
+  ;;      ;; appropriate commanded state.
+  ;;      (implies (open (cmd-in ?name))
+  ;;   	    (next (open (commanded-state ?name))))
+  ;;      (implies (close (cmd-in ?name))
+  ;;   	    (next (closed (commanded-state ?name)))))
+  ;;  :initial-mode closed
+  ;;  ;; **The commanded state of the valve is initially closed - PN**
+  ;;  :initially (closed (commanded-state ?name)))
+
+  ;; TODO: this one should be dependent modes, i.e. continuous input to hold the state. no-command should turn it into no-comand? I am confused.
+  (:modes
+   (open
+    :type :ok-mode
+    :model (and
+            ;; When the valve is okay and open, the input and output
+            ;; pressures are equal, and the terminal flows
+            ;; have opposite signs.  We presume the pressure drop is
+            ;; negligible. 
+            (and
+             (sr-equal (pressure (input-a ?name))
+                       (pressure (output-a ?name)))
+             (sr-negate (flow (input-a ?name))
+                        (flow (output-a ?name))))
+            (and
+             (sr-equal (pressure (input-b ?name))
+                       (pressure (output-b ?name)))
+             (sr-negate (flow (input-b ?name))
+                        (flow (output-b ?name)))))
+    
+    :transitions ((open.close-valve :when (close (cmd-in ?name))
+                               :next (closed)
+                               ;;:cost 1
+                               )
+                  ;;(:otherwise :persist)
+                  ))
+   (closed
+    :type :ok-mode
+    :model (and
+            ;; When the valve is okay and closed, the terminal flows
+            ;; are zero.
+            (and 
+             (zero (flow (input-a ?name)))
+             (zero (flow (output-a ?name)))
+             (nominal (flow (input-a ?name)))
+             (nominal (flow (output-a ?name))))
+            (and 
+             (zero (flow (input-b ?name)))
+             (zero (flow (output-b ?name)))
+             (nominal (flow (input-b ?name)))
+             (nominal (flow (output-b ?name)))))
+    :transitions ((closed.open-valve :when (open (cmd-in ?name))
+                              :next (open)
+                              ;;:cost 1
+                              )
+                  ;;(:otherwise :persist)
+                  ))
+   (stuck-open
+    :type :fault-mode
+    ;; Failure mode where the valve is stuck in an open position.
+    :probability 0.00005
+    :model (and
+            ;; If the valve is stuck open, then the input and output
+            ;; pressures are qualitatively equal, and the flows have
+            ;; opposite signs.
+            (and
+             (and
+              (s-equal (pressure (input-a ?name))
+                       (pressure (output-a ?name)))
+              (s-negate (flow (input-a ?name))
+                        (flow (output-a ?name))))
+             (and
+              (s-equal (pressure (input-b ?name))
+                       (pressure (output-b ?name)))
+              (s-negate (flow (input-b ?name))
+                        (flow (output-b ?name)))))
+            ;; Can't say much about whether the signals are nominal
+            ;; because we don't know if the valve is supposed to be
+            ;; open or closed.
+            ;; **But now with the addition of the commanded-state, we can
+            ;; say whether the signal is nominal or not - PN**
+            (mpl-when (open (commanded-state ?name))
+                      ;; if the commanded state is open, then pass through the
+                      ;; relative values.
+                      (and
+                       (and
+                        (r-equal (pressure (input-a ?name))
+                                 (pressure (output-a ?name)))
+                        (r-negate (flow (input-a ?name))
+                                  (flow (output-a ?name))))
+                       (and
+                        (r-equal (pressure (input-b ?name))
+                                 (pressure (output-b ?name)))
+                        (r-negate (flow (input-b ?name))
+                                  (flow (output-b ?name))))))
+            (mpl-when (closed (commanded-state ?name))
+                      ;; if the command state is close, then the valve is supposed
+                      ;; to be closed, i.e., there should be no flow through the valve.
+                      ;; Hence, if there isn't any flow, then surely it means that
+                      ;; the flow is nominal...!  Furthermore, a positive (negative)
+                      ;; flow means that the flow is high (low) compared to zero.
+                      (and
+                       (and
+                        (implies (zero (flow (input-a ?name)))
+                                 (nominal (flow (input-a ?name))))
+                        (implies (positive (flow (input-a ?name)))
+                                 (high (flow (input-a ?name))))
+                        (implies (negative (flow (input-a ?name)))
+                                 (low (flow (input-a ?name))))
+                        (implies (zero (flow (output-a ?name)))
+                                 (nominal (flow (output-a ?name))))
+                        (implies (positive (flow (output-a ?name)))
+                                 (high (flow (output-a ?name))))
+                        (implies (negative (flow (output-a ?name)))
+                                 (low (flow (output-a ?name)))))
+                       (and
+                        (implies (zero (flow (input-b ?name)))
+                                 (nominal (flow (input-b ?name))))
+                        (implies (positive (flow (input-b ?name)))
+                                 (high (flow (input-b ?name))))
+                        (implies (negative (flow (input-b ?name)))
+                                 (low (flow (input-b ?name))))
+                        (implies (zero (flow (output-b ?name)))
+                                 (nominal (flow (output-b ?name))))
+                        (implies (positive (flow (output-b ?name)))
+                                 (high (flow (output-b ?name))))
+                        (implies (negative (flow (output-b ?name)))
+                                 (low (flow (output-b ?name)))))))))
+   (stuck-closed
+    :type :fault-mode
+    ;; Failure mode where the valve is stuck in a closed position
+    :probability 0.00005
+    :model (and
+            ;; If the valve is stuck closed, then the flows are zero.
+            (and 
+             (zero (flow (input-a ?name)))
+             (zero (flow (output-a ?name))))
+            (and 
+             (zero (flow (input-b ?name)))
+             (zero (flow (output-b ?name))))
+            
+            ;; Can't say much about whether the signals are nominal
+            ;; because we don't know if the valve is supposed to be
+            ;; open or closed.
+            ;; **But now with the addition of the commanded-state, we can
+            ;; say whether the signal is nominal or not - PN**
+            (mpl-when (closed (commanded-state ?name))
+                      ;; the valve is supposed to be closed, so set relative
+                      ;; values.  Note that if the command is open, then we don't
+                      ;; know what the relative values should be
+                      (and
+                       (and
+                        (nominal (flow (input-a ?name)))
+                        (nominal (flow (output-a ?name))))
+                       (and
+                        (nominal (flow (input-b ?name)))
+                        (nominal (flow (output-b ?name))))))))))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Heaters
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; We model only that the heater temperatures are nominal, not
+;;; the time the heater takes to reach a desired temperature.
+
+;;; Note The following models specify the temperature of the output
+;;; terminal but not the heat flow (because its not used).
+
+(defcomponent unlatched-heater (?name)
+  
+  ;; A heater is used to heat parts of the spacecraft.
+  ;; This heater takes a continuous power-input signal.
+  ;; Attributes:
+  ;;   power-input: unlatched signal specifying the heater as on or off.
+  ;;   thermal-output : output temperature of the heater.
+
+  (:interface
+   (power-input
+    :type on-off-values)
+   (thermal-output
+    :type temperature-terminal))
+
+  ;; (:attributes
+  ;;  (and (on-off-values (power-input ?name))
+  ;;       (temperature-terminal (thermal-output ?name))))
+
+  ;; TODO: dependent modes changed to explicit modes, remove ok mode
+  ;; (:declarations (and (on (unlatched-heater ?name))
+  ;;                     (off (unlatched-heater ?name))))
+  
+  ;; (:background :dependent-modes (on off))
+
+  (:modes
+   ;; (ok
+   ;;  :type :ok-mode
+   ;;  ;; When its working the heater produces the desired temperature.
+   ;;  :model (and 
+   ;;          ;; Dependent mode definition
+   ;;          (if (on (power-input ?name))
+   ;;              (on (unlatched-heater ?name))
+   ;;              (off (unlatched-heater ?name)))
+
+   ;;          ;; Dependent mode behaviors
+   ;;          (when (on (unlatched-heater ?name))
+   ;;            (and (positive (temperature (thermal-output ?name)))
+   ;;                 (nominal (temperature (thermal-output ?name)))))
+            
+   ;;          (when (off (unlatched-heater ?name))
+   ;;            (and (zero (temperature (thermal-output ?name)))
+   ;;                 (nominal (temperature (thermal-output ?name)))))))
+   (on
+    :type :ok-mode
+    ;; When its working the heater produces the desired temperature.
+    :model (and (positive (temperature (thermal-output ?name)))
+                (nominal (temperature (thermal-output ?name))))
+    :transitions ((on.command-off
+                   :when (off (power-input ?name))
+                   :next (off))
+                  (on.commnd-no-command
+                   :when (no-command (power-input ?name))
+                   :next (no-input))
+                  ;;(:otherwise :persist)
+                  ))
+   (off
+    :type :ok-mode
+    ;; When its working the heater produces the desired temperature.
+    :model (and (zero (temperature (thermal-output ?name)))
+                (nominal (temperature (thermal-output ?name))))
+    :transitions ((off.command-on
+                   :when (on (power-input ?name))
+                   :next (on))
+                  (off.commnd-no-command
+                   :when (no-command (power-input ?name))
+                   :next (no-input))
+                  ;;(:otherwise :persist)
+                  ))
+   (no-input
+    :type :ok-mode
+    ;; When its working the heater produces the desired temperature.
+    :transitions ((no-input.command-on
+                   :when (on (power-input ?name))
+                   :next (on))
+                  (no-input.command-off
+                   :when (off (power-input ?name))
+                   :next (off))
+                  ;;(:otherwise :persist)
+                  ))
+   (stuck-off
+    :type :fault-mode
+    ;; A failure that produces no heat output.
+    :probability 0.00005
+    :model (zero (temperature (thermal-output ?name))))))
+
+(defcomponent latched-heater (?name)
+  
+  ;; A heater is used to heat parts of the spacecraft.
+  ;; This heater latches its power-cmd.
+  ;; Attributes:
+  ;;   power-cmd-in: latched command to turn on the heater.
+  ;;                (On, Off or No-command).
+  ;;   thermal-output : output temperature of the heater. 
+  ;;                (of type sr-values).
+  ;;
+  (:interface
+   (power-cmd-in
+    :type on-off-command)
+   (thermal-output
+    :type temperature-terminal))
+  
+  ;; (:attributes
+  ;;  (and (on-off-command (power-cmd-in ?name))
+  ;;       (temperature-terminal (thermal-output ?name))))
+  ;; **Added the :background clause to make provide an initial mode - PN**
+  ;; TODO: initial-mode
+  ;; (:background
+  ;;  :initial-mode off)
+  (:modes
+   (on
+    :type :ok-mode
+    :model  (and (nominal (temperature (thermal-output ?name)))
+                 (positive (temperature (thermal-output ?name))))
+    :transitions ((on.turn-off-heater :when (off (power-cmd-in ?name))
+                                   :next (off)
+                                   ;;:cost 1
+                                   )
+                  ;;(:otherwise :persist)
+                  ))
+   (off
+    :type :ok-mode
+    ;; When its working the CBH produces the desired temperature.
+    :model (and (nominal (temperature (thermal-output ?name)))
+                (zero (temperature (thermal-output ?name))))
+    :transitions ((off.turn-on-heater :when (on (power-cmd-in ?name))
+                                  :next (on)
+                                  ;;:cost 1
+                                  )
+                  ;;(:otherwise :persist)
+                  ))
+
+   (stuck-off
+    :type :fault-mode
+    ;; A failure that produces no heat output.
+    :probability 0.00005
+    :model (zero (temperature (thermal-output ?name))))))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;`
+;;; Sensors
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defcomponent continuous-sensor (?name ;; ?quantity
+                                 )
+  
+  ;; ?NAME is a sensor that senses ?QUANTITY
+  ;; Attributes:
+  ;;   reading : the reading of the sensor (of type sr-values)
+  ;;   quantity: quantity to be read (the type is presumed to be
+  ;;             defined externally). 
+
+  (:interface
+   (reading
+    :type valid-sr-values)
+   (quantity
+    :type sr-values))
+  
+  ;; (:attributes (SR-values (reading ?name)))
+  ;; (:declarations (and (SR-values ?quantity)
+  ;;   	      (valid-data (reading ?name))))
+
+  (:modes
+   (ok
+    :type :ok-mode
+    ;; when the sensor works normally, it exactly reflects ?QUANTITY
+    :model (and (sr-equal (reading ?name) (quantity ?name))
+                (valid-data (reading ?name))))
+   (unknown
+    :type :fault-mode
+    :probability 0.001
+    ;; the unknown failure mode with the empty model
+    )))
+
+(defcomponent position-sensor (?name ;;?position
+                               )
+  
+  ;; ?NAME is a sensor that senses ?position
+  ;; Attributes:
+  ;;   reading : the reading of the sensor (of type open-closed-data)
+  ;;   position: quantity to be read (type is open-closed-values,
+  ;;             presumed to be defined externally).
+  ;; TODO: position to be defined externally should really be written in connection.
+
+  (:interface
+   (reading
+    :type valid-open-closed-data)
+   (position
+    :type open-closed-values))
+  
+  ;; (:attributes (open-closed-data (reading ?name)))
+  ;; (:declarations (and (open-closed-values ?position)
+  ;;   	      (valid-data (reading ?name))))
+
+  (:modes
+   (ok
+    :type :ok-mode
+    ;; when the sensor works normally, it exactly reflects ?position
+    :model (and (ocd-equal (reading ?name) (position ?name))
+                (valid-data (reading ?name))))
+   (unknown
+    :type :fault-mode
+    :probability 0.001
+    ;; the unknown failure mode with the empty model
+    )))
+
+
+
+

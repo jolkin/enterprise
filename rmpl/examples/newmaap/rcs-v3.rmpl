@@ -1,0 +1,1144 @@
+;;; -*- Mode:Common-Lisp; -*-
+
+(in-package :newmaap)
+
+;; TODO: YUENING
+;; All connections established.
+;; Some type mismatch in connections.
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Reaction Control System (RCS) Domain Unit
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; This file is broken into three parts.
+
+;;; o Documentation, including I/O spec, device structure, modeling
+;;;   assumptions, failure modes and model status.
+
+;;; o Component models specific to the RCS, and pointers to models used.
+
+;;; o Schematic RCS domain unit device specifications.
+
+;;;   The reader should start with REACTION-CONTROL-SYSTEM defdevice and
+;;;   work up.
+
+;;;   See the file mpl.doc for a summary of the constructs provided by
+;;;   Livingstone's Model-based Programming Language.
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; A) RCS Domain Unit Documentation
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; RCS I/O spec.
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; The following specifies all inputs into and out of the RCS
+;;; subsystem.  Note that all RCS I/O is mediated by the
+;;; monopropellant driver (MPD), and
+;;; communicates to the Valve Driver Control Unit (VDECU).
+
+;;; RCS Inputs from VDECU:
+;;   (power-cmd-in ({mpd,cbh} {a,b})): Turns on or off the mpd or cbh 
+;;      (ON, OFF, NO-COMMAND).
+
+;;   (cmd-in (mpd {a,b}) ?device): Commands device's state.  
+;;      If ?device is hydrazine-lv then (OPEN, CLOSE or NO-COMMAND).  
+;;      If ?device is cbh, then (ON, OFF, NO-COMMAND). 
+
+;;;   (cmd-in (mpd {?v=a,b}) (torque ?v))
+;;;      Commands (OPEN/CLOSE) the thruster valves of branch to
+;;;      produce the specified torque.  Torque is positive, negative  
+;;;      or zero.  (In reality a set of values in the interval (-1.0
+;;;      to 1.0 nm)). 
+  
+;;; RCS outputs to the VDECU:
+
+;;;   (status-out (mpd {a,b})) Indicates whether or not the driver is
+;;;      on and ready.  Of type status-values (READY or NONE).
+
+;;;   (reading (temp-out (rcs ?name)))
+;;;      Temperature measurement, of type sr-values.  Maintains VALID-DATA
+;;;      predicate.  Note in reality the temperature is in the range
+;;;      -10 to 100 deg C. 
+
+;; Other Outputs:
+
+;;   (rcs-torque cassini) Torque on the spacecraft.  Type SR-values.
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; RCS Constituents
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;;   Models the two branches of the RCS, consisting of:
+;;;
+;;;        MPD - Mono-propellant driver (A & B)
+;;;        Monopropellant latch valve (A & B)
+;;;        thrusters - 2 for branch A and 2 for branch B.
+;;;        thruster valves - one per thruster
+;;;        CBH - Catalyst bed heaters one per branch.
+;;;        Helium and Hydrazine tanks.
+
+;;; o An MPD sends control to its respective branch (A or B).  It
+;;;   controls the 2 thruster valves and the latch valve.
+
+;;; o The monopropellant latch valve controls propellant flow into its
+;;;   thruster branch (A or B).
+
+;;; o The thruster valve controls propellant flow to the inlet of its
+;;;   respective thruster.  There are 2 per branch.
+
+;;; o Thrusters are where combustion occurs.  They contain a catalyst
+;;;   that causes the monopropellant to combust.  There are two
+;;;   thruster branches (A and B).  A thruster branch consists of
+;;;   two thrusters.
+
+;;; o The CBH heats the catalyst of a branch's two thrusters, and is
+;;;   turned on to prepare for combustion.
+
+;;; This file is structured as follows:
+;;; o RCS I/O spec.
+;;; o RCS component definitions.
+;;; o RCS device definition.
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; RCS Constituent Failure Modes
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; Failure modes modeled in the RCS consist of the following.  Failures are
+;;; not repairable, unless specified.
+
+;;; o MPD:
+;;;    o unexpectedly off    => can recover by powering back on.
+;;;    o hard off
+
+;;; o Helium Tank:
+;;;    o low-pressure
+;;;    o empty
+
+;;; o Propellant Tank:
+;;;    o unknown
+
+;;; o Latch Valve:
+;;;    o stuck open
+;;;    o stuck closed
+
+;;; o Thruster Valve:
+;;;    o stuck open
+;;;    o stuck half toward closed
+;;;    o stuck closed
+
+;;; o Catbed Heater:
+;;;    o stuck off
+
+;;; RCS failures in the scenario:
+
+;;; o thruster stuck open.
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Model Simplifications, Clarifications and presumptions
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; Monopropellant Driver:
+
+;;;  o The rcs torque command takes on any real value between
+;;;    -1.0nm and -1.0nm.
+
+;;;  o Each command is modeled as coming in from a dedicated line.
+;;;    On Cassini commands are presumably sent from the VDE to the MPD
+;;;    via a bus, and the MPD demultiplexes the commands.
+
+;;;  o Each mpd is cross-strapped to vdecu-a and vdecu-b.
+;;;    mpd-a drives branch a and mpd-b drives branch b.
+
+;;;  o When the MPD is powered off:
+;;;     o the latch valves maintain their state (Open or Closed).
+;;;     o the thruster valves close and lose their state.
+;;;     o the cbh and temperature sensors are uneffected.
+
+;;;  o Temperature sensor data goes directly to the VDECU.
+
+;;;  o the catbed heater is directly commanded by the VDECU.
+;;;    It latches it's state.
+
+;;; Thrusters:
+
+;;;  o We presume that there are two thrusters:
+
+;;;          1
+;;;          v
+;;;         ----
+;;;          ^
+;;;          2
+
+;;;    o Each thruster produces a continuous thrust through pulse modulation.
+;;;    o Thruster 1 is used to produce a positive thrust up to 1.0 Nm.
+;;;      while 2 is used to produce a negative thrust down to -1.0 Nm.
+
+;;; Thruster valves:
+
+;;;  o The thruster valve is continuously commanded open and closed, its
+;;;    command is not latched.
+
+;;; Cat Bed Heater:
+
+;;;  o There is one catbed heater per branch, which heats all the
+;;;    branch's thrusters.
+
+;;;  o The catbed heater latches on/off commands.
+
+;;;  o The catbed heater is not redundant.
+
+;;;  o There is one temperature sensor per catbed heater.
+
+;;;  o The temperature of the cbh and all its thrusters are the same.
+;;;    => the cbh is currently not explicitly connecte to the thrusters.
+
+;;;  o WRT thrusting we implicitly presume the catbed heater is ready
+;;;    immediately.
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Status and Things TO Do:
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; Status:
+
+;;; o The current model includes individual components and models for
+;;;   the different elements of the RCS listed above, corresponding
+;;;   to a subset of components on the "Simplified PMS Schematic
+;;;   (D-12182,GMB-b-6)".  The number of thrusters and catbed heaters
+;;;   has been reduced. and the pyros eliminated.
+
+;;; o It does not include more detailed elements, such as filters,
+;;;   specified on the "Cassini PMS Schematic (D-12182,GMB-b-5)".
+
+;;; o The MP driver is not used to command the catbed heater, but is
+;;;   used to command rcs-torque, and consequently the
+;;;   rcs thruster valves.  Hence the model will have the heater and thruster
+;;;   valves shut down when the MPD fails, but not the heaters.
+
+;;; o The thrusters currently have NO temperature dependence, so
+;;;   a heater failure will not affect thrusting.  We have
+;;;   commented out the connection between the CBH and the thruster
+;;;   valves.
+
+;;; Things to do:
+
+;;; Future:
+
+;;; o Add failure mode for thruster overheat.
+
+;;; o Determine how thrust depends on pressure and temperature.  Model
+;;;   accordingly. 
+
+;;; o Consider generalizing the valves to a generic valve and throwing
+;;;   the others away.
+
+;;; o Change split of-equal into of-equal and of-command-equal.
+;;;   Same for oc-equal.  Covering both by the same relation is
+;;;   too clever, and could have hidden costs during DP search.
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; B) Constituent Models Specific to the RCS
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; The following models are used only within the RCS domain unit.
+;;; Relevant models and relations are also defined in:
+
+;;; o qualitative-arithmetic.lisp
+;;;     Defines qualitative arithmetic on signs and relative values.
+;;; o general-relations.lisp
+;;;     Defines more spacecraft specific values, predicates and relations
+;;; o shared-components.lisp
+;;;     Defines generic components and connection models used
+;;;     throughout the spacecraft.
+;;; o driver.lisp
+;;;     Defines a generic propulsion driver model.
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Monopropellant Driver
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;; NOTES: we use general br because no need to specialize on a or b,
+;; the identification of branch should come from higher level parent
+;; TODO: a lot of naming convention is flattened out this way, by
+;; passing the name into low level components, instead of using
+;; nested structures for access. This should be simplified so
+;; we do not need so many macros
+(propulsion-driver-template pd-monopropellant-driver
+                            (hydrazine-lv)
+                            ()
+                            ()
+                            ()
+                            (br)
+                            ()
+                            ())
+
+;;     (POWER-CMD-IN :TYPE ON-OFF-COMMAND)
+;;    (STATUS-OUT :TYPE STATUS-VALUES)
+;;    (CMD-IN-HYDRAZINE-LV :TYPE OPEN-CLOSE-COMMAND)
+;;    t (CMD-OUT-HYDRAZINE-LV :TYPE OPEN-CLOSE-COMMAND)
+;;    (CMD-IN-TORQUE-BR :TYPE SR-COMMAND)
+;;    (CMD-STATE-THRST-VLV-BR-POSITIVE :TYPE OPEN-CLOSE-VALUES)
+;;    t (SIGNAL-OUT-THRST-VLV-BR-POSITIVE :TYPE OPEN-CLOSE-VALUES)
+;;    (CMD-STATE-THRST-VLV-BR-NEGATIVE :TYPE OPEN-CLOSE-VALUES)
+;;    t (SIGNAL-OUT-THRST-VLV-BR-NEGATIVE :TYPE OPEN-CLOSE-VALUES)
+
+;; (defmodule MonoPropellant-Driver (?name ?lv ?rcs-branch)
+
+;;   ;; Parameters:
+;;   ;; ?name is the name of the Monopropellant-driver (MPD).
+;;   ;; ?lv is the name of the rcs branch latch valve.
+;;   ;; ?rcs-branch is the name of the rcs branch.
+  
+;;   ;; Inputs/Outputs:
+;;   ;;
+;;   ;;   Commands from the Valve Driver Control Unit (VDECU):
+
+;;   ;;   (power-cmd-in ?name): Turns on/off the driver (values ON, OFF,
+;;   ;;      or NO-COMMAND).  Also can turn on if unexpectedly-off.
+
+;;   ;;   (cmd-in ?name ?device): Commands device's state.  
+;;   ;;      If ?device is ?lv then (OPEN,CLOSE or NO-COMMAND).
+;;   ;;      If ?device is (torque ?rcs-branch), then SR-COMMAND.
+;;   ;;             Torque is positive, negative, zero or NO-COMMAND.
+;;   ;;             (In reality a set of values in the interval (-1.0 to
+;;   ;;             1.0 nm)).  Command translates to (OPEN/CLOSE) of branch
+;;   ;;             thruster valves that produce the specified torque.
+;;   ;;
+;;   ;;   Outputs to the VDECU:
+
+;;   ;;   (status-out ?name)
+;;   ;;      Indicates whether or not the driver is on and ready.
+;;   ;;      Of type status-values (READY or NONE).
+  
+;;   ;; Commands and signals going out to device being driven:
+
+;;   ;;   (cmd-out ?name ?lv)
+;;   ;;      Passes discrete on/off command to ?lv.
+  
+;;   ;;   (signal-out ?name ?device)
+;;   ;;      Uses a continuous signal to command ?device, where device
+;;   ;;      is unable to latch its command.  ?device is one of: 
+;;   ;;      (thrst-vlv ?rcs-branch positive) or 
+;;   ;;      (thrst-vlv ?rcs-branch negative).
+;;   ;; **Note that the 1/2 in the above thrstr-vlv descriptions have been
+;;   ;; replaced by positive/negative
+  
+;;   (:structure
+;;    ;; This generates a driver that drives one latch valve and
+;;    ;; one rcs branch thrusters (i.e., accepts one rcs-torque command).
+;;    (propulsion-driver ?name
+;; 		      (?lv)
+;; 		      ()
+;; 		      ()
+;; 		      ()		; **added this argument - PN**
+;; 		      (?rcs-branch)
+;; 		      ()
+;; 		      ()))
+;;   )
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Thruster
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;; NOTE: all connected
+(defcomponent thruster (?name)
+  
+  ;; Attributes:
+  ;;   fuel-input : the input flow terminal for fuel, with pressure
+  ;;   and flow.
+;  ;;   thermal-input : thermal connection to the catbed heater.
+  ;;   thrust : the thrust provided by the thruster
+
+  (:interface
+   (fuel-input
+    :type hydraulic-terminal)
+   (thrust
+    :type sr-values))
+  
+  ;; (:attributes
+;;    (and
+;;     ;; injected fuel.
+;;     (hydraulic-terminal (fuel-input ?name))
+;; ;    ;; Heat from the catbed heater
+;; ;    (temperature-terminal (thermal-input ?name))
+;;     ;; The provided thrust.
+;;     (SR-values (thrust ?name))))
+
+  (:model (and
+	   ;; Fuel can never be supplied by the engine.
+	   (not (negative (flow (fuel-input ?name))))
+	   ;; Thrust can't possibly be negative, even under failure.
+	   (not (negative (thrust ?name)))))
+  
+  ;; (:background 
+  ;;  :model (and
+  ;;      ;; Fuel can never be supplied by the engine.
+  ;;      (not (negative (flow (fuel-input ?name))))
+  ;;      ;; Thrust can't possibly be negative, even under failure.
+  ;;      (not (negative (thrust ?name)))))
+
+  (:modes
+   (ok
+    :type :ok-mode
+    :model (and
+            ;; TODO: enforcing that fuel input pressure and flow are the same??
+            ;; Propellant flows down a pressure drop.
+            (sr-equal (pressure (fuel-input ?name))
+                      (flow (fuel-input ?name)))
+            (s-equal (flow (fuel-input ?name))
+                     (thrust ?name))
+            (r-equal (flow (fuel-input ?name))
+                     (thrust ?name))
+            ;; We approximate thrust as a function of the flowrate
+            ;; temperature product.
+            ;; Note there is probably a temperature below which the
+            ;; thrust becomes zero, independent of the fuel.
+            ;; r-times assuming the nominal and actual values are all
+            ;; positive approximates the right behavior.
+            ;; (pos-r-times (flow (fuel-input ?name))
+            ;;  	(temperature (thermal-input ?name))
+            ;;  	(thrust ?name))
+            ))))
+
+;;; **The following was the old model of the controlled-thruster - PN**
+;;; (defmodule controlled-thruster (?branch ?index)
+;;;   
+;;;   ;; Model of a valve/thruster pair
+;;;   
+;;;   ;; Inputs:
+;;;   ;;   (input (thrstr-vlv ?branch ?index))  Thruster valve input.
+;;; ;  ;;   (thermal-input (thrstr ?branch ?index)) Cat bed thermal input.
+;;;   ;; Outputs:
+;;;   ;;   (thrust (thrstr ?branch ?index)) Thrust produced by thruster.
+;;;   
+;;;   (:structure
+;;;    (thrust-valve (thrstr-vlv ?branch ?index))
+;;;    (thruster (thrstr ?branch ?index))
+;;;    (flow-connection (fuel-input (thrstr ?branch ?index))
+;;; 		    (output (thrstr-vlv ?branch ?index)))))
+
+;;; **The following is the new model of the controlled thruster. - PN*
+;;; In the following model of a controlled thruster, we have 
+;;; a pair of thruster/thruster-valve combinations.  Note that
+;;; we have replaced old ?index by ?sign (so that a controlled-thruster
+;;; combination can be either positive or negative.  The two
+;;; thruster/thruster-valve combinations in a controlled thruster are
+;;; denoted 1 and 2 (in addition to the ?branch and ?sign information).
+
+(eval-when (:COMPILE-TOPLEVEL :LOAD-TOPLEVEL :EXECUTE)
+ (defun thrstr-vlv-tmp (?sign ?number)
+  ;; `,(intern (format nil "THRSTR-VLV-~A-~A-~A" ?branch ?sign ?number))
+   `,(intern (format nil "THRSTR-VLV-~A-~A" ?sign ?number)))
+
+ (defun thrstr-tmp (?sign ?number)
+  ;; `,(intern (format nil "THRSTR-~A-~A-~A" ?branch ?sign ?number))
+  `,(intern (format nil "THRSTR-~A-~A" ?sign ?number))))
+
+(defmacro controlled-thruster (component-name ?sign)
+  
+  ;; Model of a valve/thruster pair
+  
+  ;; Inputs:
+  ;;   (input (thrstr-vlv ?branch ?sign {1,2}))  Thruster valve input.
+  ;; Outputs:
+  ;;   (thrust (thrstr ?branch ?sign {1,2})) Thrust produced by thruster.
+  `(defmodule ,component-name (self)
+     (:structure
+      (,(thrstr-vlv-tmp ?sign 1) thrust-valve)
+      (,(thrstr-tmp ?sign 1) thruster)
+      (fc1 flow-connection)
+      (,(thrstr-vlv-tmp ?sign 2) thrust-valve)
+      (,(thrstr-tmp ?sign 2) thruster)
+      (fc2 flow-connection))
+
+     (:connections
+      ;; TODO: simplify
+      ;; hydraudic terminal: type match
+      ;; thrstr-valve -> thrstr -> connected in dyanmics
+      (= (term1 (fc1 self)) (fuel-input (,(thrstr-tmp ?sign 1) self)))
+      (= (term2 (fc1 self)) (output (,(thrstr-vlv-tmp ?sign 1) self)))
+
+      (= (term1 (fc2 self)) (fuel-input (,(thrstr-tmp ?sign 2) self)))
+      (= (term2 (fc2 self)) (output (,(thrstr-vlv-tmp ?sign 2) self)))))
+
+  ;; TODO: facts and declarations
+  ;; ;; **Added the following facts and declarations - PN**
+  ;; (:facts
+  ;;  (and
+  ;;   ;; recovery facts
+  ;;   ;; a controlled thruster is ready iff both its thruster valves are
+  ;;   ;; ready 
+  ;;   (iff (controlled-thruster-ready ?branch ?sign)
+  ;;    (and (ok (thrust-valve (thrstr-vlv ?branch ?sign 1)))
+  ;;         (ok (thrust-valve (thrstr-vlv ?branch ?sign 2)))))
+  ;;   )
+  ;;  )
+  ;; (:declarations
+  ;;  (controlled-thruster-ready ?branch ?sign)
+  ;;  )
+  )
+
+;; NOTE: all connected
+(controlled-thruster controlled-thruster-positive positive)
+(controlled-thruster controlled-thruster-negative negative)
+
+;; ===================
+;; Specification for controlled-thruster-{positive, negative}
+;; INPUT
+;; + (cmd-in thrstr-vlv-{positive, negative}-1)
+;; + (cmd-in thrstr-vlv-{positive, negative}-2)
+;;   Both of type open-close-command.
+;; + (input thrstr-vlv-{positive, negative}-1)
+;; + (input thrstr-vlv-{positive, negative}-2)
+;;   Both of type hydraulic-terminal.
+;; + (thrust thrstr-{positive, negative}-1)
+;; + (thrust thrstr-{positive, negative}-2)
+;;   Both of type sr-values.
+
+
+;; (defmodule controlled-thruster (?branch ?sign)
+  
+;;   ;; Model of a valve/thruster pair
+  
+;;   ;; Inputs:
+;;   ;;   (input (thrstr-vlv ?branch ?sign {1,2}))  Thruster valve input.
+;;   ;; Outputs:
+;;   ;;   (thrust (thrstr ?branch ?sign {1,2})) Thrust produced by thruster.
+  
+;;   (:structure
+;;    (thrust-valve (thrstr-vlv ?branch ?sign 1))
+;;    (thruster (thrstr ?branch ?sign 1))
+;;    (flow-connection (fuel-input (thrstr ?branch ?sign 1))
+;; 		    (output (thrstr-vlv ?branch ?sign 1)))
+;;    (thrust-valve (thrstr-vlv ?branch ?sign 2))
+;;    (thruster (thrstr ?branch ?sign 2))
+;;    (flow-connection (fuel-input (thrstr ?branch ?sign 2))
+;; 		    (output (thrstr-vlv ?branch ?sign 2)))
+;;    )
+;;   ;; **Added the following facts and declarations - PN**
+;;   (:facts
+;;    (and
+;;     ;; recovery facts
+;;     ;; a controlled thruster is ready iff both its thruster valves are
+;;     ;; ready 
+;;     (iff (controlled-thruster-ready ?branch ?sign)
+;; 	 (and (ok (thrust-valve (thrstr-vlv ?branch ?sign 1)))
+;; 	      (ok (thrust-valve (thrstr-vlv ?branch ?sign 2)))))
+;;     )
+;;    )
+;;   (:declarations
+;;    (controlled-thruster-ready ?branch ?sign)
+;;    )
+;;   )
+
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Cat Bed Heater
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; The catbed heater does not model the 1.5 hours it takes to warm up.
+;;  before firing the thruster.
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Spacecraft Dynamics: 
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; This component model maps the 4 thruster firings to a total
+;;; spacecraft torque.
+
+;;; There are two thrusters per branch:
+
+;;;          1
+;;;          v
+;;;         ----
+;;;          ^
+;;;          2
+
+;;;    o Each thruster produces a continuous thrust through using a square wave.
+;;;    o 1 is used to produce a positive thrust up to 1.0 Nm.
+;;;     while 2 is used to produce a negative thrust down to -1.0 Nm.
+
+;; TODO: commented out based on the old comment, not used anywhere, instead, use the dynamics.rmpl
+;; (defcomponent spacecraft-thrust-dynamics (?name)
+  
+;;   ;; Models the effect of thrusting on the spacecraft attitude.
+;;   ;; Attributes:
+;;   ;;   {a,b}-{1,2}-thrst:  Thrust from the respective thruster.
+;;   ;;   rcs-torque: Torque produced by the rcs.
+  
+;;   ;; Internal variables:
+;;   ;;  a-torque: torque produced by a thrusters.
+;;   ;;  b-torque: torque produced by b thrusters.
+
+;;   (:interface
+;;    (rcs-torque
+;;     :type sr-values)
+;;    (a-1-thrst
+;;     :type sr-values)
+;;    (a-2-thrst
+;;     :type sr-values)
+;;    (b-1-thrst
+;;     :type sr-values)
+;;    (b-2-thrst
+;;     :type sr-values)
+;;    (a-torque
+;;     :type sr-values)
+;;    (b-torque
+;;     :type sr-values))
+;;   ;; (:attributes
+;;   ;;  (and (sr-values (rcs-torque ?name))
+;;   ;;   (sr-values (a-1-thrst ?name))
+;;   ;;   (sr-values (a-2-thrst ?name))
+;;   ;;   (sr-values (b-1-thrst ?name))
+;;   ;;   (sr-values (b-2-thrst ?name))
+;;   ;;   (sr-values (a-torque ?name))
+;;   ;;   (sr-values (b-torque ?name))))
+
+;;   (:modes
+;;    (ok
+;;     :type :ok-mode
+;;     ;; Positive torque is produced by thrusters a-1 and b-1.
+;;     ;; Negative torque is produced by thrusters a-2 and b-2.
+;;     ;; The estimated torque is qualitatively the sum of the thrusts from
+;;     ;; the first set of thrusters minus the sum of the thrusts from the
+;;     ;; second set.
+;;     :model (and
+;;             (sr-minus (a-1-thrst ?name) (a-2-thrst ?name)
+;;                       (a-torque ?name))
+;;             (sr-minus (b-1-thrst ?name) (b-2-thrst ?name)
+;;                       (b-torque ?name))
+;;             (sr-plus (a-torque ?name) (b-torque ?name)
+;;                      (rcs-torque ?name))))))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; C) Composite RCS Schematic descriptions
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; RCS Thruster Branch Schematic description
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defmodule RCS-thruster-branch (?name)
+  
+  ;; Model one branch of the reaction control system
+  
+  ;; Inputs:
+  ;;   + (input (hydrazine-lv ?name))  Hydrazine input to branch latch
+  ;;      valve.
+  ;;     Connected in reaction-control-system.
+
+  ;;   + (power-cmd-in ({mpd, cbh} ?name)): Turns on or off the device (ON, OFF,
+  ;;      NO-COMMAND).
+
+  ;;   + (cmd-in (mpd ?name) ?device): Commands device's state.
+  ;;      If ?device is hydrazine-lv then (OPEN,CLOSE or NO-COMMAND).  
+  ;;      If ?device is (torque ?rcs-branch), then SR-COMMAND.
+  ;;             Torque is positive, negative, zero or NO-COMMAND.
+  ;;             (In reality a set of values in the interval (-1.0 to
+  ;;             1.0 nm)).  Command translates to (OPEN/CLOSE) of branch
+  ;;             thruster valves that produce the specified torque.
+
+  ;; Outputs:
+  ;;   + (status-out (mpd ?name)) Indicates whether or not the driver is
+  ;;      on and ready.  Of type status-values (READY or NONE).
+
+  ;;   + (reading (temp-out (rcs ?name)))
+  ;;      Temperature measurement, of type sr-values.  Maintains VALID-DATA
+  ;;      predicate. 
+
+  ;;   + (thrust (thrstr ?name 1)) Thrust from each thruster
+  ;;   + (thrust (thrstr ?name 2))
+  ;; TODO: Above should ne
+  ;; (thrust (thrstr-positive-1 ctl-thrst-pos))
+  ;; (thrust (thrstr-positive-2 ctl-thrst-pos))
+  ;; (thrust (thrstr-negative-1 ctl-thrst-neg))
+  ;; (thrust (thrstr-negative-2 ctl-thrst-neg))
+
+
+  ;; TODO: added-ports
+  ;; (position-out hydrazine-lv)
+
+  (:structure
+   ;; Flow into branch is controlled by a latch valve, ...
+   (hydrazine-lv latch-valve)
+   ;; ... which splits to two controlled thrusters.
+   ;; **Note the change in names from 1/2 to positive/negative - PN**
+   (ctl-thrst-pos controlled-thruster-positive)
+   (ctl-thrst-neg controlled-thruster-negative)
+   ;; **added a couple of pipes - PN**
+   (hydrazine-lv-to-thruster-positive pipe)
+   (hydrazine-lv-to-thruster-negative pipe)
+   ;; **connections to the pipes - PN**
+   (fct1 flow-connection-three)
+   ;; **commented out this old connection to the thrstr-vlvs - PN**
+;;;    (flow-connection-three (output (hydrazine-lv ?name))
+;;; 			  (input (thrstr-vlv ?name 1))
+;;; 			  (input (thrstr-vlv ?name 2)))
+   ;; **connect the pipes to the controlled thrusters - PN**
+   (fct2 flow-connection-three)
+   (fct3 flow-connection-three)
+   ;; A heater is connected to the two thruster catalyst beds.
+   (cbh latched-heater)
+   (temp-out_rcs continuous-sensor)
+   ;; TODO: the following logic is commented out, are they useful?
+   ;;   (temperature-connection (thermal-input (thrstr ?name 1))
+   ;;			   (thermal-output (cbh ?name)))
+   ;;   (temperature-connection (thermal-input (thrstr ?name 2))
+   ;;			   (thermal-output (cbh ?name)))
+   
+   ;; And an MPD drives the works.
+   (mpd pd-monopropellant-driver)
+   (occ1 open-close-connection)
+   ;; **Changed the following connections - PN**
+;;;    (open-close-connection (cmd-in (thrstr-vlv ?name 1))
+;;; 			  (signal-out (mpd ?name) (thrst-vlv ?name 1)))
+;;;    (open-close-connection (cmd-in (thrstr-vlv ?name 2))
+;;; 			  (signal-out (mpd ?name) (thrst-vlv ?name 2)))
+   ;; **the signal from the MPD is routed to both thrust valves within a
+   ;; controlled thruster.  The controlled thruster selected depends on the
+   ;; sign of the input command signal.
+   (occ2 open-close-connection)
+   (occ3 open-close-connection)
+   (occ4 open-close-connection)
+   (occ5 open-close-connection))
+  ;; **Added the recovery facts and declarations - PN**
+
+  (:connections
+   ;; TODO: simplify connection
+   ;; NOTES: hydraulic terminal: type match
+   ;; rcs upper level  -> hydrazine lv 
+   ;; hydrazine lv -> lv2thrst-pos --> thrst-vlv-pos1
+   ;;              \               \--> thrst-vlv-pos2
+   ;;              \
+   ;;              \-> lv2thrst-neg --> thrst-vlv-neg1
+   ;;                               \--> thrst-vlv-neg2
+   (= (term1 (fct1 ?name)) (output (hydrazine-lv ?name)))
+   (= (term2 (fct1 ?name)) (input (hydrazine-lv-to-thruster-positive ?name)))
+   (= (term3 (fct1 ?name)) (input (hydrazine-lv-to-thruster-negative ?name)))
+
+   (= (term1 (fct2 ?name)) (output (hydrazine-lv-to-thruster-positive ?name)))
+   (= (term2 (fct2 ?name)) (input (thrstr-vlv-positive-1 (ctl-thrst-pos ?name))))
+   (= (term3 (fct2 ?name)) (input (thrstr-vlv-positive-2 (ctl-thrst-pos ?name))))
+
+   (= (term1 (fct3 ?name)) (output (hydrazine-lv-to-thruster-negative ?name)))
+   (= (term2 (fct3 ?name)) (input (thrstr-vlv-negative-1 (ctl-thrst-neg ?name))))
+   (= (term3 (fct3 ?name)) (input (thrstr-vlv-negative-2 (ctl-thrst-neg ?name))))
+
+   ;; NOTES: sr-values: type match
+   (= (temperature (thermal-output (cbh ?name))) (quantity (temp-out_rcs ?name)))
+
+   ;; NOTES: open close command: type match
+   ;; control signal
+   ;; monopropellant-driver -> hydrazine lv
+   (= (term1 (occ1 ?name)) (cmd-in (hydrazine-lv ?name)))
+   (= (term2 (occ1 ?name)) (cmd-out-hydrazine-lv (mpd ?name)))
+
+   ;; NOTES: control signal
+   ;; monopropellant-driver (pos/neg)-> thrst-vlv-pos1 and thrst-vlv-pos1 (and neg)
+   ;; open close command, but signal-out-thrst-vlv-br-positive is openclosevalues, occ itself is command.
+   ;; TODO: mismatch
+   (= (term1 (occ2 ?name)) (cmd-in (thrstr-vlv-positive-1 (ctl-thrst-pos ?name))))
+   (= (term2 (occ2 ?name)) (signal-out-thrst-vlv-br-positive (mpd ?name)))
+   ;; TODO: mismatch
+   (= (term1 (occ3 ?name)) (cmd-in (thrstr-vlv-positive-2 (ctl-thrst-pos ?name))))
+   (= (term2 (occ3 ?name)) (signal-out-thrst-vlv-br-positive (mpd ?name)))
+   ;; TODO: mismatch
+   (= (term1 (occ4 ?name)) (cmd-in (thrstr-vlv-negative-1 (ctl-thrst-neg ?name))))
+   (= (term2 (occ4 ?name)) (signal-out-thrst-vlv-br-negative (mpd ?name)))
+   ;; TODO: mismatch
+   (= (term1 (occ5 ?name)) (cmd-in (thrstr-vlv-negative-2 (ctl-thrst-neg ?name))))
+   (= (term2 (occ5 ?name)) (signal-out-thrst-vlv-br-negative (mpd ?name))))
+
+  ;; TODO: facts and declarations
+  ;; (:facts
+  ;;  ;; Recovery facts
+  ;;  (and
+  ;;   (iff (rcs-thruster-branch-ready ?name)
+  ;;    (and (open (latch-valve (hydrazine-lv ?name)))
+  ;;         (controlled-thruster-ready ?name positive)
+  ;;         (controlled-thruster-ready ?name negative)
+  ;;         ;; Do we need the heater to be ON?
+  ;;         (on (latched-heater (cbh ?name)))
+  ;;         (ok (continuous-sensor 
+  ;;   	   (temp-out (rcs ?name))
+  ;;   	   (temperature (thermal-output (cbh ?name)))))
+  ;;         (driver-on (mpd ?name))))
+  ;;   (iff (rcs-thruster-branch-off ?name)
+  ;;    ;; Note that we will not be able to turn this branch off
+  ;;    ;; if the latch valve is stuck open.
+  ;;    (and (or (closed (latch-valve (hydrazine-lv ?name)))
+  ;;   	  (stuck-closed (latch-valve (hydrazine-lv ?name))))
+  ;;         (or (off (latched-heater (cbh ?name)))
+  ;;   	  (stuck-off (latched-heater (cbh ?name))))
+  ;;         (driver-off (mpd ?name))))
+  ;;   )
+  ;;  )
+  ;; (:declarations
+  ;;  (and 
+  ;;   (rcs-thruster-branch-ready ?name)
+  ;;   (rcs-thruster-branch-off ?name)
+  ;;   )
+  ;;  )
+  )
+;; (defmodule RCS-thruster-branch (?name)
+  
+;;   ;; Model one branch of the reaction control system
+  
+;;   ;; Inputs:
+;;   ;;   (input (hydrazine-lv ?name))  Hydrazine input to branch latch
+;;   ;;      valve.
+
+;;   ;;   (power-cmd-in ({mpd,cbh} ?name)): Turns on or off the device (ON, OFF,
+;;   ;;      NO-COMMAND).
+
+;;   ;;   (cmd-in (mpd ?name) ?device): Commands device's state.  
+;;   ;;      If ?device is hydrazine-lv then (OPEN,CLOSE or NO-COMMAND).  
+;;   ;;      If ?device is (torque ?rcs-branch), then SR-COMMAND.
+;;   ;;             Torque is positive, negative, zero or NO-COMMAND.
+;;   ;;             (In reality a set of values in the interval (-1.0 to
+;;   ;;             1.0 nm)).  Command translates to (OPEN/CLOSE) of branch
+;;   ;;             thruster valves that produce the specified torque.
+
+;;   ;; Outputs:
+;;   ;;   (status-out (mpd ?name)) Indicates whether or not the driver is
+;;   ;;      on and ready.  Of type status-values (READY or NONE).
+
+;;   ;;   (reading (temp-out (rcs ?name)))
+;;   ;;      Temperature measurement, of type sr-values.  Maintains VALID-DATA
+;;   ;;      predicate. 
+
+;;   ;;   (thrust (thrstr ?name 1)) Thrust from each thruster
+;;   ;;   (thrust (thrstr ?name 2))
+
+;;   (:structure
+;;    ;; Flow into branch is controlled by a latch valve, ...
+;;    (latch-valve (hydrazine-lv ?name))
+;;    ;; ... which splits to two controlled thrusters.
+;;    ;; **Note the change in names from 1/2 to positive/negative - PN**
+;;    (controlled-thruster ?name positive)
+;;    (controlled-thruster ?name negative)
+;;    ;; **added a couple of pipes - PN**
+;;    (pipe (hydrazine-lv-to-thruster ?name positive))
+;;    (pipe (hydrazine-lv-to-thruster ?name negative))
+;;    ;; **connections to the pipes - PN**
+;;    (flow-connection-three 
+;;     (output (hydrazine-lv ?name))
+;;     (input (hydrazine-lv-to-thruster ?name positive))
+;;     (input (hydrazine-lv-to-thruster ?name negative)))
+;;    ;; **commented out this old connection to the thrstr-vlvs - PN**
+;; ;;;    (flow-connection-three (output (hydrazine-lv ?name))
+;; ;;; 			  (input (thrstr-vlv ?name 1))
+;; ;;; 			  (input (thrstr-vlv ?name 2)))
+;;    ;; **connect the pipes to the controlled thrusters - PN**
+;;    (flow-connection-three
+;;     (output (hydrazine-lv-to-thruster ?name positive))
+;;     (input (thrstr-vlv ?name positive 1))
+;;     (input (thrstr-vlv ?name positive 2)))
+;;    (flow-connection-three
+;;     (output (hydrazine-lv-to-thruster ?name negative))
+;;     (input (thrstr-vlv ?name negative 1))
+;;     (input (thrstr-vlv ?name negative 2)))
+;;    ;; A heater is connected to the two thruster catalyst beds.
+;;    (latched-heater (cbh ?name))
+;;    (continuous-sensor (temp-out (rcs ?name))
+;; 		      (temperature (thermal-output (cbh ?name))))
+;; ;   (temperature-connection (thermal-input (thrstr ?name 1))
+;; ;			   (thermal-output (cbh ?name)))
+;; ;   (temperature-connection (thermal-input (thrstr ?name 2))
+;; ;			   (thermal-output (cbh ?name)))
+   
+;;    ;; And an MPD drives the works.
+;;    (MonoPropellant-Driver (mpd ?name) hydrazine-lv ?name)
+;;    (open-close-connection (cmd-in (hydrazine-lv ?name))
+;; 			  (cmd-out (mpd ?name) hydrazine-lv))
+;;    ;; **Changed the following connections - PN**
+;; ;;;    (open-close-connection (cmd-in (thrstr-vlv ?name 1))
+;; ;;; 			  (signal-out (mpd ?name) (thrst-vlv ?name 1)))
+;; ;;;    (open-close-connection (cmd-in (thrstr-vlv ?name 2))
+;; ;;; 			  (signal-out (mpd ?name) (thrst-vlv ?name 2)))
+;;    ;; **the signal from the MPD is routed to both thrust valves within a
+;;    ;; controlled thruster.  The controlled thruster selected depends on the
+;;    ;; sign of the input command signal.
+;;    (open-close-connection 
+;;     (cmd-in (thrstr-vlv ?name positive 1))
+;;     (signal-out (mpd ?name) (thrst-vlv ?name positive)))
+;;    (open-close-connection 
+;;     (cmd-in (thrstr-vlv ?name positive 2))
+;;     (signal-out (mpd ?name) (thrst-vlv ?name positive)))
+;;    (open-close-connection 
+;;     (cmd-in (thrstr-vlv ?name negative 1))
+;;     (signal-out (mpd ?name) (thrst-vlv ?name negative)))
+;;    (open-close-connection 
+;;     (cmd-in (thrstr-vlv ?name negative 2))
+;;     (signal-out (mpd ?name) (thrst-vlv ?name negative)))
+;;    )
+;;   ;; **Added the recovery facts and declarations - PN**
+;;   (:facts
+;;    ;; Recovery facts
+;;    (and
+;;     (iff (rcs-thruster-branch-ready ?name)
+;; 	 (and (open (latch-valve (hydrazine-lv ?name)))
+;; 	      (controlled-thruster-ready ?name positive)
+;; 	      (controlled-thruster-ready ?name negative)
+;; 	      ;; Do we need the heater to be ON?
+;; 	      (on (latched-heater (cbh ?name)))
+;; 	      (ok (continuous-sensor 
+;; 		   (temp-out (rcs ?name))
+;; 		   (temperature (thermal-output (cbh ?name)))))
+;; 	      (driver-on (mpd ?name))))
+;;     (iff (rcs-thruster-branch-off ?name)
+;; 	 ;; Note that we will not be able to turn this branch off
+;; 	 ;; if the latch valve is stuck open.
+;; 	 (and (or (closed (latch-valve (hydrazine-lv ?name)))
+;; 		  (stuck-closed (latch-valve (hydrazine-lv ?name))))
+;; 	      (or (off (latched-heater (cbh ?name)))
+;; 		  (stuck-off (latched-heater (cbh ?name))))
+;; 	      (driver-off (mpd ?name))))
+;;     )
+;;    )
+;;   (:declarations
+;;    (and 
+;;     (rcs-thruster-branch-ready ?name)
+;;     (rcs-thruster-branch-off ?name)
+;;     )
+;;    )
+;;   )
+   
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; RCS System Domain Unit Schematic description
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; Note: The spacecraft-thrust-dynamics should be pulled out
+;;; separately and combined with a main engine and reaction wheel
+;;; dynamics model.
+;;; **Changed it to defmodule - PN**
+
+(defmodule reaction-control-system (self)
+  
+  ;; Model of the reaction control system
+  
+  ;; Inputs:
+  ;;   + (power-cmd-in ({mpd,cbh} {a,b})): Turns on or off the device (ON, OFF,
+  ;;      NO-COMMAND).
+  ;;     Connected to vdecu in connections.rmpl
+
+  ;;   + (cmd-in (mpd {a,b})  hydrazine-lv): Commands latch valve's state.
+  ;;      (OPEN, CLOSE or NO-COMMAND).
+  ;;     Connected to vdecu in connections.rmpl
+
+  ;;   + (cmd-in (mpd {?v=a,b}) (torque ?v)): SR-COMMAND
+  ;;      Commands (OPEN/CLOSE) the thruster valves of branch to
+  ;;      produce the specified torque.  Torque is positive, negative  
+  ;;      or zero.  (In reality a set of values in the interval (-1.0
+  ;;      to 1.0 nm)).
+  ;;     Connected to vdecu in connections.rmpl
+  
+  ;; Outputs:
+  ;;   + (status-out (mpd {a,b})) Indicates whether or not the driver is
+  ;;      on and ready.  Of type status-values (READY or NONE).
+  ;;     Connected to vdecu in connections.rmpl
+
+  ;;   + (reading (temp-out (rcs ?name)))
+  ;;      Temperature measurement, of type sr-values.  Maintains VALID-DATA
+  ;;      predicate.
+  ;;     Connected to vdecu in connections.rmpl
+
+  ;;   + (rcs-torque cassini) Torque on the spacecraft.  Type SR-values.
+  ;;     Connected to spacecraft-dynamics in dynamics.rmpl
+
+  ;;   NOTE: Above torque has separated interface, and is used in dynamics.rmpl
+  ;;   for branch a, b:
+  ;;       for ctl in ctl-thrst-pos, ctl-thrst-neg:
+  ;;           (thrust (thrstr-positive/negative-{1,2}))
+  ;;   That is, totally 8 ports.
+
+  ;; TODO: added ports
+  ;; (helium rcs-helium-tank)
+  
+  (:structure
+   ;; The hydraulic propulsion subsystem
+   ;; The helium tank is a high pressure source...
+   (rcs-helium-tank helium-tank)
+   (he-to-hydrazine pipe)
+   ;; **Replaced me-helium-tank with rcs-helium-tank - PN**
+   (fc1 flow-connection)
+   ;; ... that pushes connected to a hydrazine out of the propellant tank.
+   (hydrazine-tank propellant-tank)
+   ;; **Replaced PIPE-HE-TO... with HE-TO... - PN*
+   (fc2 flow-connection)
+   ;; The output of the hydrazine tank feeds two latched thruster branches
+   (a rcs-thruster-branch)
+   (b rcs-thruster-branch)
+   ;; **Changed all occurrences of rcs-a/b to a/b - PN**
+   (fct1 flow-connection-three)
+
+   ;; **commented out the spacecraft-thrust-dynamics information to replace
+   ;; it with the spacecraft-dynamics component elsewhere. - PN**
+   )
+
+  (:connections
+   ;; TODO: simplification
+   ;; rcs-helium-tank -> pipe -> hydrazine tank -> hydrazine lv in a and b branches
+   ;; NOTES: hydraulic terminal: type match
+   (= (term1 (fc1 self)) (output (rcs-helium-tank self)))
+   (= (term2 (fc1 self)) (input (he-to-hydrazine self)))
+   ;; NOTES: hydraulic terminal: type match
+   (= (term1 (fc2 self)) (output (he-to-hydrazine self)))
+   (= (term2 (fc2 self)) (input (hydrazine-tank self)))
+   ;; NOTES: hydraulic terminal: type match
+   (= (term1 (fct1 self)) (output (hydrazine-tank self)))
+   (= (term2 (fct1 self)) (input (hydrazine-lv (a self))))
+   (= (term3 (fct1 self)) (input (hydrazine-lv (b self)))))
+  ;; **Added the recovery facts and declarations - PN**
+  ;; (:facts
+  ;;  ;; recovery facts
+  ;;  (and
+  ;;   ;; The rcs is off if both of its branches are off
+  ;;   (iff (RCS_Off)
+  ;;    (and
+  ;;     (rcs-thruster-branch-off a)
+  ;;     (rcs-thruster-branch-off b)))
+  ;;   ;; The rcs is ready if at least one of its branches is ready
+  ;;   (iff (RCS_Ready)
+  ;;    (and
+  ;;     (ok (helium-tank rcs-helium-tank))
+  ;;     (ok (propellant-tank hydrazine-tank))
+  ;;     (or (rcs-thruster-branch-ready a)
+  ;;         (rcs-thruster-branch-ready b))))
+  ;;   ;; the rcs is in low power mode if exactly one of its branches is
+  ;;   ;; ready. 
+  ;;   (iff (rcs-low-power)
+  ;;    (and (rcs_ready)
+  ;;         (or (rcs-thruster-branch-off a)
+  ;;   	  (rcs-thruster-branch-off b))))
+  ;;   )
+  ;;  )
+  ;; (:declarations
+  ;;  (and (RCS_Ready)
+  ;;   (RCS_Off)
+  ;;   (rcs-low-power))
+  ;;  )
+  )
+
+;; (defmodule reaction-control-system ()
+  
+;;   ;; Model of the reaction control system
+  
+;;   ;; Inputs:
+;;   ;;   (power-cmd-in ({mpd,cbh} {a,b})): Turns on or off the device (ON, OFF,
+;;   ;;      NO-COMMAND).
+;;   ;;   (cmd-in (mpd {a,b})  hydrazine-lv): Commands latch valve's state.  
+;;   ;;      (OPEN, CLOSE or NO-COMMAND).  
+;;   ;;   (cmd-in (mpd {?v=a,b}) (torque ?v))
+;;   ;;      Commands (OPEN/CLOSE) the thruster valves of branch to
+;;   ;;      produce the specified torque.  Torque is positive, negative  
+;;   ;;      or zero.  (In reality a set of values in the interval (-1.0
+;;   ;;      to 1.0 nm)). 
+  
+;;   ;; Outputs:
+;;   ;;   (status-out (mpd {a,b})) Indicates whether or not the driver is
+;;   ;;      on and ready.  Of type status-values (READY or NONE).
+;;   ;;   (reading (temp-out (rcs ?name)))
+;;   ;;      Temperature measurement, of type sr-values.  Maintains VALID-DATA
+;;   ;;      predicate.
+;;   ;;   (rcs-torque cassini) Torque on the spacecraft.  Type SR-values.
+  
+;;   (:structure
+;;    ;; The hydraulic propulsion subsystem
+;;    ;; The helium tank is a high pressure source...
+;;    (helium-tank rcs-helium-tank)
+;;    (pipe he-to-hydrazine)
+;;    ;; **Replaced me-helium-tank with rcs-helium-tank - PN**
+;;    (flow-connection (output rcs-helium-tank) (input he-to-hydrazine))
+;;    ;; ... that pushes connected to a hydrazine out of the propellant tank.
+;;    (propellant-tank hydrazine-tank)
+;;    ;; **Replaced PIPE-HE-TO... with HE-TO... - PN*
+;;    (flow-connection (output he-to-hydrazine)
+;; 		    (input hydrazine-tank))
+;;    ;; The output of the hydrazine tank feeds two latched thruster branches
+;;    (rcs-thruster-branch a)
+;;    (rcs-thruster-branch b)
+;;    ;; **Changed all occurrences of rcs-a/b to a/b - PN**
+;;    (flow-connection-three (output hydrazine-tank)
+;; 			  (input (hydrazine-lv a))
+;; 			  (input (hydrazine-lv b)))
+
+;;    ;; **commented out the spacecraft-thrust-dynamics information to replace
+;;    ;; it with the spacecraft-dynamics component elsewhere. - PN**
+;;    )
+;;   ;; **Added the recovery facts and declarations - PN**
+;;   (:facts
+;;    ;; recovery facts
+;;    (and
+;;     ;; The rcs is off if both of its branches are off
+;;     (iff (RCS_Off)
+;; 	 (and
+;; 	  (rcs-thruster-branch-off a)
+;; 	  (rcs-thruster-branch-off b)))
+;;     ;; The rcs is ready if at least one of its branches is ready
+;;     (iff (RCS_Ready)
+;; 	 (and
+;; 	  (ok (helium-tank rcs-helium-tank))
+;; 	  (ok (propellant-tank hydrazine-tank))
+;; 	  (or (rcs-thruster-branch-ready a)
+;; 	      (rcs-thruster-branch-ready b))))
+;;     ;; the rcs is in low power mode if exactly one of its branches is
+;;     ;; ready. 
+;;     (iff (rcs-low-power)
+;; 	 (and (rcs_ready)
+;; 	      (or (rcs-thruster-branch-off a)
+;; 		  (rcs-thruster-branch-off b))))
+;;     )
+;;    )
+;;   (:declarations
+;;    (and (RCS_Ready)
+;; 	(RCS_Off)
+;; 	(rcs-low-power))
+;;    )
+;;   )
+;;;    ;; Thrust from the individual thrusters combine to produce a torque
+;;;    ;; on the spacecraft.
+;;;    (spacecraft-thrust-dynamics cassini)
+;;;    (analog-connection (thrust (thrstr a 1))(a-1-thrst cassini))
+;;;    (analog-connection (thrust (thrstr a 2))(a-2-thrst cassini))
+;;;    (analog-connection (thrust (thrstr b 1))(b-1-thrst cassini))
+;;;    (analog-connection (thrust (thrstr b 2))(b-2-thrst cassini))
+

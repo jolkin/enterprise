@@ -1,0 +1,27 @@
+;;;; -*- Mode: common-lisp; -*-
+
+(defpackage #:office-coffee)
+
+(in-package #:office-coffee)
+
+(define-control-program brew-coffee ()
+  (declare (primitive)
+           (duration (simple :lower-bound 15 :upper-bound 30
+                             :min-observation-delay 5
+                             :max-observation-delay 15)
+                     :contingent t)))
+
+(define-control-program coffee-cools ()
+  (declare (primitive)
+           (duration (simple :lower-bound 20 :upper-bound 30))))
+
+(define-control-program drink-coffee ()
+  (declare (primitive)
+           (duration (simple :lower-bound 5 :upper-bound 5))))
+
+(define-control-program main ()
+  (with-temporal-constraint (simple-temporal :upper-bound 60)
+    (sequence (:slack nil)
+      (brew-coffee)
+      (coffee-cools)
+      (drink-coffee))))

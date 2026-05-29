@@ -1,0 +1,13 @@
+{
+  "name": "kirk",
+  "inputFormats": ["ccqsp", "rmpl"],
+  "components": [
+    {
+      "name": "pike",
+      "version": "v1.0.0",
+      "purpose": "causal link monitoring"
+    }
+  ],
+  "subexecutive-configuration": ["psulu"],
+  "version": "v1.0.0"
+} 

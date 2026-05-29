@@ -1,0 +1,816 @@
+;;; -*- Mode:Common-Lisp; -*-
+
+(in-package :newmaap)
+
+;; TODO: mostly connected.
+;; There is reset-cmd-in/out that are not connected, and seem to have no target to connect to.
+;; also has its own power-cmd-in, status-out, reset-cmd-in
+;; need to figure out (asserted (pyto b)) logic.
+
+;;;
+;;; This file contains the VDECU model
+;;;
+;;; It assumes that the types and relations defined in general.lisp are
+;;; loaded 
+;;;
+;;; All commands going to components in the main engine and the rcs (except
+;;; engine gimbal commands), and all data coming out of the engine and the
+;;; rcs (again, except for engine gimbal commands) pass through the VDECU.
+;;; In particular, commands to the cat bed heaters, base plate heater, rcs
+;;; thrusters, main engine and rcs drivers, and the main engine and rcs
+;;; valves go through the VDECU.  Data coming back from the main engine and
+;;; rcs drivers and valves, and temperature measurements from the heaters
+;;; also go through the VDECU.
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; VDECU-specific relations
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defmacro power-cmd-out-tmp (?arg ?name)
+  `(,(intern (format nil "POWER-CMD-OUT-~A" ?arg)) ,?name))
+
+(defmacro power-cmd-in-tmp (?arg ?name)
+  `(,(intern (format nil "POWER-CMD-IN-~A" ?arg)) ,?name))
+
+(defmacro torque-cmd-out-tmp (?arg ?name)
+  `(,(intern (format nil "TORQUE-CMD-OUT-~A" ?arg)) ,?name))
+
+(defmacro torque-cmd-in-tmp (?arg ?name)
+  `(,(intern (format nil "TORQUE-CMD-IN-~A" ?arg)) ,?name))
+
+(defmacro reset-cmd-out-tmp (?arg ?name)
+  `(,(intern (format nil "RESET-CMD-OUT-~A" ?arg)) ,?name))
+
+(defmacro reset-cmd-in-tmp (?arg ?name)
+  `(,(intern (format nil "RESET-CMD-IN-~A" ?arg)) ,?name))
+
+(defmacro status-out-tmp (?arg ?name)
+  `(,(intern (format nil "STATUS-OUT-~A" ?arg)) ,?name))
+
+(defmacro status-in-tmp (?arg ?name)
+  `(,(intern (format nil "STATUS-IN-~A" ?arg)) ,?name))
+
+(defmacro valve-cmd-out-tmp (?arg ?name)
+  `(,(intern (format nil "VALVE-CMD-OUT-~A" ?arg)) ,?name))
+
+(defmacro valve-cmd-in-tmp (?arg ?name)
+  `(,(intern (format nil "VALVE-CMD-IN-~A" ?arg)) ,?name))
+
+(defmacro fire-cmd-out-tmp (?arg ?name)
+  `(,(intern (format nil "FIRE-CMD-OUT-~A" ?arg)) ,?name))
+
+(defmacro fire-cmd-in-tmp (?arg ?name)
+  `(,(intern (format nil "FIRE-CMD-IN-~A" ?arg)) ,?name))
+
+(defmacro position-out-tmp (?arg ?name)
+  `(,(intern (format nil "POSITION-OUT-~A" ?arg)) ,?name))
+
+(defmacro position-in-tmp (?arg ?name)
+  `(,(intern (format nil "POSITION-IN-~A" ?arg)) ,?name))
+
+(defmacro temperature-out-tmp (?arg ?name)
+  `(,(intern (format nil "TEMPERATURE-OUT-~A" ?arg)) ,?name))
+
+(defmacro temperature-in-tmp (?arg ?name)
+  `(,(intern (format nil "TEMPERATURE-IN-~A" ?arg)) ,?name))
+
+;;; VDECU-OUTPUTS-INVALID asserts that various outputs from the vdecu
+;;; either have no valid data or have no command, as appropriate.
+(defmacro vdecu-outputs-invalid (?name ?heaters ?thrusters ?drivers
+                                 ?cmded-valves ?pyros
+                                 ?sensed-valves
+                                 ?sensed-temperature)
+  
+  `(and 
+    ;; the status of the vdecu is none
+    (none (status-out ,?name))
+    ;; no command is sent to the cbhs
+    (forall ?cbh in ,?heaters
+      (no-command (power-cmd-out-tmp ?cbh ,?name)))
+    ;; no command is sent to the thrusters
+    (forall ?rcs in ,?thrusters
+      (no-command (torque-cmd-out-tmp ?rcs ,?name)))
+    ;; no power command to the drivers, the reset is not asserted, and no
+    ;; data is generated for their status
+    (forall ?driver in ,?drivers
+      (and (no-command (power-cmd-out-tmp ?driver ,?name))
+           (not-asserted (reset-cmd-out-tmp ?driver ,?name))
+           (no-data (status-out-tmp ?driver ,?name))))
+    ;; no command is sent to the valves
+    (forall ?valve in ,?cmded-valves
+      (no-command (valve-cmd-out-tmp ?valve ,?name)))
+    ;; the pyro fire commands are not asserted
+    (forall ?pyro in ,?pyros
+      (not-asserted (fire-cmd-out-tmp ?pyro ,?name)))
+    ;; no valid data from the valves
+    (forall ?valve in ,?sensed-valves
+      (not (valid-data (position-out-tmp ?valve ,?name))))
+    ;; no valid data for the temperature of objects
+    (forall ?object in ,?sensed-temperature
+      (not (valid-data (temperature-out-tmp ?object ,?name))))
+    ;; The vdecu is not in mode powered on
+    ;; TODO: predicate on locations
+    ;; (not (powered-on ,?name))
+    ))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; The VDECU component definition
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+
+(defmacro vdecu-template (?heaters ?thrusters ?drivers 
+                          ?cmded-valves ?pyros
+                          ?sensed-valves ?sensed-temperature)
+  (let ((cbh-heater-commands
+         (loop :for ?cbh :in ?heaters
+            :collect `(,(intern (format nil "POWER-CMD-IN-~A" ?cbh))
+                        :type on-off-command)
+            :collect `(,(intern (format nil "POWER-CMD-OUT-~A" ?cbh))
+                        :type on-off-command)))
+        (rcs-torque-commands
+         (loop :for ?rcs :in ?thrusters
+            :collect `(,(intern (format nil "TORQUE-CMD-IN-~A" ?rcs))
+                        :type sr-command)
+            :collect `(,(intern (format nil "TORQUE-CMD-OUT-~A" ?rcs))
+                        :type sr-command)))
+        (driver-commands
+         (loop :for ?driver :in ?drivers
+            :collect `(,(intern (format nil "POWER-CMD-IN-~A" ?driver))
+                        :type on-off-command)
+            :collect `(,(intern (format nil "POWER-CMD-OUT-~A" ?driver))
+                        :type on-off-command)
+            :collect `(,(intern (format nil "RESET-CMD-IN-~A" ?driver))
+                        :type assert-values)
+            :collect `(,(intern (format nil "RESET-CMD-OUT-~A" ?driver))
+                        :type assert-values)
+            :collect `(,(intern (format nil "STATUS-OUT-~A" ?driver))
+                        :type status-values)
+            :collect `(,(intern (format nil "STATUS-IN-~A" ?driver))
+                        :type status-values)))
+        (valve-commands
+         (loop :for ?valve :in ?cmded-valves
+            :collect `(,(intern (format nil "VALVE-CMD-IN-~A" ?valve))
+                        :type open-close-command)
+            :collect `(,(intern (format nil "VALVE-CMD-OUT-~A" ?valve))
+                        :type open-close-command)))
+        (pyro-commands
+         (loop :for ?pyro :in ?pyros
+            :collect `(,(intern (format nil "FIRE-CMD-IN-~A" ?pyro))
+                        :type assert-values)
+            :collect `(,(intern (format nil "FIRE-CMD-OUT-~A" ?pyro))
+                        :type assert-values)))
+        (sensed-values
+         (loop :for ?valve :in ?sensed-valves
+            :collect `(,(intern (format nil "POSITION-IN-~A" ?valve))
+                        :type valid-open-closed-values)
+            :collect `(,(intern (format nil "POSITION-OUT-~A" ?valve))
+                        :type valid-open-closed-values)))
+        (temperature-measurements
+         (loop :for ?object :in ?sensed-temperature
+            :collect `(,(intern (format nil "TEMPERATURE-OUT-~A" ?object))
+                        :type valid-sr-values)
+            :collect `(,(intern (format nil "TEMPERATURE-IN-~A" ?object))
+                        :type valid-sr-values))))
+    
+    `(defcomponent vdecu (?name)
+       (:interface
+        (power-cmd-in
+         :type on-off-command)
+        (reset-cmd-in
+         :type assert-values)
+        (status-out
+         :type status-values)
+
+        ;; The CBH commands (to turn on/off the heaters)
+        ,@cbh-heater-commands
+        ;; RCS torque commands (to get a thrust)
+        ,@rcs-torque-commands
+        ;; The driver commands and status
+        ,@driver-commands
+        ;; Valve commands (to open/close a valve)
+        ,@valve-commands
+        ;; The pyro fire commands can be asserted or not
+        ,@pyro-commands
+        ;; Sensing valve positions (to sense whether the valve is open/closed)
+        ,@sensed-values
+        ;; Temperature measurements (to sense the object's temperature)
+        ,@temperature-measurements)
+
+       ;; TODO:
+       ;; (:declarations
+       ;;  (and
+       ;;   ;; the vdecu is powered on (using the whole mode name is too long).
+       ;;   (powered-on ?name)
+       ;;   ;; ** added missing analogous powered-off property -- BW 10/2/95 6pm.
+       ;;   (powered-off ?name)))
+
+       (:model (and
+                ;; the status of the vdecu is always reported
+                (not (no-data (status-out ?name)))))
+       ;; TODO: initial-mode
+       ;; (:background
+       ;;  :initial-mode powered-off)
+
+       (:modes
+        (powered-off
+         ;; Mode in which the VDECU is off
+         :type :ok-mode
+         :model (and
+                 ;; Its in the powered off mode
+                 ;; TODO: predicate on locations
+                 ;; (powered-off ?name)
+                 ;; All cmd and data outputs of the vdecu are invalid.  This
+                 ;; relation also sets the status-out of the vdecu to NONE.
+                 (vdecu-outputs-invalid 
+                  ?name ,?heaters ,?thrusters ,?drivers ,?cmded-valves
+                  ,?pyros ,?sensed-valves ,?sensed-temperature))
+         :transitions ((powered-off.turn-on :when (on (power-cmd-in ?name))
+                                :next (powered-on)
+                                ;;:cost 2
+                                )
+                       ;;(:otherwise :persist)
+                       ))
+        (powered-on
+         :type :ok-mode
+         ;; Mode in which the VDECU is on and operating normally
+         :model (and
+                 ;; A powered on VDECU is ready
+                 (ready (status-out ?name))
+                 ;; Its in the powered on mode
+                 ;; TODO: predicate on location
+                 ;; (powered-on ?name)
+                 ;; not powered off mode -- BW
+                 ;; TODO: predicate on location
+                 ;; (not (powered-off ?name))
+
+                 ;; The commands and data are successfully transferred through.
+                 ;; The heater commands
+                 (forall ?cbh in ,?heaters
+                   (on-off-command-equal (power-cmd-in-tmp ?cbh ?name)
+                                         (power-cmd-out-tmp ?cbh ?name)))
+                 ;; the thruster commands
+                 (forall ?rcs in ,?thrusters
+                   (sr-command-equal (torque-cmd-in-tmp ?rcs ?name)
+                                     (torque-cmd-out-tmp ?rcs ?name)))
+                 ;; the driver commands and status
+                 (forall ?driver in ,?drivers
+                   (and 
+                    (on-off-command-equal (power-cmd-in-tmp ?driver ?name)
+                                          (power-cmd-out-tmp ?driver ?name))
+                    (assert-values-equal (reset-cmd-in-tmp ?driver ?name)
+                                         (reset-cmd-out-tmp ?driver ?name))
+                    (status-values-equal (status-in-tmp ?driver ?name)
+                                         (status-out-tmp ?driver ?name))))
+                 ;; the valve commands
+                 (forall ?valve in ,?cmded-valves
+                   (open-close-command-equal
+                    (valve-cmd-in-tmp ?valve ?name)
+                    (valve-cmd-out-tmp ?valve ?name)))
+                 ;; the pyro commands are passed through
+                 (forall ?pyro in ,?pyros
+                   (assert-values-equal (fire-cmd-in-tmp ?pyro ?name)
+                                        (fire-cmd-out-tmp ?pyro ?name)))
+                 ;; the valve position sensors
+                 (forall ?valve in ,?sensed-valves
+                   (valid-open-closed-values-equal
+                    (position-in-tmp ?valve ?name)
+                    (position-out-tmp ?valve ?name)))
+                 ;; the temperature measurements
+                 (forall ?object in ,?sensed-temperature
+                   (valid-sr-equal (temperature-in-tmp ?object ?name)
+                                   (temperature-out-tmp ?object ?name))))
+         :transitions ((powered-on.turn-off :when (off (power-cmd-in ?name))
+                                 :next (powered-off)
+                                 ;;:cost 2
+                                 )
+                       ;;(:otherwise :persist)
+                       ))
+        (reset-clearable-failure-to-communicate
+         :type :fault-mode
+         :probability .001
+         ;; The VDECU fails to communicate, but it can be repaired by resetting
+         ;; it (or power cycling)
+         :model (and
+                 ;; Its not in powered off mode -- BW
+                 ;; TODO: predicate on locations
+                 ;; (not (powered-off ?name))
+                 ;; All cmd and data outputs of the vdecu are invalid.  This
+                 ;; relation also sets the status-out of the vdecu to NONE.
+                 (vdecu-outputs-invalid 
+                  ?name ,?heaters ,?thrusters ,?drivers ,?cmded-valves
+                  ,?pyros ,?sensed-valves ,?sensed-temperature))
+         :transitions (;; the vdecu can be powered on by resetting it
+                       (reset-clearable-failure-to-communicate.reset :when (asserted (reset-cmd-in ?name))
+                              :next (powered-on)
+                              ;;:cost 1
+                              )
+                       ;; it can be turned off (and then turned on, so this
+                       ;; supports power-cycling)
+                       (reset-clearable-failure-to-communicate.turn-off :when (off (power-cmd-in ?name))
+                                 :next (powered-off)
+                                 ;;:cost 2
+                                 )
+                       ;;(:otherwise :persist)
+                       ))
+        (unrecoverable-failure-to-communicate
+         :type :fault-mode
+         :probability .0001
+         ;; The VDECU fails to communicate, and this failure cannot be repaired
+         :model (and
+                 ;; Its not in powered off mode -- BW
+                 ;; TODO: predicate on locations
+                 ;; (not (powered-off ?name))
+                 ;; All cmd and data outputs of the vdecu are invalid.  This
+                 ;; relation also sets the status-out of the vdecu to NONE.
+                 (vdecu-outputs-invalid 
+                  ?name ,?heaters ,?thrusters ,?drivers ,?cmded-valves
+                  ,?pyros ,?sensed-valves ,?sensed-temperature))
+         :transitions ((unrecoverable-failure-to-communicate.turn-off :when (off (power-cmd-in ?name))
+                                 :next (powered-off-and-failed)
+                                 ;;:cost 2
+                                 )
+                       ;;(:otherwise :persist)
+                       ))
+        (powered-off-and-failed
+         ;; Mode in which the VDECU is off and has failed
+         :type :fault-mode
+         :probability .00001
+         :model (and
+                 ;; Its not in the regular powered off mode -- BW
+                 ;; TODO: predicate on locations
+                 ;; (not (powered-off ?name))
+                 ;; All cmd and data outputs of the vdecu are invalid.  This
+                 ;; relation also sets the status-out of the vdecu to NONE.
+                 (vdecu-outputs-invalid 
+                  ?name ,?heaters ,?thrusters ,?drivers ,?cmded-valves
+                  ,?pyros ,?sensed-valves ,?sensed-temperature)
+                 )
+         ;; We define no transitions from this mode.  Once a VDECU has failed and
+         ;; has been powered off, we can't do anything more to it.
+         )))))
+
+(vdecu-template ;; heaters
+                (cbh_a cbh_b bph_a)
+                ;; thrusters
+                (rcs_a rcs_b)
+                ;; drivers
+                (mpvd_a mpvd_b 
+                        bpolvd_a bpflvd_a bpolvd_b bpflvd_b
+                        mevd_a mevd_b
+                        helvd_a)
+                ;; commanded valves
+                (mpv_a mpv_b 
+                       bpolv_a bpflv_a bpolv_b bpflv_b
+                       mev_a mev_b
+                       helv_a)
+                ;; pyro valves
+                (me_pyro_b)
+                ;; sensed valves
+                (bpolv_a bpflv_a bpolv_b bpflv_b)
+                ;; sensed temperatures
+                (cbh_a cbh_b meinj_a))
+
+;; The following is a list of all ports in vdecu
+;; +: marked meaning connected in connections.rmpl
+;; (POWER-CMD-IN :TYPE ON-OFF-COMMAND)
+;; (RESET-CMD-IN :TYPE ASSERT-VALUES)
+;; (STATUS-OUT :TYPE STATUS-VALUES)
+;; (POWER-CMD-IN-CBH_A :TYPE ON-OFF-COMMAND)
+;; + (POWER-CMD-OUT-CBH_A :TYPE ON-OFF-COMMAND)
+;; (POWER-CMD-IN-CBH_B :TYPE ON-OFF-COMMAND)
+;; + (POWER-CMD-OUT-CBH_B :TYPE ON-OFF-COMMAND)
+;; (POWER-CMD-IN-BPH_A :TYPE ON-OFF-COMMAND)
+;; + (POWER-CMD-OUT-BPH_A :TYPE ON-OFF-COMMAND)
+;; (TORQUE-CMD-IN-RCS_A :TYPE SR-COMMAND)
+;; + (TORQUE-CMD-OUT-RCS_A :TYPE SR-COMMAND)
+;; (TORQUE-CMD-IN-RCS_B :TYPE SR-COMMAND)
+;; + (TORQUE-CMD-OUT-RCS_B :TYPE SR-COMMAND)
+;; (POWER-CMD-IN-MPVD_A :TYPE ON-OFF-COMMAND)
+;; + (POWER-CMD-OUT-MPVD_A :TYPE ON-OFF-COMMAND)
+;; (RESET-CMD-IN-MPVD_A :TYPE ASSERT-VALUES)
+;; (RESET-CMD-OUT-MPVD_A :TYPE ASSERT-VALUES)
+;; (STATUS-OUT-MPVD_A :TYPE STATUS-VALUES)
+;; + (STATUS-IN-MPVD_A :TYPE STATUS-VALUES)
+;; (POWER-CMD-IN-MPVD_B :TYPE ON-OFF-COMMAND)
+;; + (POWER-CMD-OUT-MPVD_B :TYPE ON-OFF-COMMAND)
+;; (RESET-CMD-IN-MPVD_B :TYPE ASSERT-VALUES)
+;; (RESET-CMD-OUT-MPVD_B :TYPE ASSERT-VALUES)
+;; (STATUS-OUT-MPVD_B :TYPE STATUS-VALUES)
+;; + (STATUS-IN-MPVD_B :TYPE STATUS-VALUES)
+;; (POWER-CMD-IN-BPOLVD_A :TYPE ON-OFF-COMMAND)
+;; + (POWER-CMD-OUT-BPOLVD_A :TYPE ON-OFF-COMMAND)
+;; (RESET-CMD-IN-BPOLVD_A :TYPE ASSERT-VALUES)
+;; (RESET-CMD-OUT-BPOLVD_A :TYPE ASSERT-VALUES)
+;; (STATUS-OUT-BPOLVD_A :TYPE STATUS-VALUES)
+;; + (STATUS-IN-BPOLVD_A :TYPE STATUS-VALUES)
+;; (POWER-CMD-IN-BPFLVD_A :TYPE ON-OFF-COMMAND)
+;; + (POWER-CMD-OUT-BPFLVD_A :TYPE ON-OFF-COMMAND)
+;; (RESET-CMD-IN-BPFLVD_A :TYPE ASSERT-VALUES)
+;; (RESET-CMD-OUT-BPFLVD_A :TYPE ASSERT-VALUES)
+;; (STATUS-OUT-BPFLVD_A :TYPE STATUS-VALUES)
+;; + (STATUS-IN-BPFLVD_A :TYPE STATUS-VALUES)
+;; (POWER-CMD-IN-BPOLVD_B :TYPE ON-OFF-COMMAND)
+;; + (POWER-CMD-OUT-BPOLVD_B :TYPE ON-OFF-COMMAND)
+;; (RESET-CMD-IN-BPOLVD_B :TYPE ASSERT-VALUES)
+;; (RESET-CMD-OUT-BPOLVD_B :TYPE ASSERT-VALUES)
+;; (STATUS-OUT-BPOLVD_B :TYPE STATUS-VALUES)
+;; + (STATUS-IN-BPOLVD_B :TYPE STATUS-VALUES)
+;; (POWER-CMD-IN-BPFLVD_B :TYPE ON-OFF-COMMAND)
+;; + (POWER-CMD-OUT-BPFLVD_B :TYPE ON-OFF-COMMAND)
+;; (RESET-CMD-IN-BPFLVD_B :TYPE ASSERT-VALUES)
+;; (RESET-CMD-OUT-BPFLVD_B :TYPE ASSERT-VALUES)
+;; (STATUS-OUT-BPFLVD_B :TYPE STATUS-VALUES)
+;; + (STATUS-IN-BPFLVD_B :TYPE STATUS-VALUES)
+;; (POWER-CMD-IN-MEVD_A :TYPE ON-OFF-COMMAND)
+;; + (POWER-CMD-OUT-MEVD_A :TYPE ON-OFF-COMMAND)
+;; (RESET-CMD-IN-MEVD_A :TYPE ASSERT-VALUES)
+;; (RESET-CMD-OUT-MEVD_A :TYPE ASSERT-VALUES)
+;; (STATUS-OUT-MEVD_A :TYPE STATUS-VALUES)
+;; + (STATUS-IN-MEVD_A :TYPE STATUS-VALUES)
+;; (POWER-CMD-IN-MEVD_B :TYPE ON-OFF-COMMAND)
+;; + (POWER-CMD-OUT-MEVD_B :TYPE ON-OFF-COMMAND)
+;; (RESET-CMD-IN-MEVD_B :TYPE ASSERT-VALUES)
+;; (RESET-CMD-OUT-MEVD_B :TYPE ASSERT-VALUES)
+;; (STATUS-OUT-MEVD_B :TYPE STATUS-VALUES)
+;; + (STATUS-IN-MEVD_B :TYPE STATUS-VALUES)
+;; (POWER-CMD-IN-HELVD_A :TYPE ON-OFF-COMMAND)
+;; + (POWER-CMD-OUT-HELVD_A :TYPE ON-OFF-COMMAND)
+;; (RESET-CMD-IN-HELVD_A :TYPE ASSERT-VALUES)
+;; (RESET-CMD-OUT-HELVD_A :TYPE ASSERT-VALUES)
+;; (STATUS-OUT-HELVD_A :TYPE STATUS-VALUES)
+;; + (STATUS-IN-HELVD_A :TYPE STATUS-VALUES)
+;; (VALVE-CMD-IN-MPV_A :TYPE OPEN-CLOSE-COMMAND)
+;; + (VALVE-CMD-OUT-MPV_A :TYPE OPEN-CLOSE-COMMAND)
+;; (VALVE-CMD-IN-MPV_B :TYPE OPEN-CLOSE-COMMAND)
+;; + (VALVE-CMD-OUT-MPV_B :TYPE OPEN-CLOSE-COMMAND)
+;; (VALVE-CMD-IN-BPOLV_A :TYPE OPEN-CLOSE-COMMAND)
+;; + (VALVE-CMD-OUT-BPOLV_A :TYPE OPEN-CLOSE-COMMAND)
+;; (VALVE-CMD-IN-BPFLV_A :TYPE OPEN-CLOSE-COMMAND)
+;; + (VALVE-CMD-OUT-BPFLV_A :TYPE OPEN-CLOSE-COMMAND)
+;; (VALVE-CMD-IN-BPOLV_B :TYPE OPEN-CLOSE-COMMAND)
+;; + (VALVE-CMD-OUT-BPOLV_B :TYPE OPEN-CLOSE-COMMAND)
+;; (VALVE-CMD-IN-BPFLV_B :TYPE OPEN-CLOSE-COMMAND)
+;; + (VALVE-CMD-OUT-BPFLV_B :TYPE OPEN-CLOSE-COMMAND)
+;; (VALVE-CMD-IN-MEV_A :TYPE OPEN-CLOSE-COMMAND)
+;; + (VALVE-CMD-OUT-MEV_A :TYPE OPEN-CLOSE-COMMAND)
+;; (VALVE-CMD-IN-MEV_B :TYPE OPEN-CLOSE-COMMAND)
+;; + (VALVE-CMD-OUT-MEV_B :TYPE OPEN-CLOSE-COMMAND)
+;; (VALVE-CMD-IN-HELV_A :TYPE OPEN-CLOSE-COMMAND)
+;; + (VALVE-CMD-OUT-HELV_A :TYPE OPEN-CLOSE-COMMAND)
+;; (FIRE-CMD-IN-ME_PYRO_B :TYPE ASSERT-VALUES)
+;; (FIRE-CMD-OUT-ME_PYRO_B :TYPE ASSERT-VALUES)
+;; + (POSITION-IN-BPOLV_A :TYPE VALID-OPEN-CLOSED-VALUES)
+;; (POSITION-OUT-BPOLV_A :TYPE VALID-OPEN-CLOSED-VALUES)
+;; + (POSITION-IN-BPFLV_A :TYPE VALID-OPEN-CLOSED-VALUES)
+;; (POSITION-OUT-BPFLV_A :TYPE VALID-OPEN-CLOSED-VALUES)
+;; + (POSITION-IN-BPOLV_B :TYPE VALID-OPEN-CLOSED-VALUES)
+;; (POSITION-OUT-BPOLV_B :TYPE VALID-OPEN-CLOSED-VALUES)
+;; + (POSITION-IN-BPFLV_B :TYPE VALID-OPEN-CLOSED-VALUES)
+;; (POSITION-OUT-BPFLV_B :TYPE VALID-OPEN-CLOSED-VALUES)
+;; (TEMPERATURE-OUT-CBH_A :TYPE VALID-SR-VALUES)
+;; + (TEMPERATURE-IN-CBH_A :TYPE VALID-SR-VALUES)
+;; (TEMPERATURE-OUT-CBH_B :TYPE VALID-SR-VALUES)
+;; + (TEMPERATURE-IN-CBH_B :TYPE VALID-SR-VALUES)
+;; (TEMPERATURE-OUT-MEINJ_A :TYPE VALID-SR-VALUES)
+;; + (TEMPERATURE-IN-MEINJ_A :TYPE VALID-SR-VALUES)
+
+
+;; (defcomponent vdecu (?name ?heaters ?thrusters ?drivers 
+;;                            ?cmded-valves ?pyros
+;;                            ?sensed-valves ?sensed-temperature)
+  
+;;   ;; ?name is the VDECU's name
+;;   ;; ?heaters is the list of catbed heaters controlled by this VDECU
+;;   ;; ?thrusters is the list of RCS thrusters controlled by this VDECU
+;;   ;; ?drivers is the list of drivers controlled by this VDECU
+;;   ;; ?cmded-valves is the list of valves controlled by this VDECU
+;;   ;; ?sensed-valves is the list of valves whose position measurement is
+;;   ;;                reported to the VDECU.  Ideally, it should just be the
+;;   ;;                same as ?cmd-valves
+;;   ;; ?sensed-temperature is the list of objects whose temperature is sensed
+;;   ;;                     by the VDECU
+;;   ;; ?pyros is the list of pyros that can be fired.
+;;   ;;
+;;   ;; The VDECU's interface to the rest of the flight software
+;;   ;;
+;;   ;; Commands that can be sent to the VDECU:
+;;   ;;   (power-cmd-in ?name) : the on/off command to the VDECU
+;;   ;;      Type: on-off-command
+;;   ;;   (reset-cmd-in ?name) : the reset signal that is asserted or not
+;;   ;;      Type: assert-values
+;;   ;;   (power-cmd-in ?cbh ?name) : the on/off command to be sent to the cbhs
+;;   ;;      Type: on-off-command
+;;   ;;   (torque-cmd-in ?rcs ?name) : the torque command to the RCSs
+;;   ;;      Type: sr-values, no-command
+;;   ;;   (power-cmd-in ?driver ?name) : the power command to each driver
+;;   ;;      Type: on-off-command
+;;   ;;   (reset-cmd-in ?driver ?name) : the reset signal to each driver
+;;   ;;      Type: assert-values
+;;   ;;   (valve-cmd-in ?valve ?name) : the valve open/close commands
+;;   ;;      Type: open-close-command
+;;   ;;   (fire-cmd-in ?pyro ?name) : the pyro fire command
+;;   ;;      Type: assert-values
+;;   ;;
+;;   ;; Commands that are sent out by the VDECU:
+;;   ;;   (power-cmd-out ?cbh ?name) : the on/off command to be sent to the cbhs
+;;   ;;      Type: on-off-command
+;;   ;;   (torque-cmd-out ?rcs ?name) : the torque command to the RCSs
+;;   ;;      Type: sr-values, no-command
+;;   ;;   (power-cmd-out ?driver ?name) : the power command to each driver
+;;   ;;      Type: on-off-command
+;;   ;;   (reset-cmd-out ?driver ?name) : the reset signal to each driver
+;;   ;;      Type: assert-values
+;;   ;;   (valve-cmd-out ?valve ?name) : the valve open/close commands
+;;   ;;      Type: open-close-command
+;;   ;;   (fire-cmd-out ?pyro ?name) : the pyro fire command
+;;   ;;      Type: assert-values
+;;   ;;
+;;   ;; Data returned by the VDECU:
+;;   ;;   (status-out ?name) : the status of the VDECU (none or ready)
+;;   ;;      Type: status-values
+;;   ;;   (status-out ?driver ?name) : the status of each driver
+;;   ;;      Type: status-values
+;;   ;;   (position-out ?valve ?name) : position reported for sensed valves
+;;   ;;      Type: open-closed-values, valid-data
+;;   ;;   (temperature-out ?object ?name) : temperature reported for objects
+;;   ;;      Type: sr-values, valid-data
+;;   ;;
+;;   ;; Data input to the VDECU:
+;;   ;;   (status-in ?driver ?name) : the status of each driver
+;;   ;;      Type: status-values
+;;   ;;   (position-in ?valve ?name) : position reported for sensed valves
+;;   ;;      Type: open-closed-values, valid-data
+;;   ;;   (temperature-in ?object ?name) : temperature reported for objects
+;;   ;;      Type: sr-values, valid-data
+;;   ;;   
+  
+;;   (:attributes
+;;    (and
+
+;;     ;; Commands to turn the VDECU on/off, the reset signal, and its status
+;;     (on-off-command (power-cmd-in ?name))
+;;     (assert-values (reset-cmd-in ?name))
+;;     (status-values (status-out ?name))
+
+;;     ;; The CBH commands (to turn on/off the heaters)
+;;     (forall ?cbh in ?heaters
+;; 	    (and (on-off-command (power-cmd-in ?cbh ?name))
+;; 		 (on-off-command (power-cmd-out ?cbh ?name))))
+    
+;;     ;; RCS torque commands (to get a thrust)
+;;     (forall ?rcs in ?thrusters
+;; 	    (and (sr-values (torque-cmd-in ?rcs ?name))
+;; 		 (sr-values (torque-cmd-out ?rcs ?name))))
+
+;;     ;; The driver commands and status
+;;     (forall ?driver in ?drivers
+;; 	    (and (on-off-command (power-cmd-in ?driver ?name))
+;; 		 (on-off-command (power-cmd-out ?driver ?name))
+;; 		 (assert-values (reset-cmd-in ?driver ?name))
+;; 		 (assert-values (reset-cmd-out ?driver ?name))
+;; 		 (status-values (status-out ?driver ?name))
+;; 		 (status-values (status-in ?driver ?name))))
+
+;;     ;; Valve commands (to open/close a valve)
+;;     (forall ?valve in ?cmded-valves
+;; 	    (and (open-close-command (valve-cmd-in ?valve ?name))
+;; 		 (open-close-command (valve-cmd-out ?valve ?name))))
+
+;;     ;; The pyro fire commands can be asserted or not
+;;     (forall ?pyro in ?pyros
+;; 	    (and (assert-values (fire-cmd-in ?pyro ?name))
+;; 		 (assert-values (fire-cmd-out ?pyro ?name))))
+
+;;     ;; Sensing valve positions (to sense whether the valve is open/closed)
+;;     (forall ?valve in ?sensed-valves
+;; 	    (and (open-closed-values (position-out ?valve ?name))
+;; 		 (open-closed-values (position-in ?valve ?name))))
+
+;;     ;; Temperature measurements (to sense the object's temperature)
+;;     (forall ?object in ?sensed-temperature
+;; 	    (and (sr-values (temperature-out ?object ?name))
+;; 		 (sr-values (temperature-in ?object ?name))))
+;;     )
+;;    )
+;;   (:declarations
+;;    (and
+;;     ;; The RCS torque command can also be NO-COMMAND
+;;     (forall ?rcs in ?thrusters
+;; 	    (and (no-command (torque-cmd-in ?rcs ?name))
+;; 		 (no-command (torque-cmd-out ?rcs ?name))))
+    
+;;     ;; The measured valve position and the temperatures can have valid-data
+;;     ;; or not 
+;;     (forall ?valve in ?sensed-valves
+;; 	    (and (valid-data (position-out ?valve ?name))
+;; 		 (valid-data (position-in ?valve ?name))))
+;;     (forall ?object in ?sensed-temperature
+;; 	    (and (valid-data (temperature-out ?object ?name))
+;; 		 (valid-data (temperature-in ?object ?name))))
+
+;;     ;; added a powered-on property to the vdecu which is true iff it is in
+;;     ;; the powered-on mode.  This makes it syntactically easy to say that
+;;     ;; the vdecu is powered on (using the whole mode name is too long).
+;;     (powered-on ?name)
+;;     ;; ** added missing analogous powered-off property -- BW 10/2/95 6pm.
+;;     (powered-off ?name)
+;;     )
+;;    )
+;;   (:background
+;;    :model (and
+;; 	   ;; the status of the vdecu is always reported
+;; 	   (not (no-data (status-out ?name)))
+;; 	   )
+	   
+;;    :initial-mode powered-off)
+;;   (powered-off
+;;    ;; Mode in which the VDECU is off
+;;    :type :ok-mode
+;;    :model (and
+;; 	   ;; Its in the powered off mode
+;; 	   (powered-off ?name)
+;; 	   ;; All cmd and data outputs of the vdecu are invalid.  This
+;; 	   ;; relation also sets the status-out of the vdecu to NONE.
+;; 	   (vdecu-outputs-invalid 
+;; 	    ?name ?heaters ?thrusters ?drivers ?cmded-valves
+;; 	    ?pyros ?sensed-valves ?sensed-temperature)
+;; 	   )
+;;    :transitions ((turn-on :when (on (power-cmd-in ?name))
+;; 			  :next powered-on
+;; 			  :cost 2)
+;; 		 (:otherwise :persist))
+;;    )
+;;   (powered-on
+;;    :type :ok-mode
+;;    ;; Mode in which the VDECU is on and operating normally
+;;    :model (and
+;; 	   ;; A powered on VDECU is ready
+;; 	   (ready (status-out ?name))
+;; 	   ;; Its in the powered on mode
+;; 	   (powered-on ?name)
+;; 	   ;; not powered off mode -- BW
+;; 	   (not (powered-off ?name))
+
+;; 	   ;; The commands and data are successfully transferred through.
+;; 	   ;; The heater commands
+;; 	   (forall ?cbh in ?heaters
+;; 		   (on-off-command-equal (power-cmd-in ?cbh ?name)
+;; 					 (power-cmd-out ?cbh ?name)))
+;; 	   ;; the thruster commands
+;; 	   (forall ?rcs in ?thrusters
+;; 		   (sr-command-equal (torque-cmd-in ?rcs ?name)
+;; 				     (torque-cmd-out ?rcs ?name)))
+;; 	   ;; the driver commands and status
+;; 	   (forall ?driver in ?drivers
+;; 		   (and 
+;; 		    (on-off-command-equal (power-cmd-in ?driver ?name)
+;; 					  (power-cmd-out ?driver ?name))
+;; 		    (assert-values-equal (reset-cmd-in ?driver ?name)
+;; 					 (reset-cmd-out ?driver ?name))
+;; 		    (status-values-equal (status-in ?driver ?name)
+;; 					 (status-out ?driver ?name))))
+;; 	   ;; the valve commands
+;; 	   (forall ?valve in ?cmded-valves
+;; 		   (open-close-command-equal
+;; 		    (valve-cmd-in ?valve ?name)
+;; 		    (valve-cmd-out ?valve ?name)))
+;; 	   ;; the pyro commands are passed through
+;; 	   (forall ?pyro in ?pyros
+;; 		   (assert-values-equal (fire-cmd-in ?pyro ?name)
+;; 					(fire-cmd-out ?pyro ?name)))
+;; 	   ;; the valve position sensors
+;; 	   (forall ?valve in ?sensed-valves
+;; 		   (valid-open-closed-values-equal
+;; 		    (position-in ?valve ?name)
+;; 		    (position-out ?valve ?name)))
+;; 	   ;; the temperature measurements
+;; 	   (forall ?object in ?sensed-temperature
+;; 		   (valid-sr-equal (temperature-in ?object ?name)
+;; 				   (temperature-out ?object ?name)))
+;; 	   )
+;;    :transitions ((turn-off :when (off (power-cmd-in ?name))
+;; 			   :next powered-off
+;; 			   :cost 2)
+;; 		 (:otherwise :persist))
+;;    )
+;;   (reset-clearable-failure-to-communicate
+;;    :type :fault-mode
+;;    :probability .001
+;;    ;; The VDECU fails to communicate, but it can be repaired by resetting
+;;    ;; it (or power cycling)
+;;    :model (and
+;; 	   ;; Its not in powered off mode -- BW
+;; 	   (not (powered-off ?name))
+;; 	   ;; All cmd and data outputs of the vdecu are invalid.  This
+;; 	   ;; relation also sets the status-out of the vdecu to NONE.
+;; 	   (vdecu-outputs-invalid 
+;; 	    ?name ?heaters ?thrusters ?drivers ?cmded-valves
+;; 	    ?pyros ?sensed-valves ?sensed-temperature)
+;; 	   )
+;;    :transitions (;; the vdecu can be powered on by resetting it
+;; 		 (reset :when (asserted (reset-cmd-in ?name))
+;; 			:next powered-on
+;; 			:cost 1)
+;; 		 ;; it can be turned off (and then turned on, so this
+;; 		 ;; supports power-cycling)
+;; 		 (turn-off :when (off (power-cmd-in ?name))
+;; 			   :next powered-off
+;; 			   :cost 2)
+;; 		 (:otherwise :persist))
+;;    )
+;;   (unrecoverable-failure-to-communicate
+;;    :type :fault-mode
+;;    :probability .0001
+;;    ;; The VDECU fails to communicate, and this failure cannot be repaired
+;;    :model (and
+;; 	   ;; Its not in powered off mode -- BW
+;; 	   (not (powered-off ?name))
+;; 	   ;; All cmd and data outputs of the vdecu are invalid.  This
+;; 	   ;; relation also sets the status-out of the vdecu to NONE.
+;; 	   (vdecu-outputs-invalid 
+;; 	    ?name ?heaters ?thrusters ?drivers ?cmded-valves
+;; 	    ?pyros ?sensed-valves ?sensed-temperature)
+;; 	   )
+;;    :transitions ((turn-off :when (off (power-cmd-in ?name))
+;; 			   :next powered-off-and-failed
+;; 			   :cost 2)
+;; 		 (:otherwise :persist))
+;;    )
+;;   (powered-off-and-failed
+;;    ;; Mode in which the VDECU is off and has failed
+;;    :type :fault-mode
+;;    :probability .00001
+;;    :model (and
+;; 	   ;; Its not in the regular powered off mode -- BW
+;; 	   (not (powered-off ?name))
+;; 	   ;; All cmd and data outputs of the vdecu are invalid.  This
+;; 	   ;; relation also sets the status-out of the vdecu to NONE.
+;; 	   (vdecu-outputs-invalid 
+;; 	    ?name ?heaters ?thrusters ?drivers ?cmded-valves
+;; 	    ?pyros ?sensed-valves ?sensed-temperature)
+;; 	   )
+;;    ;; We define no transitions from this mode.  Once a VDECU has failed and
+;;    ;; has been powered off, we can't do anything more to it.
+;;    )
+;;   )
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; VDECU-SYSTEM
+;;;   This module creates two vdecus named VDECU_A and VDECU_B which
+;;;   control the following: 
+;;;
+;;;   Heaters:
+;;;     CBH_A, CBH_B, BPH : two cat bed heaters and a base plate heater
+;;;   Thrusters:
+;;;     RCS_A, RCS_B : two thruster branches for torque commands
+;;;   Drivers:
+;;;     MPVD_A, MPVD_B : monoprop drivers
+;;;     BPOLVD_A, BPFLVD_A, BPOLVD_B, BPFLVD_B : biprop drivers
+;;;     MEVD_A, MEVD_B : main engine valve drivers
+;;;     HELVD_A : helium latch valve driver
+;;;   Valves to be commanded
+;;;     MPV_A, MPV_B : monoprop latch valves
+;;;     BPOLV_A, BPFLV_A, BPOLV_B, BPFLV_B : biprop latch valves
+;;;     MEV_A, MEV_B : main engine valves
+;;;     HELV_A : helium latch valve
+;;;   Pyro valves
+;;;     ME_PYRO_B : main engine B pyro valve
+;;;   Sensed valves
+;;;     BPOLV_A, BPFLV_A, BPOLV_B, BPFLV_B : biprop latch valves
+;;;   Sensed temperatures
+;;;     CBH_A, CBH_B, MEINJ_A : cat bed heaters and main engine injection
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defmodule vdecu-system (self)
+  
+  (:structure
+   (vdecu_a vdecu)
+   (vdecu_b vdecu))
+  
+  ;; TODO: facts and declarations
+  ;; (:facts
+  ;;  ;; Recovery facts
+  ;;  (and
+  ;;   (iff (vdecu-system-ready)
+  ;;        (or (powered-on vdecu_a)
+  ;;            (powered-on vdecu_b)))
+  ;;   (iff (vdecu-system-off)
+  ;;        (and (powered-off vdecu_a)
+  ;;             (powered-off vdecu_b)))    
+  ;;   )
+  ;;  )
+  ;; (:declarations
+  ;;  (and
+  ;;   (vdecu-system-ready)
+  ;;   (vdecu-system-off)
+  ;;   )
+  ;;  )
+  )
+
+

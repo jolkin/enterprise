@@ -1,0 +1,24 @@
+;; -*- Mode: common-lisp; -*-
+
+(test-case
+ :csp
+ (csp
+  :state-space
+  (:variables (((:x 0) (integer :min 7 :max 7))
+               ((:x 1) (integer :min 7 :max 7))
+               ((:x 2) (integer :min 7 :max 7))
+               ((:x 3) (integer :min 7 :max 7))
+               ((:x 4) (integer :min 7 :max 7))
+               ((:x 5) (integer :min 3 :max 3))
+               ((:x 6) (integer :min 4 :max 4))
+               ((:x 7) (integer :min 2 :max 2))))
+  :constraints ((:c1 (odo:circuit (list (:var (:x 0))
+                                    (:var (:x 1))
+                                    (:var (:x 2))
+                                    (:var (:x 3))
+                                    (:var (:x 4))
+                                    (:var (:x 5))
+                                    (:var (:x 6))
+                                    (:var (:x 7))))))
+  :objective-goal :satisfy)
+ :result :wipeout)

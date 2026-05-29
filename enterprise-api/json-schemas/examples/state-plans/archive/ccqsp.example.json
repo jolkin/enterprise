@@ -1,0 +1,208 @@
+{
+  "name": "ccqsp799",
+  "id": 799,
+  "objective": "minTime",
+  "annotations": null,
+  "events": [
+    {
+      "name": "start",
+      "id": 1,
+      "annotations": null
+    },
+    {
+      "name": "end",
+      "id": 2,
+      "annotations": null
+    }
+  ],
+  "episodes": [
+    {
+      "name": "epi793",
+      "id": 793,
+      "fromEvent": 1,
+      "toEvent": 2,
+      "duration": {
+        "type": "simple",
+        "lowerBound": 0,
+        "upperBound": null
+      },
+      "predicate": {
+        "type": "avoidObstacles",
+        "annotations": null,
+        "agents": [
+          115
+        ],
+        "environment": 805
+      },
+      "predicateDuration": "overAll",
+      "annotations": null
+    },
+    {
+      "name": "epi794",
+      "id": 794,
+      "fromEvent": 1,
+      "toEvent": 2,
+      "duration": {
+        "type": "simple",
+        "lowerBound": 0,
+        "upperBound": null
+      },
+      "predicate": {
+        "type": "dynamics",
+        "annotations": null,
+        "agents": [
+          115
+        ],
+        "dynamicsMode": "default",
+        "initialState": [
+          0,
+          0,
+          0
+        ],
+        "initialCovariance": [
+          [
+            0.001,
+            0,
+            0
+          ],
+          [
+            0,
+            0.001,
+            0
+          ],
+          [
+            0,
+            0,
+            0
+          ]
+        ]
+      },
+      "predicateDuration": "overAll",
+      "annotations": null
+    },
+    {
+      "name": "epi795",
+      "id": 795,
+      "fromEvent": 1,
+      "toEvent": 2,
+      "duration": {
+        "type": "simple",
+        "lowerBound": 0,
+        "upperBound": 3600
+      },
+      "predicate": {
+        "type": "goTo",
+        "annotations": null,
+        "agents": [
+          115
+        ],
+        "boundaries": {
+          "type": "Feature",
+          "geometry": {
+            "type": "Polygon",
+            "coordinates": [
+              [
+                [
+                  0,
+                  0
+                ],
+                [
+                  1,
+                  0
+                ],
+                [
+                  1,
+                  1
+                ],
+                [
+                  0,
+                  1
+                ],
+                [
+                  0,
+                  0
+                ]
+              ]
+            ]
+          },
+          "properties": {
+            "annotations": null
+          }
+        }
+      },
+      "predicateDuration": "atEnd",
+      "annotations": null
+    }
+  ],
+  "chanceConstraints": [
+    {
+      "name": "chanceConstraint814",
+      "id": 814,
+      "constraints": [
+        793,
+        795
+      ],
+      "failureProbability": 0.05,
+      "annotations": null
+    }
+  ],
+  "require": [
+    "core"
+  ],
+  "stateSpace": {
+    "eventAssignments": [
+      {
+        "event": 1,
+        "lowerBound": 0,
+        "upperBound": 0
+      },
+      {
+        "event": 2,
+        "lowerBound": 1,
+        "upperBound": 1
+      }
+    ],
+    "agentAssignments": [
+      {
+        "agent": 115,
+        "stateAssignment": {
+          "type": "piecewiseLinear",
+          "assignment": [
+            [
+              0,
+              [
+                0,
+                0,
+                0
+              ]
+            ],
+            [
+              1,
+              [
+                1,
+                0,
+                0
+              ]
+            ]
+          ]
+        },
+        "controlAssignment": {
+          "type": "piecewiseConstant",
+          "assignment": [
+            [
+              0,
+              [
+                1,
+                0
+              ]
+            ],
+            [
+              1,
+              null
+            ]
+          ]
+        }
+      }
+    ]
+  }
+}

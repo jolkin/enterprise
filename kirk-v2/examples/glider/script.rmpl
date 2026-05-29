@@ -1,0 +1,127 @@
+;;;; -*- mode: common-lisp; -*-
+
+(defpackage #:glider)
+
+(in-package #:glider)
+
+;; Define a glider. You should not need to add more slots to this class.
+(defclass glider ()
+  ((id
+    :initarg :id
+    :finalp t
+    :type integer
+    :reader id
+    :documentation
+    "The ID of this glider. Do not modify this slot definition.")
+   (deployed-p
+    :initform nil
+    :type boolean
+    :accessor deployed-p
+    :documentaiton
+    "A boolean stating if the glider is dpeloyed at any point in time.")
+   (destination
+    :initform nil
+    :type (member nil "start" "end" "science-1" "science-2")
+    :accessor destination
+    :documentation
+    "The location to which the glider is currently heading, or NIL if it is not
+    in transit.")
+   (location
+    :initarg :location
+    :initform "start"
+    :type (member nil "start" "end" "science-1" "science-2")
+    :accessor location
+    :documentation
+    "The location where the glider is currently located, or NIL if it is not at
+    a location (in transit).")))
+
+;; Example of a primitive action with conditions and effects. Deploys
+;; a glider from a specified location.
+(define-control-program deploy (glider location)
+  (declare (primitive)
+           (requires (and (at :start (= (deployed-p glider) nil))
+                          (over :all (= (location glider) location))))
+           (effect (at :end (= (deployed-p glider) t)))
+           (duration (simple :lower-bound 5 :upper-bound 5))))
+
+;; Finish specifying this action to recover the glider. (You can add a location
+;; argument if you would like, but it is not necessary.)
+(define-control-program recover (glider)
+  (declare (primitive)
+           (requires (at :start (= (deployed-p glider) t)))
+           (effect (at :end (= (deployed-p glider) nil)))
+           (duration (simple :lower-bound 5 :upper-bound 5))))
+
+;; Finish specifying this action to move the glider to a location. It should 
+;; require that the destination is TO throughout the duration. It also changes
+;; the current location to NIL at the start and TO at the end. Last, it
+;; appropriately sets the DESTINATION at the start and end.
+(define-control-program move (glider to)
+  (declare (primitive)
+           (requires (and
+                      (over :all (= (destination glider) to))))
+           (effect (and
+                    (at :start (= (destination glider) to))
+                    (at :start (= (location glider) nil))
+                    (at :end (= (destination glider) nil))
+                    (at :end (= (location glider) to))))
+           (duration (simple :lower-bound 10 :upper-bound 20))))
+
+;; Finish specifying this action to sample a science location with a glider. It
+;; should require that the glider actually be at the location for the duration.
+(define-control-program sample (glider location)
+  (declare (primitive)
+           (requires (and
+                      (over :all (= (location glider) location))))
+           (duration (simple :lower-bound 10 :upper-bound 15))))
+
+(define-control-program move-and-sample (glider location)
+  (sequence (:slack t)
+    (move glider location)
+    (sample glider location)))
+
+(define-initial-state start-state ()
+  (:objects
+   (glider-1 (make-instance 'glider :id 1 :state-space-name "glider-1"))
+   (glider-2 (make-instance 'glider :id 2 :state-space-name "glider-2"))))
+
+;; Define the main function that specifies the plan outline for Kirk to
+;; complete. Do not modify the argument list.
+
+(define-control-program main (glider-1 glider-2)
+  (let ((primary-glider (choose-one glider-1 glider-2)))
+    (sequence (:slack t)
+      (parallel (:slack t)
+        (deploy glider-1 "start")
+        (deploy glider-2 "start"))
+      (parallel (:slack t)
+        (move-and-sample primary-glider
+                         "science-1")
+        (move-and-sample glider-2 "science-2"))
+      (parallel (:slack t)
+        (move glider-1 "end")
+        (move glider-2 "end"))
+      (parallel (:slack t)
+        (recover glider-1)
+        (recover glider-2))))))
+
+(define-model test-model "problems/auv_prob_simple.yaml")
+
+
+;; This works too.
+;;(define-control-program main (glider-1 glider-2)
+;; (sequence (:slack t)
+;;   (parallel (:slack t)
+;;    (deploy glider-1 "start")
+;;    (deploy glider-2 "start"))
+;;   (parallel (:slack t)
+;;    (let ((x (choose-one glider-1 glider-2)))
+;;      (sequence (:slack t)
+;;       (move-and-sample x "science-1")))
+;;    (move-and-sample glider-2 "science-2"))
+;;   (parallel (:slack t)
+;;    (move glider-1 "end")
+;;    (move glider-2 "end"))
+;;   (parallel (:slack t)
+;;    (recover glider-1)
+;;    (recover glider-2))))

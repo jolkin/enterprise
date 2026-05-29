@@ -1,0 +1,66 @@
+;;; -*- Mode:Common-Lisp; -*-
+
+(in-package :newmaap)
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Radioisotope Power Generator
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defcomponent radioisotope-thermal-electric-generator (?name)
+  ;; TODO: dummy mode
+  (:modes
+   (on))
+  
+  ;; Generators the power for the spacecraft.
+  ;; Currently can't fail.
+  ;; Attributes:
+  ;;   power-cmd-in: latched command to turn on the RPG.
+  ;;                (On, Off or No-command).
+  ;;   power-output : power output of the RPG 
+  ;;                (of type sr-values).
+  ;;
+
+  ;; TODO: originally commented out
+  ;; (:interface                           ;
+  ;;  (power-cmd-in
+  ;;   :type on-off-command)
+
+  ;;  (power-output
+  ;;   :type sr-values))
+  
+  ;;  (:attributes
+  ;;   (and (on-off-command (power-cmd-in ?name))
+  ;;	(sr-values (power-output ?name))))
+
+  ;; TODO initial mode
+  ;; (:background
+  ;;  :initial-mode on)
+
+  ;; TODO: originally no model or transitions
+  ;; (:modes
+  ;;  (on
+  ;;   :type :ok-mode
+  ;;   :model  (and (negative (power-output ?name))
+  ;;                (nominal (power-output ?name)))
+  ;;   :transitions ((turn-off :when (off (power-cmd-in ?name))
+  ;;                           :next (off)
+  ;;                           ;;:cost 1
+  ;;                           )
+  ;;                 ;;(:otherwise :persist)
+  ;;                 ))
+  ;;  (off
+  ;;   :type :ok-mode
+  ;;   ;; When its working the CBH produces the desired temperature.
+  ;;   :model  (and (zero (power-output ?name))
+  ;;                (nominal (power-output ?name)))
+
+  ;;   :transitions ((turn-on :when (on (power-cmd-in ?name))
+  ;;                          :next (on)
+  ;;                          ;;:cost 1
+  ;;                          )
+  ;;                 ;;(:otherwise :persist)
+  ;;                 )))
+  )
+

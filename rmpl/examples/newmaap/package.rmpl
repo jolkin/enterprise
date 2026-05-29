@@ -1,0 +1,57 @@
+;; -*- mode: common-lisp; -*-
+
+(rmpl:defpackage #:newmaap
+  (:mix #:rmpl/lib/automata
+        #:cl)
+  (:shadow #:open
+           #:close
+           #:position))
+
+(in-package #:newmaap)
+
+(defmacro defvalues (type values)
+  `(progn
+     (deftype ,type ()
+       '(member ,@values))
+     ,@(loop :for val :in values
+          :collect `(defmethod ,val (arg)
+                      (= arg ',val)))))
+
+(defmacro forall (name in domain &body body)
+  (assert (equal in 'in))
+  (assert (listp domain))
+  (let ((body (car body)))
+    (append (list 'and)
+          (loop :for var :in domain
+             :collect (subst var name body)))))
+
+(defmacro implies (?cond ?consequent)
+  `(-> ,?cond ,?consequent))
+
+(defmacro mpl-when (?cond ?consequent)
+  `(implies ,?cond ,?consequent))
+
+;; (defrelation when (?cond ?consequent)
+;;   (implies ?cond ?consequent))
+
+(defmacro mpl-unless (?cond ?consequent)
+  `(implies (not ,?cond) ,?consequent))
+
+;; (defrelation unless (?cond ?consequent)
+;;   (implies (not ?cond) ?consequent))
+
+(defmacro mpl-if (?cond ?true-consequent ?false-consequent)
+  `(and (implies ,?cond ,?true-consequent)
+        (implies (not ,?cond) ,?false-consequent)))
+
+;; (defrelation if (?cond ?true-consequent ?false-consequent)
+;;   (and (implies ?cond ?true-consequent)
+;;        (implies (not ?cond) ?false-consequent)))
+
+(defmacro iff (?cond ?consequent)
+  `(and (implies ,?cond ,?consequent)
+        (implies ,?consequent ,?cond)))
+
+(defmacro defrelation (name args &body body)
+  `(defmethod ,name ,args
+     ,@body))

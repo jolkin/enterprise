@@ -1,0 +1,13 @@
+;; -*- Mode: common-lisp; -*-
+
+(test-case
+ :csp
+ (csp
+  :state-space
+  (:variables ((:x (boolean) :conditional t)))
+  :constraints ((:c1 (:var :x)))
+  :objective-goal :satisfy)
+ :result
+ ((dom :x (or (eql t)
+              (eql nil)))
+  (activation :x :unknown)))

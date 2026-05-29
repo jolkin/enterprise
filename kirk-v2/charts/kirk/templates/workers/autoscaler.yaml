@@ -1,0 +1,17 @@
+apiVersion: autoscaling/v1
+kind: HorizontalPodAutoscaler
+metadata:
+  name: {{ include "kirk.workers.fullname" . }}
+  labels:
+    app.kubernetes.io/name: {{ include "kirk.name" . }}
+    helm.sh/chart: {{ include "kirk.chart" . }}
+    app.kubernetes.io/instance: {{ .Release.Name }}
+    app.kubernetes.io/managed-by: {{ .Release.Service }}
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: {{ include "kirk.workers.fullname" . }}
+  minReplicas: {{ .Values.workers.minReplicas }}
+  maxReplicas: {{ .Values.workers.maxReplicas }}
+  targetCPUUtilizationPercentage: {{ .Values.workers.targetCPUUtilizationPercentage }}

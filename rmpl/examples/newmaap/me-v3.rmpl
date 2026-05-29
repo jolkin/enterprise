@@ -1,0 +1,1302 @@
+;;; -*- Mode:Common-Lisp; -*-
+
+(in-package :newmaap)
+
+;; TODO: YUENING
+;; All connections established. Except (asserted (pyro b)), see notes below.
+;; Also (thermo-output) for one of the branches seems to be unconnected on purpose.
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Main Engine System (ME) Domain Unit
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; This file is broken into three parts.
+
+;;; o Documentation, including I/O spec, device structure, modeling
+;;;   assumptions, failure modes and model status.
+
+;;; o Component models specific to the ME, and pointers to models used.
+
+;;; o Schematic ME domain unit device specifications.
+
+;;;   The reader should start with MAIN-ENGINE-SYSTEM defdevice and
+;;;   work up.
+
+;;;   See the file mpl.doc for a summary of the constructs provided by
+;;;   Livingstone's Model-based Programming Language.
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; A) RCS Domain Unit Documentation
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Main Engine I/O spec.
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+  
+;;; Inputs:
+;;;   (power-cmd-in ?device): 
+;;;     Commands the respective driver to be powered on or off.  Each
+;;;     command is of type on-off-command.
+;;;     Also can be used to reset a driver if it becomes unexpectedly-off. 
+;;;     ?device is bph, (BPLVD-{ox,fuel} {a,b}), (MEVD {a,b}), (EGED {a,b}) 
+;;;              or (HELVD a) [no (HeLVD b)].
+
+;;;   (cmd-in ?driver ?device)
+;;;      Commands device's state.  Values are (OPEN, CLOSE or NO-COMMAND).
+;;;      If ?driver is (BPLVD-{ox,fuel} {a,b}) then ?device is lv
+;;;      If ?driver is (MEVD {a,b}) then ?device is me-ox-fuel.
+;;;      If ?driver is (HELVD a) then ?device is lv-he. [no (HELVD b)].
+
+;;;   (cmd-in (eged {a,b}) ega).
+;;;      Commands ega angle.  command is of type SR-command.
+
+;;;   (asserted (pyro b)): 
+;;;      Fires the main engine b pyros.  Asserted is a predicate.
+
+;;; Outputs:
+;;;   (status-out (?driver {a,b}))
+;;;      Indicates whether or not the driver is on and ready.  
+;;;      Of type status-values (READY or NONE).
+;;;      ?driver is BPLVD-{ox,fuel}, MEVD or EGED.
+  
+;;;   (position-out (bplvd-{ox,fuel} {a,b}) lv)
+;;;      Position of latch valves. Values is of type
+;;;      open-close-values.  Maintains VALID-DATA predicate. 
+  
+;;;   (analog-out (eged {a,b}) ega)
+;;;      Ega angle measurement, of type sr-values.  Maintains
+;;;      VALID-DATA predicate.
+;;;      (In reality each angle is between -0.2 and +0.2 radians.)
+
+;;;   **should be (reading (temp-out me)) rather than (temp-out me) - PN**
+;;;   (reading (temp-out me)):    
+;;;      main engine (a) injector temperature measurement, type
+;;;      sr-values.  VALID-DATA predicate.
+;;;      (In reality each temp. is in the range -10 to 300 C with
+;;;       an engine overheat higher(?))
+
+;;; Prediction:
+
+;;;   (thrust (me {a,b}))
+;;;      Thrust from main engine.  Type sr-values. (not sensed).
+;;;      (In reality each thrust is in the range 0, 300, 400 (nominal), 600).
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; ME Constituents
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;;   Models the two branches of the main engine, including:
+;;;
+;;;        HeLVD - Helium Pressurant Latch Valve Driver (A only)
+;;;        BPLVD - Bi-Propellant Latch Valve Driver  (OX & FUEL)(A & B)
+;;;        MEVD -  Main Engine Valve Drivers (A & B)
+;;;        EGED -  Engine Gimbal Electronics Drivers (A & B)
+;;;        EGA -   Engine Gimbal Actuators (A & B)
+;;;        Engine B pyros (2)
+;;;        Bi-propellant latch valves (fuel & oxygen) (A & B)
+;;;        Helium latch valve (upstream only) (A only)
+;;;        Main engine valves (fuel & oxygen) (A & B, commanded
+;;;             together, not latched)
+;;;        Helium pressure regulator (A only)
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; ME Constituent Failure Modes
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; Failure modes modeled in the ME consist of the following.  Failures are
+;;; not repairable, unless specified.
+
+;;; o HELVD(A), BPLVD-{ox,fuel}(A&B), MEVD(A&B) and EGED(A&B):
+;;;    o hard off
+;;;    o unexpectedly off    => can recover by powering back on.
+
+;;; o Helium Tank:
+;;;    o low-pressure
+;;;    o empty
+
+;;; o, Oxidizer and Fuel Tanks:
+;;;    o unknown
+
+;;; o Latch Valves:
+;;;    o stuck open
+;;;    o stuck closed
+
+;;; o ME thruster Valves:
+;;;    o stuck open
+;;;    o stuck half toward closed
+;;;    o stuck closed
+
+;;; o Engine Gimbal Actuator:
+;;;    o stuck
+
+;;; o Base Plate Heater:
+;;;    o stuck off
+
+;;; o Main Engines:
+;;;    o Over heated
+;;;    o failed low
+;;;    o failed zero
+
+;;; o Sensors (temperature,angle, latch-valve position):
+;;;   o Unknown
+
+;;; ME failures in the scenario:
+
+;;; o EGA stuck
+;;; o BPLVD failed off
+;;; o Main engine over heated
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Model Simplifications, Clarifications and presumptions
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; o There is only one pyro command, firing the two B pyros.
+
+;;; o The pyro command comes in directly from the VDECU.
+
+;;; o There is a single base plate heater, commanded by the VDECU
+;;;   directly.  It latches state.
+
+;;; o There is a single HELVD (A) which drives a single latch valve,
+;;;   coming out of the helium tank.
+
+;;; o The BPLVD-{ox,fuel} A & B each drive one latch valve, there is
+;;;   one driver for oxidizer and one for fuel.
+
+;;; o Each MEVD comands the engine oxidizer and fuel valves with a
+;;;   single command.  These valves are unlatched.  The MEVD latches
+;;;   these commands internally, unless power is lost.
+
+;;; o The MEV is a single valve for both oxidizer and fuel.
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Status
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; o The current model includes individual components and models for
+;;;   the different elements of the Maine engine listed above, corresponding
+;;;   to a subset of components on the "Simplified PMS Schematic
+;;;   (D-12182,GMB-b-6)".  The number of latch valves, regulators,
+;;;   pyros and pyro ladders have been reduced.
+
+;;; o It DOES NOT include more detailed elements, such as filters,
+;;;   pyro ladders..., specified on the "Cassini PMS Schematic
+;;;   (D-12182,GMB-b-5)". 
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Things to Do:
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; o Refine main engine model.
+;;;   o Understand the failure modes that cause a main engine too hot.
+;;; o Do we want the "stuck half toward closed" left in for me valves?
+;;; o The main engine now has one heater, that heats both engines
+;;;   confirm.
+;;; o Check the passage of invalid-data signals.
+
+;;; Future:
+
+;;; o Additional failure models and unknown modes for components.
+;;; o Probability and cost estimates.
+;;; o Mode hierarchy.
+;;; o Time and integral effects.
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; B) Constituent Models Specific to the Main Engine
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; The following models are used only within the ME domain unit.
+;;; Relevant models and relations are also defined in:
+
+;;; o qualitative-arithmetic.lisp
+;;;     Defines qualitative arithmetic on signs and relative values.
+;;; o general-relations.lisp
+;;;     Defines more spacecraft specific values, predicates and relations
+;;; o shared-components.lisp
+;;;     Defines generic components and connection models used
+;;;     throughout the spacecraft.
+;;; o driver.lisp
+;;;     Defines a generic propulsion driver model.
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Drivers
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; The following drivers (HELVD,BPLVD,MEVD and EGED) are all
+;;; easily generated using the driver generator macro
+;;; propulsion-driver defined in driver.lisp.
+;;; The following is largely comments specifying the inputs and outputs
+;;; of each driver.
+
+(propulsion-driver-template pd-helium-latch-valve-driver
+		      (lv-he)
+		      ()
+		      ()
+		      ()
+		      ()
+		      ()
+		      ())
+
+;; (defmodule helium-latch-valve-driver (self)
+
+;;   ;; HELVD drives one latch valve, no sensor inputs.
+
+;;   ;; Parameters:
+;;   ;; ?name is the name of the Helium latch valve driver (HELVD).
+;;   ;; ?lv-he is the name of the helium latch valve being driven. 
+  
+;;   ;; Inputs/Outputs:
+;;   ;;   Commands from the Valve Driver Control Unit (VDECU):
+;;   ;;
+;;   ;;   (power-cmd-in ?name)
+;;   ;;      Turns on/off the driver (values ON, OFF, or NO-COMMAND).  
+;;   ;;      Also used to turn on if driver becomes unexpectedly-off.
+
+;;   ;;   (cmd-in ?name ?lv-he)
+;;   ;;      Commands latch valve's state.  (values are OPEN, CLOSE or
+;;   ;;      NO-COMMAND). 
+;;   ;;
+;;   ;;   Outputs to the VDECU:
+
+;;   ;;   (status-out ?name)
+;;   ;;      Indicates whether or not the driver is on and ready.
+;;   ;;      Of type status-values (READY or NONE).
+
+;;   ;; Commands going out to device being driven:
+
+;;   ;;   (cmd-out ?name ?lv-he)
+;;   ;;      Passes the discrete input command to the corresponding latch valve.
+
+;;   (:structure
+;;    ;; This generates a driver that drives two latch valves, and
+;;    ;; passes back two valve positions.
+;;    (helvd pd-helium-latch-valve-driver)))
+
+;; TODO: not used, not instantiated from template
+;; (defmodule bipropellant-latch-valve-driver (?name ?lv-ox ?lv-fuel)
+
+;;   ;; BPLVD drives two latch valve, returns two position sensor inputs.
+
+;;   ;; Parameters:
+;;   ;; ?name is the name of the BiPropellant valve driver (BPVD).
+;;   ;; ?lv-ox, ?lv-fuel are the names of oxygen and fuel latch valves
+;;   ;; being driven. 
+  
+;;   ;; Inputs/Outputs:
+;;   ;;   Commands from the Valve Driver Control Unit (VDECU):
+;;   ;;
+;;   ;;   (power-cmd-in ?name)
+;;   ;;      Turns on/off the driver (values ON, OFF, or NO-COMMAND).  
+;;   ;;      Also used to turn on if driver becomes unexpectedly-off.
+
+;;   ;;   (cmd-in ?name {?lv-ox,?lv-fuel})
+;;   ;;      Commands latch valve's state.  (values are OPEN, CLOSE or
+;;   ;;      NO-COMMAND). 
+;;   ;;
+;;   ;;   Outputs to the VDECU:
+
+;;   ;;   (status-out ?name)
+;;   ;;      Indicates whether or not the driver is on and ready.
+;;   ;;      Of type status-values (READY or NONE).
+
+;;   ;;   (position-out ?name {?lv-ox, ?lv-fuel})
+;;   ;;      Latch valve position measurement, of type oc-values.
+;;   ;;      Maintains VALID-DATA predicate. 
+  
+;;   ;; Commands going out to device being driven:
+
+;;   ;;   (cmd-out ?name {?lv-ox,?lv-fuel})
+;;   ;;      Passes the discrete input command to the corresponding latch valve.
+
+;;   ;; Signals coming in from devices being driven:
+  
+;;   ;;   (position-in ?name {?lv-ox,?lv-fuel})
+;;   ;;      Latch valve position measurement, of type open-closed-values  
+;;   ;;      Supplies VALID-DATA predicate. 
+
+;;   (:structure
+;;    ;; This generates a driver that drives two latch valves, and
+;;    ;; passes back two valve positions.
+   
+;;    (propulsion-driver ?name
+;; 		      (?lv-ox ?lv-fuel)
+;; 		      ()
+;; 		      ()
+;; 		      ()
+;; 		      ()
+;; 		      ()
+;; 		      (?lv-ox ?lv-fuel))))
+
+(propulsion-driver-template pd-split-bipropellant-latch-valve-driver-ox
+                            (lv-ox)
+                            ()
+                            ()
+                            ()
+                            ()
+                            ()
+                            (lv-ox))
+
+(propulsion-driver-template pd-split-bipropellant-latch-valve-driver-fuel
+                            (lv-fuel)
+                            ()
+                            ()
+                            ()
+                            ()
+                            ()
+                            (lv-fuel))
+
+;; (defmodule split-bipropellant-latch-valve-driver-ox (self)
+;;   (:structure
+;;    ;; This generates a driver that drives two latch valves, and
+;;    ;; passes back two valve positions.
+;;    ;; **The above comment now seems to be obsolete; the biprop latch valve
+;;    ;; merely controls a single latch valve. - PN**
+   
+;;    (bplvd-ox pd-split-bipropellant-latch-valve-driver-ox)))
+
+;; (defmodule split-bipropellant-latch-valve-driver-fuel (self)
+;;   (:structure
+;;    ;; This generates a driver that drives two latch valves, and
+;;    ;; passes back two valve positions.
+;;    ;; **The above comment now seems to be obsolete; the biprop latch valve
+;;    ;; merely controls a single latch valve. - PN**
+   
+;;    (bplvd-fuel pd-split-bipropellant-latch-valve-driver-fuel)))
+
+
+;; (defmodule split-bipropellant-latch-valve-driver (?name ?lv)
+
+;;   ;; split BPLVD one latch valve, returns one position sensor input.
+
+;;   ;; Parameters:
+;;   ;; ?name is the name of the BiPropellant valve driver (BPVD).
+;;   ;; ?lv is a name for the valve being driven. 
+  
+;;   ;; Inputs/Outputs:
+;;   ;;   Commands from the Valve Driver Control Unit (VDECU):
+;;   ;;
+;;   ;;   (power-cmd-in ?name)
+;;   ;;      Turns on/off the driver (values ON, OFF, or NO-COMMAND).  
+;;   ;;      Also used to turn on if driver becomes unexpectedly-off.
+
+;;   ;;   (cmd-in ?name ?lv)
+;;   ;;      Commands latch valve's state.  (values are OPEN, CLOSE or
+;;   ;;      NO-COMMAND). 
+;;   ;;
+;;   ;;   Outputs to the VDECU:
+
+;;   ;;   (status-out ?name)
+;;   ;;      Indicates whether or not the driver is on and ready.
+;;   ;;      Of type status-values (READY or NONE).
+
+;;   ;;   (position-out ?name ?lv)
+;;   ;;      Latch valve position measurement, of type oc-values.
+;;   ;;      Maintains VALID-DATA predicate. 
+  
+;;   ;; Commands going out to device being driven:
+
+;;   ;;   (cmd-out ?name ?lv)
+;;   ;;      Passes the discrete input command to the corresponding latch valve.
+
+;;   ;; Signals coming in from devices being driven:
+  
+;;   ;;   (position-in ?name ?lv)
+;;   ;;      Latch valve position measurement, of type open-closed-values  
+;;   ;;      Supplies VALID-DATA predicate. 
+
+;;   (:structure
+;;    ;; This generates a driver that drives two latch valves, and
+;;    ;; passes back two valve positions.
+;;    ;; **The above comment now seems to be obsolete; the biprop latch valve
+;;    ;; merely controls a single latch valve. - PN**
+   
+;;    (propulsion-driver ?name
+;; 		      (?lv)
+;; 		      ()
+;; 		      ()
+;; 		      ()
+;; 		      ()
+;; 		      ()
+;; 		      (?lv)))
+;;   )
+
+(propulsion-driver-template pd-main-engine-valve-driver
+                            ()
+                            (me-ox-fuel)
+                            ()
+                            ()
+                            ()
+                            ()
+                            ())
+
+;; (defmodule Main-engine-valve-driver (?name ?me-ox-fuel)
+
+;;   ;; MEVD uses one signal to simultaneously drive the engine's
+;;   ;; oxygen and fuel valves.  No sensor inputs/outputs.
+
+;;   ;; Parameters:
+;;   ;; ?name is the name of the Main engine valve driver (MEVD).
+;;   ;; ?me-ox-fuel is the name of the main engine valves being driven. 
+  
+;;   ;; Inputs/Outputs:
+;;   ;;   Commands from the Valve Driver Control Unit (VDECU):
+;;   ;;
+;;   ;;   (power-cmd-in ?name)
+;;   ;;      Turns on/off the driver (values ON, OFF, or NO-COMMAND).  
+;;   ;;      Also used to turn on if driver becomes unexpectedly-off.
+
+;;   ;;   (cmd-in ?name ?me-ox-fuel)
+;;   ;;      Commands engine valve's state.  (values are OPEN, CLOSE or
+;;   ;;      NO-COMMAND). 
+;;   ;;
+;;   ;;   Outputs to the VDECU:
+
+;;   ;;   (status-out ?name)
+;;   ;;      Indicates whether or not the driver is on and ready.
+;;   ;;      Of type status-values (READY or NONE).
+
+;;   ;; Signals going out to device being driven:
+
+;;   ;;   (signal-out ?name ?me-ox-fuel)
+;;   ;;      Uses a continuous signal to command the engine valves, because
+;;   ;;      they are unable to latch command.  Of type oc-values.
+
+;;   (:structure
+;;    ;; This generates a driver that drives two latch valves, and
+;;    ;; passes back two valve positions.
+;;    (propulsion-driver ?name
+;; 		      ()
+;; 		      (?me-ox-fuel)
+;; 		      ()
+;; 		      ()
+;; 		      ()
+;; 		      ()
+;; 		      ()))
+;;   )
+
+(propulsion-driver-template pd-engine-gimbal-electronics-driver
+                            ()
+                            ()
+                            ()
+                            (ega)
+                            ()
+                            (ega)
+                            ())
+
+;; (defmodule Engine-gimbal-electronics-driver (?name ?ega)
+
+;;   ;; EGED passes angle commands to the engine gimbal actuator.
+;;   ;; It returns sensed angle.
+
+;;   ;; Parameters:
+;;   ;; ?name is the name of the engine gimbal electronics driver (EGED).
+;;   ;; ?ega is the name of the engine gimbal actuator being driven. 
+  
+;;   ;; Inputs/Outputs:
+;;   ;;   Commands from the Valve Driver Control Unit (VDECU):
+;;   ;;
+;;   ;;   (power-cmd-in ?name)
+;;   ;;      Turns on/off the driver (values ON, OFF, or NO-COMMAND).  
+;;   ;;      Also used to turn on if driver becomes unexpectedly-off.
+
+;;   ;;   (cmd-in ?name ?ega)
+;;   ;;      Commands the ega to a specified angle (of type SR-command).
+;;   ;;      (In reality a value between -0.2  and +0.2 radians).
+;;   ;;
+;;   ;;   Outputs to the VDECU:
+
+;;   ;;   (status-out ?name)
+;;   ;;      Indicates whether or not the driver is on and ready.
+;;   ;;      Of type status-values (READY or NONE).
+
+;;   ;;   (analog-out ?name ?ega)
+;;   ;;      Passes along EGA angle measurement, of type sr-values.
+;;   ;;      Maintains VALID-DATA predicate. 
+
+;;   ;; Commands going out to device being driven:
+
+;;   ;;   (cmd-out ?name ?ega)
+;;   ;;      Passes angle command to the respective ega (of type SR-command).
+;;   ;;      (In reality a value between -0.2  and +0.2 radians).
+
+;;   ;; Signals coming in from the ega:
+
+;;   ;;   (analog-in ?name ?ega)
+;;   ;;      EGA angle measurement, of type sr-values.  Maintains VALID-DATA
+;;   ;;      predicate. 
+
+;;   (:structure
+;;    ;; This generates a driver that drives the ega angle, and
+;;    ;; passes back the sensed ega angle
+;;     (propulsion-driver ?name
+;; 		      ()
+;; 		      ()
+;; 		      ()
+;; 		      (?ega)
+;; 		      ()
+;; 		      (?ega)
+;; 		      ()))
+;;   )
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Regulators
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defcomponent helium-regulator (?name)
+  
+  ;; Attributes: 
+  ;;   input : the input flow terminal of the regulator
+  ;;   output : the output flow terminal of the regulator
+  
+  ;; The helium-regulator models its input pressure as being of type
+  ;; sr-values, and its output pressure as being of type sr-values.
+  ;; The normal function of a helium-regulator is to step down a high input
+  ;; pressure to a working output pressure.
+  ;; Note that the regulator model assumes that the output isn't oddly
+  ;; connected, e.g., to a vacuum.  This simplifies the model.
+
+  (:interface
+   (input
+    :type hydraulic-terminal)
+   (output
+    :type hydraulic-terminal))
+  
+  ;; (:attributes
+  ;;  (and (hydraulic-terminal (input ?name))
+  ;;   (hydraulic-terminal (output ?name))))
+  ;; **changed :ok to ok - PN**
+  (:modes
+   (ok
+    :type :ok-mode
+    :model (and
+            ;; When the regulator is working the input and output
+            ;; pressures and their deviations from nominal are qualitatively 
+            ;; the same.
+            (sr-equal (pressure (output ?name))
+                      (pressure (input ?name)))
+            ;; By continuity the flows have opposite signs.
+            (sr-negate (flow (input ?name))
+                       (flow (output ?name)))
+            ;; A normal regulator doesn't allow backward flow (we're
+            ;; assuming that a backward flow would cause the regulator to
+            ;; close...)
+            ;; **the signs on these have been interchanged - PN**
+            (not (negative (flow (input ?name))))
+            (not (positive (flow (output ?name))))))
+   (stuck-closed
+    :type :fault-mode
+    ;; Failure mode of the regulator when it is blocked
+    :probability 0.00001
+    :model (and ;; A closed regulator allows no flow
+            (zero (flow (input ?name)))
+            (zero (flow (output ?name)))))
+   (stuck-open
+    :type :fault-mode
+    ;; Failure mode of the regulator when it fails to regulate, but just
+    ;; stays open.  
+    :probability 0.00001
+    :model (and 
+            ;; The signs of the pressures should be the same.
+            (s-equal (pressure (input ?name))
+                     (pressure (output ?name)))
+            ;; It is assumed that when the input pressure is nominal or high,
+            ;; then that leads to a high output regulator pressure.
+            (mpl-unless (low (pressure (input ?name)))
+                        (high (pressure (output ?name))))
+            ;; If the input pressure is low, then we assume that the
+            ;; output pressure might be high, low or nominal.
+            ;; Thus no prediction is made.
+            ))))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Main Engine
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; To Do:
+;;; o Recheck the model in the specification.
+;;; o What happens if one flow is high and the other is nominal?
+
+(defcomponent main-engine (?name)
+  
+  ;; Attributes:
+  ;;   fuel-input : the input flow terminal for fuel
+  ;;   oxygen-input : the input flow terminal for oxidizer
+  ;;   thrust : the thrust provided by the engine
+  ;;   thermal-output:  thruster temperature
+  (:interface
+   (fuel-input
+    :type hydraulic-terminal)
+   (oxygen-input
+    :type hydraulic-terminal)
+   (thermal-output
+    :type temperature-terminal)
+   (thrust
+    :type sr-values))
+  ;; (:attributes
+  ;;  (and (hydraulic-terminal (fuel-input ?name))
+  ;;       (hydraulic-terminal (oxygen-input ?name))
+  ;;       (temperature-terminal (thermal-output ?name))  
+  ;;       ;; The provided thrust can be nominal, low, or zero
+  ;;       (SR-values (thrust ?name))))
+
+  (:model
+   (and
+    ;; **It should be "(not (negative...))" - PN**
+    (not (negative (flow (fuel-input ?name))))
+    (not (negative (flow (oxygen-input ?name))))
+;;;     (not (positive (flow (fuel-input ?name))))
+;;;     (not (positive (flow (oxygen-input ?name))))
+    (not (negative (thrust ?name)))
+    ;; Propellant always flows down a pressure drop.
+    (sr-equal (pressure (oxygen-input ?name)) 
+              (flow (oxygen-input ?name)))
+    (sr-equal (pressure (fuel-input ?name)) 
+              (flow (fuel-input ?name)))
+    ;; **added the following background clauses - PN**
+    ;; if there is no flow into the engine, it can't produce any thrust
+    ;; Furthermore, if this zero flow is the expected flow, i.e., is
+    ;; nominal, then the output is also nominal.  What happens if the zero
+    ;; flow is low?
+    (mpl-when (zero (flow (oxygen-input ?name)))
+              (and
+               (zero (thrust ?name))
+               (mpl-when (nominal (flow (oxygen-input ?name)))
+                         (nominal (thrust ?name)))))
+    (mpl-when (zero (flow (fuel-input ?name)))
+              (and
+               (zero (thrust ?name))
+               (mpl-when (nominal (flow (fuel-input ?name)))
+                         (nominal (thrust ?name)))))))
+  
+  ;; (:background
+;;    :model
+;;    ;; In expected configurations, fuel and oxidizer can never
+;;    ;; be supplied by the engine, and thruster can't be negative.
+;;    (and
+;;     ;; **It should be "(not (negative...))" - PN**
+;;     (not (negative (flow (fuel-input ?name))))
+;;     (not (negative (flow (oxygen-input ?name))))
+;; ;;;     (not (positive (flow (fuel-input ?name))))
+;; ;;;     (not (positive (flow (oxygen-input ?name))))
+;;     (not (negative (thrust ?name)))
+;;     ;; Propellant always flows down a pressure drop.
+;;     (sr-equal (pressure (oxygen-input ?name)) 
+;;               (flow (oxygen-input ?name)))
+;;     (sr-equal (pressure (fuel-input ?name)) 
+;;               (flow (fuel-input ?name)))
+;;     ;; **added the following background clauses - PN**
+;;     ;; if there is no flow into the engine, it can't produce any thrust
+;;     ;; Furthermore, if this zero flow is the expected flow, i.e., is
+;;     ;; nominal, then the output is also nominal.  What happens if the zero
+;;     ;; flow is low?
+;;     (when (zero (flow (oxygen-input ?name)))
+;;       (and
+;;        (zero (thrust ?name))
+;;        (when (nominal (flow (oxygen-input ?name)))
+;; 	 (nominal (thrust ?name)))))
+;;     (when (zero (flow (fuel-input ?name)))
+;;       (and
+;;        (zero (thrust ?name))
+  ;;        (when (nominal (flow (fuel-input ?name)))
+  ;; 	 (nominal (thrust ?name)))))
+  ;;     ))
+  (:modes
+   (ok
+    :type :ok-mode
+    :model (and
+            ;; Thrusting may become high in this mode, but not enough to
+            ;; overheat. 
+            (nominal (temperature (thermal-output ?name)))
+
+            ;; Determining the sign of the thrust.
+            ;; **Changed the following to take advantage of the background
+            ;; rule - PN**
+            (mpl-when (and (positive (flow (oxygen-input ?name)))
+                           (positive (flow (fuel-input ?name))))
+                      (positive (thrust ?name)))
+
+            ;; Determining the relative value of thrusting:
+            ;; Nominal flows produce nominal thrust.
+            (mpl-when (and (nominal (flow (fuel-input ?name)))
+                           (nominal (flow (oxygen-input ?name))))
+                      (nominal (thrust ?name)))
+            ;; High flows produce high thrust.
+            (mpl-when
+             (and (high (flow (fuel-input ?name)))
+                  (high (flow (oxygen-input ?name))))
+             (high (thrust ?name)))
+            ;;If either either flow is low, but the other is non-zero,
+            ;; Then the thrust is low.
+            (mpl-when
+             (or (and (low (flow (oxygen-input ?name)))
+                      (not (zero (flow (fuel-input ?name)))))
+                 (and (low (flow (fuel-input ?name)))
+                      (not (zero (flow (oxygen-input ?name))))))
+             (low (thrust ?name)))
+           ;;; What does a high and nominal flow produce???
+            ))
+   (over-heated
+    :type :fault-mode
+    ;; **changed the probabilities to the uniform e-3 - PN**
+    :probability 0.001
+    :model (and ;; the engine is over heated.
+            ;; If its thrusting then its thrusting high.
+            (high (temperature (thermal-output ?name)))
+            ;; **Modified the following to take advantage of the background
+            ;; rule on zero thrusting - PN*
+            ;; **Commented out the following since we don't want to insist
+            ;; that a hot engine will thrust high - PN**
+            ;; (when (and (positive (flow (oxygen-input ?name)))
+            ;;	      (positive (flow (fuel-input ?name))))
+            ;;  (and (high (thrust ?name))
+            ;;	  (positive (thrust ?name))))
+            ))
+   (unknown
+    :type :fault-mode
+    ;; **changed the probabilities to the uniform e-4 - PN**
+    :probability .0001)))
+
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Engine Gimbal Actuator model
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+(defcomponent engine-gimbal-actuator (?name)
+  
+  ;; An engine gimbal actuator can be commanded to change the angle of
+  ;; the engine thruster.
+  
+  ;; Attributes:
+  ;;   cmd-in: commands the ega to a specified angle (of type SR-command).
+  ;;               (In reality a value between -0.2  and +0.2 radians).
+  ;;   angle-out: angle of the engine gimbal (of type SR-values).
+  
+  ;; Model:
+  ;;   The angle-out should be nominal as long as its working correctly.
+  ;;   Could also maintain the angle's sign if we could latch values.
+
+  (:interface
+   (cmd-in
+    :type sr-command)
+   (angle-out
+    :type sr-values))
+  
+  ;; (:attributes
+  ;;  (and (sr-command (cmd-in ?name))
+  ;;   (sr-values (angle-out ?name))))
+  ;; (:declarations
+  ;;  ;; sr-command also has a predicate no-command
+  ;;  (no-command (cmd-in ?name)))
+
+  ;; The following isn't even really correct.  The value is
+  ;; nominal only presuming its been commanded correctly.
+  (:modes
+   (ok
+    :type :ok-mode
+    :model (nominal (angle-out ?name)))
+
+   (stuck
+    :type :fault-mode
+    ;; Failure mode where the valve is stuck in an open position.
+    :probability 0.0005)))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; C) Composite RCS Schematic descriptions
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Main Engine Branch Schematic Description
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; Note: the following uses separe me-ox and me-fuel valves, but
+;;; commands them through a single MEVD command.
+
+;;; Note: the following has a single BPLVD for a branch, driving
+;;; both biprop valves.
+
+(defmodule main-engine-branch (?name)
+  
+  ;; Model one branch of the reaction control system
+  
+  ;; Inputs:
+  ;;   + (input (lv-{ox,fuel} {a,b}))
+  ;;      Oxidizer/fuel input to me latch valve.  Values are SR-values.
+  ;;      Connected in main-engine system
+
+  ;;   + (power-cmd-in (?driver ?name))
+  ;;      Turns ?driver on or off.  Values are ON, OFF, NO-COMMAND.
+  ;;      Also can be used to reset a driver if it becomes unexpectedly-off. 
+  ;;       ?driver is BPLVD-{ox,fuel}, MEVD or EGED.
+
+  ;;   + (cmd-in (?driver ?name) ?valve): 
+  ;;      Commands ?valve open or closed.  Values are (OPEN, CLOSE or
+  ;;      NO-COMMAND). 
+  ;;      If ?driver is BPLVD-{ox,fuel} then ?valve is lv
+  ;;;     If ?driver is MEVD then ?valve is me-ox-fuel.
+
+  ;;   + (cmd-in (eged ?name) ega): 
+  ;;      Commands ega angle.  values are of type SR-command.
+
+  ;; Outputs:
+  ;;   + (status-out (?driver ?name)) 
+  ;;      Indicates whether or not the driver is on and ready.  Of
+  ;;      type status-values (READY or NONE). 
+  ;;      ?driver is BPLVD-{ox,fuel}, MEVD or EGED.
+  
+  ;;   + (position-out (bplvd-{ox,fuel} ?name) lv)
+  ;;      Latch position measurement.  Values are of type
+  ;;      open-close-values.  Maintains VALID-DATA predicate. 
+  
+  ;;   + (analog-out (eged ?name) ega)
+  ;;      Ega angle measurement, of type sr-values.  Maintains
+  ;;      VALID-DATA predicate.
+  
+  ;;   + (thrust (me ?name))
+  ;;      Thrust from main engine.  Type sr-values. (not sensed).
+
+  ;; TODO: added unconnected ports
+  ;; (thermal-output me), only a is connected in main-engine-system
+
+  (:structure
+
+   ;; Fuel and oxygen go to two latch valves, that feed two thruster valves...
+   (lv-ox latch-valve)
+   (lv-fuel latch-valve)
+   (me-ox-fuel multiflow-valve)
+   (fc1 flow-connection)
+   (fc2 flow-connection)
+   ;;... connected to the main engine.
+   (me main-engine)
+   (fc3 flow-connection)
+   (fc4 flow-connection)
+   
+   ;; The two latch valves are driven by separate bplvd-ox and bplvd-fuel...
+   (bplvd-ox pd-split-bipropellant-latch-valve-driver-ox)
+   (bplvd-fuel pd-split-bipropellant-latch-valve-driver-fuel)
+   (occ1 open-close-connection)
+   (occ2 open-close-connection)
+   
+   ;; ... and sensed by the two BPLVDs.
+   (lv-ox-position-sensor position-sensor)
+   (pdc1 position-data-connection)
+   (lv-fuel-position-sensor position-sensor)
+   (pdc2 position-data-connection)
+   
+   ;; The combined engine valve is driven by the MEVD...
+   (mevd pd-main-engine-valve-driver)
+   (occ3 open-close-connection)
+
+   ;; Drive and sense the engine gimbal actuator through the EGE Driver.
+   (eged pd-engine-gimbal-electronics-driver)
+   (ega engine-gimbal-actuator)
+   (acc1 analog-command-connection)
+   (ega-angle-sensor continuous-sensor)
+   (adc1 analog-data-connection))
+  ;; **added the recovery facts and declarations - PN**
+
+  (:connections
+   ;; TODO: fc and occ and pdc and acc and adc should be simplied
+   ;; NOTES: hydraulic flows: type match
+   ;;        lv-ox --\
+   ;;                 --> me-multiflow-ox-fuel -> me (ox & fuel) 
+   ;;       lv-fuel--/
+   (= (term1 (fc1 ?name)) (input-a (me-ox-fuel ?name)))
+   (= (term2 (fc1 ?name)) (output (lv-ox ?name)))
+   (= (term1 (fc2 ?name)) (input-b (me-ox-fuel ?name)))
+   (= (term2 (fc2 ?name)) (output (lv-fuel ?name)))
+   (= (term1 (fc3 ?name)) (oxygen-input (me ?name)))
+   (= (term2 (fc3 ?name)) (output-a (me-ox-fuel ?name)))
+   (= (term1 (fc4 ?name)) (fuel-input (me ?name)))
+   (= (term2 (fc4 ?name)) (output-b (me-ox-fuel ?name)))
+   ;; NOTES: command signals, open close commands: type match
+   ;; lv-ox and lv-fuel controled by their driver respectively (bplvd)
+   (= (term1 (occ1 ?name)) (cmd-in (lv-ox ?name)))
+   (= (term2 (occ1 ?name)) (cmd-out-lv-ox (bplvd-ox ?name)))
+   (= (term1 (occ2 ?name)) (cmd-in (lv-fuel ?name)))
+   (= (term2 (occ2 ?name)) (cmd-out-lv-fuel (bplvd-fuel ?name)))
+   ;; NOTES: sensed positions, open closed values: type match
+   ;;        position data connection is valid open closed values, reading is valid open closed data, though both open closed. the pdc itself is data. TODO: mismatch
+   (= (position (lv-ox-position-sensor ?name)) (position-out (lv-ox ?name)))
+   (= (position (lv-fuel-position-sensor ?name)) (position-out (lv-fuel ?name)))
+   (= (term1 (pdc1 ?name)) (position-in-lv-ox (bplvd-ox ?name)))
+   (= (term2 (pdc1 ?name)) (reading (lv-ox-position-sensor ?name)))
+   (= (term1 (pdc1 ?name)) (position-in-lv-fuel (bplvd-fuel ?name)))
+   (= (term2 (pdc1 ?name)) (reading (lv-fuel-position-sensor ?name)))
+   ;; NOTES: control signals, open close values: type match
+   ;; me valve driver -> me-multi-valve-ox-fuel
+   ;; occ is open close commands: TODO: mismatch
+   (= (term1 (occ3 ?name))  (cmd-in (me-ox-fuel ?name)))
+   (= (term2 (occ3 ?name))
+      ;; **should be signal-out not cmd-out - PN**
+      ;;(cmd-out (mevd ?name) me-ox-fuel)   
+      (signal-out-me-ox-fuel (mevd ?name)))
+   ;; NOTES: gimbal elecronics driver controls gimbal electronics
+   ;; sr commands: type match
+   (= (term1 (acc1 ?name)) (cmd-in (ega ?name)))
+   (= (term2 (acc1 ?name)) (cmd-out-ega (eged ?name)))
+   ;; sr-values: type match
+   (= (angle-out (ega ?name)) (quantity (ega-angle-sensor ?name)))
+   ;; valid-sr-values: type match
+   (= (term1 (adc1 ?name)) (analog-in-ega (eged ?name)))
+   (= (term2 (adc1 ?name)) (reading (ega-angle-sensor ?name))))
+
+  ;; TODO: facts and declarations
+  ;; (:facts
+  ;;  (and
+  ;;   ;; A ME branch is off if the latch valves are closed, and all drivers
+  ;;   ;; associated with it are off
+  ;;   (iff (me-branch-off ?name)
+  ;;    (and
+  ;;     (closed (latch-valve (lv-ox ?name)))
+  ;;     (closed (latch-valve (lv-fuel ?name)))
+  ;;     (driver-off (bplvd-ox ?name))
+  ;;     (driver-off (bplvd-fuel ?name))
+  ;;     (driver-off (mevd ?name))
+  ;;     (driver-off (eged ?name))))
+  ;;   ;; A ME branch is in early prep mode if the engine gimbal system is
+  ;;   ;; ready, and the bplvds are powered on
+  ;;   (iff (me-branch-early-prep ?name)
+  ;;    (and 
+  ;;     (me-branch-ok ?name)
+  ;;     (driver-on (eged ?name))
+  ;;     (driver-on (bplvd-ox ?name))
+  ;;     (driver-on (bplvd-fuel ?name))))
+  ;;   ;; A ME branch has late prep if the latch valves are open, and early
+  ;;   ;; prep has been done.
+  ;;   (iff (me-branch-late-prep ?name)
+  ;;    (and 
+  ;;     (me-branch-early-prep ?name)
+  ;;     (driver-on (mevd ?name))
+  ;;     (open (latch-valve (lv-ox ?name)))
+  ;;     (open (latch-valve (lv-fuel ?name)))))
+  ;;   ;; An ME branch is ok if its latch and me valves are okay, its drivers
+  ;;   ;; are okay, the ega is ok, and the main engine itself is ok.
+  ;;   (iff (me-branch-ok ?name)
+  ;;    (and 
+  ;;     (latch-valve-ok (lv-ox ?name))
+  ;;     (latch-valve-ok (lv-fuel ?name))
+  ;;     (or (open (multiflow-valve (me-ox-fuel ?name) (a b)))
+  ;;         (closed (multiflow-valve (me-ox-fuel ?name) (a b))))
+  ;;     (driver-ok (bplvd-ox ?name))
+  ;;     (driver-ok (bplvd-fuel ?name))
+  ;;     (driver-ok (mevd ?name))
+  ;;     (driver-ok (eged ?name))
+  ;;     (ok (engine-gimbal-actuator (ega ?name)))
+  ;;     (ok (main-engine (me ?name)))))	  
+  ;;   )
+  ;;  )
+  ;; (:declarations
+  ;;  (and (me-branch-off ?name)
+  ;;   (me-branch-early-prep ?name)
+  ;;   (me-branch-late-prep ?name)
+  ;;   (me-branch-ok ?name))
+  ;;  )
+  )  
+
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Main Engine Domain Unit Schematic Description
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; To Do The main engine temperature sensor now senses engine a.
+;;;     However it looks like the two engines are thermally connected
+;;;     by the base plate.  Also we need to add an overheat failure
+;;;     mode to the engine.
+
+;;; To Do Need to hook the main engine up to a dynamics model, shared
+;;;     with the RCS.
+
+;;; **Changed defdevice to defmodule - PN**
+(defmodule main-engine-system (self)
+  
+  ;; Model of the main engine propulsion system
+  
+  ;; Inputs:
+  ;;   + (power-cmd-in ?device):
+  ;;      Turns on or off the device.  Values are ON, OFF, NO-COMMAND.
+  ;;      Also can be used to reset a driver if it becomes unexpectedly-off. 
+  ;;      ?device is bph, (BPLVD-{ox,fuel} {a,b}), (MEVD {a,b}), (EGED {a,b}) 
+  ;;               or (HELVD a) [no (HeLVD b)].
+  ;;     Connected to vdecu in connections.rmpl with eged in egecu
+
+  ;;   + (cmd-in ?driver ?device)
+  ;;      Commands device's state.  Values are (OPEN, CLOSE or NO-COMMAND).
+  ;;      If ?driver is (BPLVD-{ox,fuel} {a,b}) 
+  ;;        then ?device is lv-ox or lv-fuel. 
+  ;;      If ?driver is (MEVD {a,b}) then ?device is me-ox-fuel.
+  ;;      If ?driver is (HELVD a) then ?device is lv-he. [no (HELVD b)].
+  ;;      Connected to vdecu in connections.rmpl
+
+  ;;   + (cmd-in (eged {a,b}) ega).
+  ;;      Commands ega angle.  Values are SR-command.
+  ;;      Connected to egecu in connections.rmpl
+
+  ;;   (asserted (pyro b)): 
+  ;;      Fires the main engine b pyros.  Type predicate.
+
+  ;; Outputs:
+  ;;   + (status-out (?driver {a,b}))
+  ;;      Indicates whether or not the driver is on and ready.  
+  ;;      Of type status-values (READY or NONE).
+  ;;      ?driver is BPLVD-{ox,fuel}, MEVD or EGED.
+  ;;      Connected to vdecu in connections.rmpl with eged to egecu
+
+  ;;   NOTE: added by us
+  ;;   + (status-out (helvd {a)})
+  ;;      Indicates whether or not (helvd {a) is on and ready.
+  ;;      Of type status-values (READY or NONE).
+  ;;      Connected to vdecu in connections.rmpl
+  
+  ;; **changed lv to lv-{ox,fuel} - PN**
+  ;;   + (position-out (bplvd-{ox,fuel} {a,b}) lv-{ox,fuel})
+  ;;      Position measurement, of type open-close-values.  Maintains
+  ;;      VALID-DATA predicate.
+  ;;      Connected to vdecu in connections.rmpl
+  
+  ;;   + (analog-out (eged {a,b}) ega)
+  ;;      Ega angle measurement, of type sr-values.  Maintains
+  ;;      VALID-DATA predicate.
+  ;;      Connected to egecu in connections.rmpl
+  
+  ;;   **Should be (reading (temp-out me)) rather than (temp-out me) - PN**
+  ;;   + (reading (temp-out me)):
+  ;;      main engine injector temperature measurement, type
+  ;;      sr-values.  VALID-DATA predicate.
+  ;;     Connected to vdecu in connections.rmpl
+
+  ;;   + (thrust (me {a,b}))
+  ;;      Thrust from main engine.  Type sr-values. (not sensed).
+  ;;     Connected to dynamics in dynamics.rmpl
+
+
+  ;; TODO: added unconnected ports
+  ;; (asserted (pyro b)) predicate?
+  ;; (cmd-in pyro-ox-b)
+  ;; (cmd-in pyro-fuel_b)
+  ;; The above three: the logic is that if either one of vdecu-{a,b} has fire-cmd-out-me_pyro_b being ASSERTED (specified in connections.rmpl), then (ASSERTED (PYRO B)) is T, and both cmd-in for pyro-{ox, fuel}-b is OPEN (in facts).
+  ;; TODO: this above logic can be replaced with something similar to join-asserted in connections, and just connect the new interface variable to both cmd-in for pyro-{ox, fuel}-b. Although a better way would be to use a component and specify the logic inside.
+
+  ;; (thermal-output bph)
+
+  ;; (position-out lv-he_a)
+  ;; (helium me-helium-tank)
+  
+  (:structure
+   ;; The propulsion subsystem
+   ;; Helium tank ...
+   (me-helium-tank helium-tank)
+   ;; ... controlled by one upstream helium high pressure latch valve.
+   (lv-he_a latch-valve)
+   (fc1 flow-connection)
+   ;; helium pressure is dropped through a regulator ...
+   (reg-he_a helium-regulator)
+   ;; **Should be (reg-he a) rather than (he-reg a) - PN*
+   (fc2 flow-connection)
+   ;; (flow-connection (output (lv-he a)) (input (he-reg a)))
+   ;; and feed by pipes ... 
+   (pipe-reg-to-ox pipe)
+   (pipe-reg-to-fuel pipe)
+   ;; **Should be (reg-he a) rather than (he-reg a) - PN*
+   (fct1 flow-connection-three)
+   ;;... into the fuel and oxidizer tanks.
+   (ox-tank propellant-tank)
+   (fuel-tank propellant-tank)
+   (fc3 flow-connection)
+   (fc4 flow-connection)
+
+   ;; These tanks feed the a and b engines, and are controlled by
+   ;; four latch valves.  The b engine is initially shutoff by
+   ;; additional pyros.
+   (pyro-ox_b pyro-valve-normally-closed)
+   (pyro-fuel_b pyro-valve-normally-closed)
+   (a main-engine-branch)
+   (b main-engine-branch)
+   (fct2 flow-connection-three)
+   (fct3 flow-connection-three)
+   (fc5 flow-connection)
+   (fc6 flow-connection)
+
+   ;; HELV Driver Circuitry
+   (helvd_a pd-helium-latch-valve-driver)
+   (occ1 open-close-connection)
+   
+   ;; Base Plate Heater, commanded directly by the VDECU
+   (bph latched-heater)
+   
+   ;; Main Engine injector temperature is currently just hooked to
+   ;; engine a, should it be measuring a combined temperature of the
+   ;; two main engines?
+   (temp-out_me continuous-sensor))
+
+  (:connections
+   ;; TODO: fc and occ and pdc and acc and adc should be simplied
+   ;; NOTES: me-helium-tank -> lv-he_a (latch valve) -> regulator -> two pipes to ox and fuel -> ox tank and fuel tank
+   ;; hydraulic flow: type match
+   (= (term1 (fc1 self)) (output (me-helium-tank self)))
+   (= (term2 (fc1 self)) (input (lv-he_a self)))
+   (= (term1 (fc2 self)) (output (lv-he_a self)))
+   (= (term2 (fc2 self)) (input (reg-he_a self)))
+   (= (term1 (fct1 self)) (output (reg-he_a self)))
+   (= (term2 (fct1 self)) (input (pipe-reg-to-ox self)))
+   (= (term3 (fct1 self)) (input (pipe-reg-to-fuel self)))
+   (= (term1 (fc3 self)) (output (pipe-reg-to-ox self)))
+   (= (term2 (fc3 self)) (input (ox-tank self)))
+   (= (term1 (fc4 self)) (output (pipe-reg-to-fuel self)))
+   (= (term2 (fc4 self)) (input (fuel-tank self)))
+
+   ;; NOTES: ox/he-tank -> lv-ox in branch a
+   ;;                   \
+   ;;                    \-> pyro-ox -> lv-ox in branch b, special valve normally closed
+   ;; hydraulic flow: type match
+   (= (term1 (fct2 self)) (output (ox-tank self)))
+   (= (term2 (fct2 self)) (input (lv-ox (a self))))
+   (= (term3 (fct2 self)) (input (pyro-ox_b self)))
+   
+   (= (term1 (fct2 self)) (output (fuel-tank self)))
+   (= (term2 (fct2 self)) (input (lv-fuel (a self))))
+   (= (term3 (fct2 self)) (input (pyro-fuel_b self)))
+
+   (= (term1 (fc5 self)) (output (pyro-ox_b self)))
+   (= (term2 (fc5 self)) (input (lv-ox (b self))))
+
+   (= (term1 (fc6 self)) (output (pyro-fuel_b self)))
+   (= (term2 (fc6 self)) (input (lv-fuel (b self))))
+   
+   ;; NOTES: open close command: type match
+   ;; control signal
+   ;; helium latch valve driver -> helium latch valve
+   (= (term1 (occ1 self)) (cmd-in (lv-he_a self)))
+   (= (term2 (occ1 self)) (cmd-out-lv-he (helvd_a self)))
+
+   ;; NOTES: sr values. 
+   (= (temperature (thermal-output (me (a self)))) (quantity (temp-out_me self))))
+
+  ;; TODO: facts and declarations
+  ;; (:facts 
+  ;;  (and
+  ;;   ;; Commanding the pyros
+  ;;   (iff (open (cmd-in (pyro-ox b)))
+  ;;    (asserted (pyro b)))
+  ;;   ;; **changed pyro-ox to pyro-fuel - PN**
+  ;;   (iff (open (cmd-in (pyro-fuel b)))
+  ;;    (asserted (pyro b)))
+  ;;   ;; Recovery facts
+  ;;   ;; ME-SYSTEM-OFF corresponds to everything in the main engine system
+  ;;   ;; being off and closed
+  ;;   (iff (me-system-off)
+  ;;    (and 
+  ;;     ;; The He latch valve driver is off, and the He latch valve is
+  ;;     ;; closed 
+  ;;     (driver-off (helvd a))
+  ;;     (closed (latch-valve (lv-he a)))
+  ;;     ;; each of the main engine branches is off
+  ;;     (me-branch-off a)
+  ;;     (me-branch-off b)
+  ;;     ;; and the latched heater is off
+  ;;     (off (latched-heater bph))))
+  ;;   ;; ME-REGULATED-BIPROP corresponds to the helium system being ready
+  ;;   (iff (me-regulated-biprop)
+  ;;    (and (ok (helium-tank me-helium-tank))
+  ;;         (open (latch-valve (lv-he a)))
+  ;;         (ok (helium-regulator (reg-he a)))
+  ;;         (ok (propellant-tank ox-tank))
+  ;;         (ok (propellant-tank fuel-tank))))
+  ;;   ;; ME-PROPELLANT-SYSTEM-OK makes sure that the helium subsystem and the
+  ;;   ;; propellant tanks are operational
+  ;;   (iff (me-propellant-system-ok)
+  ;;    (and (ok (helium-tank me-helium-tank))
+  ;;         (driver-ok (helvd a))
+  ;;         (latch-valve-ok (lv-he a))
+  ;;         (ok (helium-regulator (reg-he a)))
+  ;;         (ok (propellant-tank ox-tank))
+  ;;         (ok (propellant-tank fuel-tank))))
+  ;;   ;; ME-SYSTEM-READY corresponds to the ME system being ready to burn.
+  ;;   ;; We're assuming that we just do a regulated burn, not a blowdown burn
+  ;;   (iff (me-system-ready)
+  ;;    (and (me-regulated-biprop)
+  ;;         (or (me-branch-late-prep a)
+  ;;   	  (and (me-branch-late-prep b)
+  ;;   	       (open (pyro-valve-normally-closed (pyro-ox b)))
+  ;;   	       (open (pyro-valve-normally-closed (pyro-fuel b)))))
+  ;;         ;; I'm assuming we need the BPH to be on.  Do we need this?
+  ;;         (on (latched-heater bph))
+  ;;         ;; I'm not going to say that the sensor must be working,
+  ;;         ;; since we have only one sensor.
+  ;;         ))
+  ;;   ;; ME-BURNING states that the appropriate branch is burning
+  ;;   (forall ?me in (a b)
+  ;;       (iff (me-burning ?me)
+  ;;   	 (and 
+  ;;   	  ;; we are in regulated biprop mode
+  ;;   	  (me-regulated-biprop)
+  ;;   	  ;; ?me branch is ready
+  ;;   	  (me-branch-late-prep ?me)
+  ;;   	  ;; and the mev is open.
+  ;;   	  (open (multiflow-valve (me-ox-fuel ?me) (a b))))))
+  ;;   (forall ?me in (a b)
+  ;;       (iff (me-failed ?me)
+  ;;   	 (not 
+  ;;   	  (and
+  ;;   	   ;; the propellant subsystem is ok
+  ;;   	   (me-propellant-system-ok)
+  ;;   	   ;; the ?me branch is ok
+  ;;   	   (me-branch-ok ?me)))))
+  ;;   ;; The helium latch valve isn't allowed to fail...  We could decrease
+  ;;   ;; its failure probability, but since its model is shared with the
+  ;;   ;; other latch valves, it would be a bit of a pain.
+  ;;   (or (open (latch-valve (lv-he a)))
+  ;;   (closed (latch-valve (lv-he a))))
+  ;;   )
+  ;;  )
+  ;; (:declarations
+  ;;  (and 
+  ;;   (asserted (pyro b))
+  ;;   (me-system-off)
+  ;;   (me-regulated-biprop)
+  ;;   (me-propellant-system-ok)
+  ;;   (me-system-ready)
+  ;;   (me-system-low-power)
+  ;;   (forall ?me in (a b) (me-burning ?me))
+  ;;   (forall ?me in (a b) (me-failed ?me))
+  ;;   )
+  ;;  )
+  )
+   
+

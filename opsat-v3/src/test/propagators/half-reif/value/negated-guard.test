@@ -1,0 +1,15 @@
+;; -*- Mode: common-lisp; -*-
+
+(test-case
+ :csp
+ (csp
+  :state-space
+  (:variables ((:g (boolean :value nil))
+               (:x (integer :min 0 :max 5))
+               (:y (integer :min 3 :max 3))))
+  :constraints ((:c1 (odo:-> (odo:not (:var :g))
+                         (odo:equal (:var :x) (:var :y)))))
+  :objective-goal :satisfy)
+ :result
+ ((= :x 3)
+  (= :y 3)))

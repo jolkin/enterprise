@@ -1,0 +1,141 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<tpns xmlns="http://mers.csail.mit.edu/tpn">
+  <tpn>
+    <id>tpn1</id>
+    <name>run()</name>
+    <features/>
+    <start-event>ev1</start-event>
+    <end-event>ev2</end-event>
+    <events>
+      <event>
+        <id>ev1</id>
+        <name>ev1</name>
+        <guard><boolean-constant>true</boolean-constant></guard>
+      </event>
+      <event>
+        <id>ev3</id>
+        <name>ev3</name>
+        <guard><boolean-constant>true</boolean-constant></guard>
+      </event>
+      <event>
+        <id>ev5</id>
+        <name>ev5</name>
+        <guard><boolean-constant>true</boolean-constant></guard>
+      </event>
+      <event>
+        <id>ev4</id>
+        <name>ev4</name>
+        <guard><boolean-constant>true</boolean-constant></guard>
+      </event>
+      <event>
+        <id>ev6</id>
+        <name>ev6</name>
+        <guard><boolean-constant>true</boolean-constant></guard>
+      </event>
+      <event>
+        <id>ev7</id>
+        <name>ev7</name>
+        <guard><boolean-constant>true</boolean-constant></guard>
+      </event>
+      <event>
+        <id>ev8</id>
+        <name>ev8</name>
+        <guard><boolean-constant>true</boolean-constant></guard>
+      </event>
+      <event>
+        <id>ev9</id>
+        <name>ev9</name>
+        <guard><boolean-constant>true</boolean-constant></guard>
+      </event>
+      <event>
+        <id>ev10</id>
+        <name>ev10</name>
+        <guard><boolean-constant>true</boolean-constant></guard>
+      </event>
+      <event>
+        <id>ev2</id>
+        <name>ev2</name>
+        <guard><boolean-constant>true</boolean-constant></guard>
+      </event>
+    </events>
+    <temporal-constraints>
+      <temporal-constraint>
+        <id>tc0</id>
+        <name>tc0</name>
+        <guard><boolean-constant>true</boolean-constant></guard>
+        <to-event>ev9</to-event>
+        <from-event>ev4</from-event>
+        <duration> <bounded-duration> <lower-bound>0.001</lower-bound> <upper-bound>INF</upper-bound> </bounded-duration> </duration>
+      </temporal-constraint>
+      <temporal-constraint>
+        <id>tc1</id>
+        <name>tc1</name>
+        <guard><boolean-constant>true</boolean-constant></guard>
+        <to-event>ev2</to-event>
+        <from-event>ev10</from-event>
+        <duration> <bounded-duration> <lower-bound>0.001</lower-bound> <upper-bound>INF</upper-bound> </bounded-duration> </duration>
+      </temporal-constraint>
+      <temporal-constraint>
+        <id>tc2</id>
+        <name>tc2</name>
+        <guard><boolean-constant>true</boolean-constant></guard>
+        <to-event>ev7</to-event>
+        <from-event>ev6</from-event>
+        <duration> <bounded-duration> <lower-bound>0.001</lower-bound> <upper-bound>INF</upper-bound> </bounded-duration> </duration>
+      </temporal-constraint>
+      <temporal-constraint>
+        <id>tc3</id>
+        <name>tc3</name>
+        <guard><boolean-constant>true</boolean-constant></guard>
+        <to-event>ev2</to-event>
+        <from-event>ev8</from-event>
+        <duration> <bounded-duration> <lower-bound>0.001</lower-bound> <upper-bound>INF</upper-bound> </bounded-duration> </duration>
+      </temporal-constraint>
+    </temporal-constraints>
+    <episodes>
+      <episode>
+        <id>a1</id>
+        <name>a1</name>
+        <guard><boolean-constant>true</boolean-constant></guard>
+        <to-event>ev4</to-event>
+        <from-event>ev3</from-event>
+        <duration> <bounded-duration> <lower-bound>1.0 </lower-bound> <upper-bound> 2.0 </upper-bound> </bounded-duration> </duration>
+        <dispatch>(give person person umbrella)</dispatch>
+        <state-constraint><wff><boolean-constant>true</boolean-constant></wff></state-constraint>
+      </episode>
+      <episode>
+        <id>a2</id>
+        <name>a2</name>
+        <guard><boolean-constant>true</boolean-constant></guard>
+        <to-event>ev6</to-event>
+        <from-event>ev5</from-event>
+        <duration> <bounded-duration> <lower-bound>1.0 </lower-bound> <upper-bound> 2.0 </upper-bound> </bounded-duration> </duration>
+        <dispatch>(inflate-tires person bicycle)</dispatch>
+        <state-constraint><wff><boolean-constant>true</boolean-constant></wff></state-constraint>
+      </episode>
+      <episode>
+        <id>a3</id>
+        <name>a3</name>
+        <guard><boolean-constant>true</boolean-constant></guard>
+        <to-event>ev8</to-event>
+        <from-event>ev7</from-event>
+        <duration> <bounded-duration> <lower-bound>1.0 </lower-bound> <upper-bound> 2.0 </upper-bound> </bounded-duration> </duration>
+        <dispatch>(bike person home work)</dispatch>
+        <state-constraint><wff><boolean-constant>true</boolean-constant></wff></state-constraint>
+      </episode>
+      <episode>
+        <id>a4</id>
+        <name>a4</name>
+        <guard><boolean-constant>true</boolean-constant></guard>
+        <to-event>ev10</to-event>
+        <from-event>ev9</from-event>
+        <duration> <bounded-duration> <lower-bound>1.0 </lower-bound> <upper-bound> 2.0 </upper-bound> </bounded-duration> </duration>
+        <dispatch>(dry-off person)</dispatch>
+        <state-constraint><wff><boolean-constant>true</boolean-constant></wff></state-constraint>
+      </episode>
+    </episodes>
+    <chance-constraints/>
+    <decision-variables/>
+    <state-variables/>
+  </tpn>
+</tpns>

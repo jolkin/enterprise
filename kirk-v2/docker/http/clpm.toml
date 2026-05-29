@@ -1,0 +1,8 @@
+[git.remotes."git.mers.csail.mit.edu"]
+type = "gitlab"
+method = "https"
+
+[sources.quicklisp]
+type = "quicklisp"
+url = "https://beta.quicklisp.org/dist/quicklisp.txt"
+force-https = true

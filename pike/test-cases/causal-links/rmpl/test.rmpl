@@ -1,0 +1,35 @@
+
+class Bar {
+    initial value bar1;
+    value bar2;
+    value bar3;
+
+}
+
+class Foo {
+    initial value foo1;
+    value foo2;
+    value foo3;
+
+    primitive method fn1() foo1 => foo2;
+    primitive method fn2()  => foo2;
+    primitive method fn3()  foo1 => ;
+
+    primitive method fn4(Bar b) [1, 2];
+    primitive method fn5(Bar b) [1, 2] (b == bar1) => foo2;
+    primitive method fn6(Bar b) [1, 2] (b == bar1)  && foo1 => foo2 && (b == bar3);
+    
+
+}
+
+class Main {
+    Foo foo;
+    Bar bar;
+
+    method run() {
+        sequence {
+            foo.fn6(bar);
+        }
+    }
+
+}

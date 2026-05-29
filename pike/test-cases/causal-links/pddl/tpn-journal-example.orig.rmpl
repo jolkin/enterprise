@@ -1,0 +1,34 @@
+class Thing {
+  
+  primitive method requirep() [2, 4];
+  primitive method makep() [2, 4];
+  primitive method notp() [2, 4];
+  primitive method noop() [2, 4];
+}
+
+
+
+class Main {
+  Thing th;
+  
+  method run() {
+    parallel {
+      sequence {
+        th.makep();
+        choose {
+          with choice: th.makep();
+          with choice: th.noop();
+        }
+        choose {
+          with choice: th.requirep();
+          with choice: th.noop();
+        }
+      }
+      
+        choose {
+          with choice: th.notp();
+          with choice: th.noop();
+        }
+    };
+  }
+} 

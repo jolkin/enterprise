@@ -1,0 +1,17 @@
+
+Things To Do:
+
+o new-opsat-problem should allow the start name to be passed in as
+  an initialization argument.
+
+o The documentation regarding remove constraint may be incorrect.
+
+o Add a reference time.  
+  - It is a slot of network as stn-start-event.  
+  - Decide how to name it (user supplied, or default name).
+  - Create it within new-stn.
+  - Bind it to *default-start*.
+  - Determine how to make sure that all events are constrained
+    to not occur before start.
+
+o Should we allow the ub and lb of events to be externally set?

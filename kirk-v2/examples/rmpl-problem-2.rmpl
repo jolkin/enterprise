@@ -1,0 +1,141 @@
+;;;; -*- mode: common-lisp; -*-
+
+;; Define the cogrob package. Do NOT modify.
+(defpackage #:cogrob)
+
+;; Enter the cogrob package. Do NOT modify.
+(in-package #:cogrob)
+
+;; Define a glider. You should not need to add more slots to this class.
+(defclass glider ()
+  (;;(id
+   ;; :initarg :id
+   ;; :finalp t
+   ;;; :type integer
+   ;; :reader id
+   ;; :documentation
+   ;; "The ID of this glider. Do not modify this slot definition.")
+   (deployed-p
+    :initform nil
+    :type boolean
+    :accessor deployed-p
+    :documentaiton
+    "A boolean stating if the glider is dpeloyed at any point in time.")
+   (destination
+    :initform nil
+    :type (member nil "start" "end" "science-1" "science-2")
+    :accessor destination
+    :documentation
+    "The location to which the glider is currently heading, or NIL if it is not
+    in transit.")
+   (location
+    :initarg :location
+    :initform "start"
+    :type (member nil "start" "end" "science-1" "science-2")
+    :accessor location
+    :documentation
+    "The location where the glider is currently located, or NIL if it is not at
+    a location (in transit).")))
+
+;; Example of a primitive action with conditions and effects. Deploys
+;; a glider from a specified location.
+(define-control-program deploy (glider location)
+  (declare (primitive)
+           (requires (and (at :start (odo:equal (deployed-p glider) nil))
+                          (over :all (odo:equal (location glider) location))))
+           (effect (at :end (odo:equal (deployed-p glider)
+                                       (odo:or (deployed-p glider)
+                                        (not (deployed-p glider))))))
+           (duration (simple :lower-bound 5 :upper-bound 5))))
+
+;; Finish specifying this action to recover the glider. (You can add a location
+;; argument if you would like, but it is not necessary.)
+(define-control-program recover (glider)
+  (declare (primitive)
+           (requires (at :start (odo:equal (deployed-p glider) t)))
+           (effect (at :end (odo:equal (deployed-p glider) nil)))
+           (duration (simple :lower-bound 5 :upper-bound 5))))
+
+;; Finish specifying this action to move the glider to a location. It should 
+;; require that the destination is TO throughout the duration. It also changes
+;; the current location to NIL at the start and TO at the end. Last, it
+;; appropriately sets the DESTINATION at the start and end.
+(define-control-program move (glider to)
+  (declare (primitive)
+           (requires (and
+                      (at :start (odo:equal (deployed-p glider) t))
+                      (over :all (odo:equal (destination glider) to))))
+           (effect (and
+                    (at :start (odo:equal (destination glider) to))
+                    (at :start (odo:equal (location glider) nil))
+                    (at :end (odo:equal (destination glider) nil))
+                    (at :end (odo:equal (location glider) to))))
+           (duration (simple :lower-bound 10 :upper-bound 4000))))
+
+;; Finish specifying this action to sample a science location with a glider. It
+;; should require that the glider actually be at the location for the duration.
+(define-control-program sample (glider location)
+  (declare (primitive)
+           (requires (and
+                      (over :all (odo:equal (location glider) location))))
+           (duration (simple :lower-bound 10 :upper-bound 15) :contingent nil)))
+
+(define-control-program move-and-sample (glider location)
+ 
+  (sequence (:slack t)
+    (move glider location)
+    (sample glider location)))
+
+(define-initial-state start-state ()
+  (:objects
+   (tb3_0 (make-instance 'glider :state-space-name "tb3_0"))
+   (tb3_1 (make-instance 'glider :state-space-name "tb3_1"))))
+
+;; Define the main function that specifies the plan outline for Kirk to
+;; complete. Do not modify the argument list.
+
+(define-control-program main (rexrov rexrov0)
+  
+;;(let ((primary-glider (choose-one glider-1 glider-2)))
+  (with-temporal-constraint (simple-temporal :upper-bound 2000)
+
+    (sequence (:slack t)
+      ;;(with-temporal-constraint (simple-temporal :upper-bound 40)
+      ;;    (sequence (:slack t)
+      (parallel (:slack t)
+        (deploy rexrov "start")
+        (deploy rexrov0 "start"))
+      (parallel (:slack t)
+        (move-and-sample rexrov
+                         "science-1")
+        (move-and-sample rexrov0 "science-2"))
+    (parallel (:slack t)
+      (move rexrov "end")
+      (move rexrov0 "end"))
+    (parallel (:slack t)
+      (recover rexrov)
+      (recover rexrov0))
+      ;;(deploy rexrov "end")
+      ;;(main rexrov rexrov0)
+    )))
+ 
+;;(define-model test-model "choice-test-model-multi.yaml")
+(define-model test-model "test-dave-multi.yaml")
+
+;; This works too.
+;;(define-control-program main (glider-1 glider-2)
+;; (sequence (:slack t)
+;;   (parallel (:slack t)
+;;    (deploy glider-1 "start")
+;;    (deploy glider-2 "start"))
+;;   (parallel (:slack t)
+;;    (let ((x (choose-one glider-1 glider-2)))
+;;      (sequence (:slack t)
+;;       (move-and-sample x "science-1")))
+;;    (move-and-sample glider-2 "science-2"))
+;;   (parallel (:slack t)
+;;    (move glider-1 "end")
+;;    (move glider-2 "end"))
+;;   (parallel (:slack t)
+;;    (recover glider-1)
+;;    (recover glider-2))))

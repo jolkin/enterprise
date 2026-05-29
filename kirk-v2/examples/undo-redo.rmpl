@@ -1,0 +1,39 @@
+;;;; -*- mode:common-lisp; -*-
+
+(defpackage #:undo-redo)
+
+(in-package #:undo-redo)
+
+(defclass glider ()
+  (
+  (deployed-p
+   :initform nil
+   :type boolean
+   :accessor deployed-p)))
+
+(define-control-program deploy (glider)
+  (declare (primitive)
+           (requires (at :start (odo:equal (deployed-p glider) nil)))
+           (effect (at :end (odo:equal (deployed-p glider) t)))
+           (duration (simple :lower-bound 5 :upper-bound 5))))
+
+(define-control-program recover (glider)
+  (declare (primitive)
+           (requires (at :start (odo:equal (deployed-p glider) t)))
+           (effect (at :end (odo:equal (deployed-p glider) nil)))
+           (duration (simple :lower-bound 6 :upper-bound 6))))
+
+(define-initial-state start-state ()
+  (:objects
+   (glider1 (make-instance 'glider :state-space-name "glider1"))))
+
+(define-control-program main (glider1)
+  ;;(sequence  (:slack t)
+  ;;  (deploy)
+  ;;  ))
+  (sequence (:slack t)
+    (deploy glider1)
+    (recover glider1)
+    (deploy glider1)))
+
+(define-model test-model "test-dave-multi.yaml")

@@ -1,0 +1,15 @@
+class Person {
+  primitive method hi() u[2, 4];
+}
+
+class Main {
+  Person steve;
+  Person sarah;
+  
+  method run() {
+    constrained parallel {
+      l1 : steve.hi();
+      l2 : sarah.hi();
+    } (endof(l1) < endof(l2));
+  }
+}

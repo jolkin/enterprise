@@ -1,0 +1,19 @@
+;;; -*- Mode: common-lisp; -*-
+(:api-version "0.3")
+
+(:source "mers" :url "https://clpi.mers.group/" :type :clpi)
+(:source "quicklisp" :url "https://quicklisp.common-lisp-project-index.org/" :type :ql-clpi)
+
+;; Needed for linting in test script
+(:system "cl-ppcre")
+
+(:asd "mtk-utils.asd")
+(:asd "2d-geometry/mtk-utils-2d-geometry.asd")
+(:asd "bounded-set/mtk-utils-bounded-set.asd")
+(:asd "heap/mtk-utils-heap.asd")
+(:asd "infinity/mtk-utils-infinity.asd")
+(:asd "make-dependency-diagram/make-dependency-diagram.asd")
+(:asd "make-executable/make-executable.asd")
+(:asd "symbol-equality/mtk-utils-symbol-equality.asd")
+(:asd "threading/mtk-utils-threading.asd")
+(:asd "threading/test/mtk-utils-threading-test.asd")

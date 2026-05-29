@@ -1,0 +1,178 @@
+============================================================
+OVERVIEW
+
+The `rubato/public` test suite comprises sub-suites that break down the
+public interface into the following portions:
+
++ the Static Rubato functionality, as provided by `run-static-rubato`
++ the Dynamic Rubato functionality, as provided by `run-dynamic-rubato`
++ the consistency checker classes, which supply the above
+  functionalities to "temporal-networks" via a method interface
+
+The sub-suites and their tests are documented below, but first we
+describe how multiple implementations are tested on the same scenarios.
+
+============================================================
+TESTING MULTIPLE IMPLEMENTATIONS
+
+The Static and Dynamic suites establish a set of cc-pSTN scenarios, on
+which different implementations should have the same behavior. To avoid
+writing identical tests for each implementation, we instead specify each
+scenario once. We then generate actual FiveAM tests that apply each
+scenario to all applicable implementations. The mechanism is detailed
+below:
+
+--------------------------------------------------
+VARIABLE *implementation*
+
+A keyword specifying the current implementation being tested (see public
+interface).
+
+--------------------------------------------------
+VARIABLE *test-bodies*
+
+This hash table maps scenario names (symbols) to bodies of code. These
+bodies should instantiate a cc-pSTN, call `run-*-rubato` with
+`*implementation*`, and check the output.
+
+--------------------------------------------------
+MACRO def-test-body name &body body
+
+Save the specified test `name` and `body` code into `*test-bodies*`, so
+that it can be replicated across different implementations.
+
+--------------------------------------------------
+MACRO make-tests-with-implementations implementations
+
+Create the actual FiveAM `def-test` forms, by setting `*implementation*`
+to one of the specified ones, before running each scenario from `*test-
+bodies*`. Each generated test is named by prefixing the scenario name
+with the implementation name. E.g., we'll get `hierarchical/single-
+activity` and `monolithic-old/single-activity`.
+
+Reset `*test-bodies*` to an empty hash table at the end, so that the
+next invocation of this macro can start with a set of freshly defined
+test bodies.
+
+============================================================
+SUITE rubato/public/static
+
+Run the Static Rubato implementation on cc-pSTNs with known solutions or
+conflicts against various chance constraints. The tests verify that
+Rubato returns yes or no as expected. They also verify the accompanying
+risk allocations or conflicts for correctness. Currently, the conflicts
+aren't yet verified.
+
+Any "stochasticized" tests below are based on scenarios from the test
+suite `rubato/solvers/stnu-controllability`. Generally, we replace
+simple contingent durations with probabilistic durations, such that the
+original interval bounds approximately allocate the chance constraint's
+risk bound uniformly across all distributions. (This alone is not enough
+to guarantee feasibility, because those original bounds may imply a non-
+controllable STNU.)
+
+--------------------------------------------------
+TEST [implementation]/single-activity
+
+An activity with uncontrollable duration is followed by an infinite
+wait. There is a one-hour time limit with a 5-percent chance constraint
+attached. The duration's distribution is normal with mean 50 minutes and
+sigma 5 minutes. A feasible risk allocation would be [0, 59] on the
+distribution. When the distribution is widened to have sigma 10, the
+chance constraint becomes infeasible.
+
+--------------------------------------------------
+TEST [implementation]/two-activities
+
+There are two activities in sequence, plus a one-hour time limit with a
+5-percent chance constraint. The activities' durations have (mean,
+sigma) parameters (15, 5) and (25, 5). A feasible risk allocation would
+be [0, 25] and [0, 35], respectively. Widening either distribution to
+have sigma 10 makes the chance constraint infeasible.
+
+--------------------------------------------------
+TEST [implementation]/stochasticized/strong/simple
+
+Replace the [20, 30] uncontrollable duration in `strong/simple` with a
+normal distribution of (mu=25, sigma=2.5). This distribution is centered
+in the interval with a quarter-interval sigma, so the original [20, 30]
+bounds satisfy a 5% chance constraint. Doubling the sigma violates the
+chance constraint. Shifting and tightening the [30, 40] bounds on the
+wait, as in `strong/simple`, also violates the chance constraint.
+
+============================================================
+SUITE rubato/public/dynamic
+
+Run the Dynamic Rubato implementation in a similar manner as the
+`static` suite. Since STNU DC scenarios are already hard to come up
+with, we currently just use "stochasticized" versions of the STNU DC
+subsolver tests, where certain uncontrollable activities' bounds are
+replaced with probabilistic durations.
+
+--------------------------------------------------
+TEST hierarchical/level-2-srnc
+
+Feed the Level 2 subroutine a cc-pSTN such that under the `:dynamic`
+policy case, the subroutine encounters an SRNC. The cc-pSTN is taken
+from the second scenario in the `stochasticized/dynamic/two-activities`
+test listed below. The subroutine should identify the SRNC, and return
+it along with its expression and resolution constraints in risk
+allocation space.
+
+--------------------------------------------------
+TEST [implementation]/stochasticized/dynamic/simple-deadline
+
+Based on `dynamic/simple-deadline`. Replace the [20, 30] uncontrollable
+duration with a normal distribution scaled identically as in
+`stochasticized/strong/simple`. The original interval satisfies a 5%
+chance constraint, but the STNU is not DC. Shifting the wait down to
+[15, 20] alleviates that.
+
+--------------------------------------------------
+TEST [implementation]/stochasticized/dynamic/two-activities
+
+Based on `dynamic/two-activities`. First replace the [1, 10] and [1, 8]
+uncontrollable durations with normal distributions scaled similarly as
+above. Since there are two activities, the original intervals should
+violate a 5% chance constraint. Then shift and tighten the distributions
+so that the modified [8, 9] and [7, 8] intervals each take less than
+1.25% risk on each tail. This should satisfy the chance constraint, and
+yield a dynamic policy.
+
+--------------------------------------------------
+TEST [implementation]/stochasticized/dynamic/two-rovers
+
+Based on `dynamic/two-rovers`. Replace the [2, 6] and [2, 4]
+uncontrollable durations like the above tests do. This time allow a 10%
+chance constraint, so it's already satisfied. The original STNU is DC,
+but collapsing Rover 2's first two traversals to [1, 1] rigid durations
+makes the STNU uncontrollable.
+
+============================================================
+SUITE rubato/public/tn-checkers
+
+Verify the consistency checker interface for pSTNs as specified by the
+"temporal-networks" (tn) package.
+
+This suite borrows scenarios from the suites above, but instead of
+calling Rubato's functions directly, we call the "tn" method for pSTN
+"consistency". The goal here is external interface verification, rather
+than algorithm correctness (which the prior suites already verify).
+Therefore, we just use one scenario each from the Static and Dynamic
+suites. Like above, we don't yet verify the form of the returned
+conflicts.
+
+--------------------------------------------------
+TEST static/single-activity
+
+This reproduces the test `[implementation]/single-activity` from the
+Static suite.
+
+--------------------------------------------------
+TEST dynamic/simple-deadline
+
+This reproduces the test `[implementation]/stochasticized/dynamic/
+simple-deadline` from the Dynamic suite. Note that the test name doesn't
+collide with the identically named test in the suite `rubato/solvers/
+stnu-controllability`, because they are in different packages (`rubato/tests/
+public` vs `rubato/tests/solvers`).

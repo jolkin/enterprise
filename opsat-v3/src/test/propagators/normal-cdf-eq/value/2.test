@@ -1,0 +1,16 @@
+;; -*- Mode: common-lisp; -*-
+
+(test-case
+ :csp
+ (csp
+  :state-space
+  (:variables ((:x (real :min 0.5 :max 0.5))
+               (:y (real :min 0 :max 5))))
+  :constraints ((:c1 (odo:normal-cdf-= 1
+                                   1
+                                   (:var :y)
+                                   (:var :x))))
+  :objective-goal :satisfy)
+ :result
+ ((= :y 1)
+  (= :x 0.5)))

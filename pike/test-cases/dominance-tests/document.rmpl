@@ -1,0 +1,17 @@
+class Thing {
+  primitive method foo() [2, 5];
+  primitive method bar() [2, 5];
+}
+
+class Main {
+  Thing t;
+  
+  method main() {
+    sequence {
+      t.foo();
+      t.bar();
+    }
+  }
+  
+  
+}

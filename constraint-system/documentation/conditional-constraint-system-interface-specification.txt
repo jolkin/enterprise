@@ -1,0 +1,376 @@
+
+
+        *** Conditional-Constraint-Systems ***
+
+
+The Conditional-Constraint-System class is used to implement systems
+of constraints that are activated by assignments to finite domain variables.
+To quickly understand how to use Conditional-Constraint-System,
+jump to Section 5), and then read Section 4) to see what you get out of it.
+If you are at your leisure, start here:
+
+Given a constraint optimization problem with a set of
+finite domain decision variables, objective function over
+those variables, and constraints over decision and non-decision
+variables, OpSat enumerates solutions in best first order.  It does so
+using generate and test.  A range of constraint satisfaction algorithms
+are needed to perform this test for different families of constraints.
+
+Conditional-Constraint-System and its ancestors
+State-Constraint-System and  Essential-Constraint-System are "mix-ins"
+that implement a standard interface that allows OpSAT,
+to interact with this range of constraint satisfaction systems.
+
+This standard interface is supported through
+methods defined for the three above mentioned classes.:
+
+Conceptually, Essential-Constraint-System defines
+skeletal methods for incrementally creating, adding and
+removing constraints, and checking consistency.
+
+State-Constraint-System introduces finite
+domain variables that correspond to OpSAT's decision variables,
+and non-decision variables mentioned in the constraints.
+
+Conditional-Constraint-System introduces conditional constraints that are
+conditioned on these variables.  Given a candidate assignment from OpSat,
+and perhaps additional assignments to non-decision-variables,
+Conditional-Constraint-System identifies the current set of active constraints,
+and automatically manages the addition and removal of constraints, based on
+the current activation.
+
+
+1) Background: OpSat's Constraint-System Interface:
+
+As stated above, OpSat enumerates best solutions using generate and test,
+where Opsat's candidate generator (CanGen) enumerates
+candidate solutions (assignments) in best first order, and
+Constraint-System tests the candidate for correctness.
+If incorrect, Constraint-System returns a conflict, which is
+comprised of a subset of the candidate that results in inconsistency.
+
+To support this process, Constraint-System supports
+the interface methods specified in
+
+          constraint-system/documentation/constraint-system-interface-specification.txt 
+
+The required interface methods for an Opsat Constraint-System
+are repeated in Appendix A.  All Constraint-System classes
+used by OpSat must offer implementations of these methods
+directly, or indirectly, with help from Conditional-Constraint-System
+State-Constraint-System and Essential-Constraint-System classes.
+
+
+2) Implementing Specializations of Essential-Constraint-System:
+
+Conditional-Constraint-System is a subclass of Essential-Constraint-System,
+and satisfies the implementation requirements levied on it by
+Essential-Constraint-System.  For simple use, it is not necessary for you to
+understand the details of Essential-Constraint-System.  However, for those
+interested, see Appendix B for the Interface methods supported by an
+Essential-Constraint-System Class, and see Appendix C on guidelines for
+implementing specializatons of Essential-Constraint-System.
+
+Conditional-Constraint-System is a subclass of State-Constraint-System,
+and are almost identifical interms of API, with the expection that constraints
+in conditional-constraint-system are not guarded.  See the document:
+
+          constraint-system/documentation/state-constraint-system-interface-specification.txt 
+
+for details.
+
+
+3) The Conditional-Constraint-System Class
+
+Conditional-Constraint-System supports OpSat by
+introducing constraints whose activation is conditioned
+on assignments that appear in candidates (i.e., assignments
+to decision variables).  Conditional-Constraint-System then
+automaticaly adds and removes constraints,
+given a candidate assignment from OpSat.
+
+Conditional-Constraint-System enables constraints
+to be activated and deactivated by specifying assignments 
+to a set of finite domain variables, and by conditioning 
+constraints on variable assignments, called guards.
+
+As assignments to these finite domain variables are made
+and removed, Conditional-Constraint-System incrementally
+adds and removes constraints that become active or inactive.
+
+The way this is employed within OpSat is that a candidate-generator
+(CanGen) generates assignments to these finite domain variables.
+Conditional-Constraint-System is then given this candidate assignment,
+activates and deactivates constraints based on the candidate and each
+constraint's guard ondition, and checks consistency of the activated
+constraints, and returns success or a subset of the candidate assignment
+(a Conflict) that results in inconsistency.
+
+Like state constraint system, conditional constarint system
+introduces a state space object that contains the set of finite-domain
+conditional variables and their associated domains,
+and supports methods for altering the assignments to these 
+variables.
+
+
+4)  Interface Methods Implemented by Conditional-Constraint-System
+
+Conditional-Constraint-System provides the methods listed below to OpSat
+automatically, with out you having to do something.  Section 5) outlines what
+you need to implement in return.  Details of each of these methods is
+documented through the documentation strings associated with their generic function.:
+
+         o (make-instance constraint-system-type  :name name) 
+
+         o (new-variable constraint-system &rest variable-description-plist 
+             &key name  type source &allow-other-keys) 
+         o (get-variable constraint-system variable-name) 
+         o (get-assignment constraint-system variable-name value) 
+
+         o (assert! constraint-system assignment truth-value source) 
+         o (unassert! constraint-system assignment truth-value source) 
+
+         o (insert-constraint constraint-system constraint) 
+
+         o (consistent-with? constraint-system &optional &key 
+                 added-constraints added-assignments source initialize?
+                 perform-search? save-learned-clauses? return-conflict?
+                 &allow-other-keys)
+                 
+         o (inconsistent-with? constraint-system &optional &key
+                 added-constraints added-assignments source initialize?
+                 perform-search? base-constraints-consistent?
+                 save-learned-clauses? return-good? 
+                 &allow-other-keys) 
+
+With added support from:
+
+         o (consistent? constraint-system &key initialize? perform-search?
+               return-conflict? save-learned-clauses? &allow-other-keys)
+
+         o (inconsistent? constraint-system &key initialize? perform-search?
+               base-constraints-consistent?
+               return-good? save-learned-clauses? &allow-other-keys)
+                
+         o (remove-constraint constraint-system constraint) 
+
+         o (assert-assignments! constraint-system source assignment-description*)
+         o (unassert-assignments! constraint-system source  assignment-description* source)
+            where assignment-description = (variable-name value &optional (truth-value +true+)).
+
+The following additional methods specific to conditional-constaint-system,
+are useful for implementing extended methods:
+
+         o (conditional-variable-assignment? constraint-system variable-name value) 
+         o (active? constraint) 
+
+The following are useful during testing:
+
+         o (assign! constraint-system variable-name value &optional truth-value source) 
+         o (unassign! constraint-system variable-name value &optional truth-value source) 
+
+
+5) Implementing Specializations of Conditional-Constraint-System:
+
+This is the section you really need to read; it specifies what you need to
+implement in your subclass of Conditional-Constraint-System.
+
+To support Conditional-Constraint-System's interface, a subclass
+of Conditional-Constraint-System must implement constraints
+that are a subclass of  CONDITIONAL-CONSTRAINT.
+
+A subclass of conditional-constraint-system then needs to specify the
+classes that implement the different types of constraints supported
+by ths system.  To do this, we specify a default constraint class,
+and a mapping between constraint type keywords and their implementing
+class.
+
+The default constraint subclass is specified by including  the slot description:
+
+           (default-constraint-type-name :initform <sub-class-constraint-type-name>)
+
+In the definition of the constraint-system subclass.
+This is used by method new-constraint when instantiating a new constraint.
+
+Multiple constraint types can be specified for a constraint system, such as
+:simple-temporal and :disjunctive temporal.  The constraint type is then
+specified to new-constraint through the :type keyword (e.g., :type :simple-temporal).
+
+To specify the constraint type to class type mapping, add a specializer to
+ constraint-type-class.  For example, to implement constraint :linear-interval:
+
+(defmethod constraint-type-class ((constraint-system conditional-simple-linear-network)
+                                  (constraint-type-name (eql :linear-interval)))
+  'conditional-simple-linear-constraint)
+
+In addition, the subclass of conditional-constraint-system
+must implement the following methods:
+
+         o (make-instance constraint-system-type  :name name) 
+
+         o (insert-active-constraint! constraint-system constraint) 
+         o (remove-active-constraint! constraint-system constraint)
+         
+         o (initialize! constraint-system) 
+         o (update-consistent! constraint-system) 
+         o (update-inconsistent! constraint-system) 
+
+         o (lookup-inconsistent? constraint-system) 
+         o (extract-conflict! constraint-system) 
+         o (extract-good! constraint-system) 
+
+Please look at the documentation string associated with the generic function
+of each method, for additional parameters and requirements on these methods.
+
+Thats all there is too it!
+
+
+Appendix A: Methods Required to Support the OpSat Constraint-System
+
+As of the time of writing (6/23/15), below is a list of Opsat's Constraint System required
+methods.  See constraint-system/documentation/opsat-constraint-system-interface-specification.txt
+for an up to date list:
+
+         o (make-instance constraint-system-type  :name name) 
+         o (new-variable constraint-system &rest variable-description-plist 
+              &key name  type source &allow-other-keys) 
+              
+         o (get-variable constraint-system variable-name) 
+         o (get-assignment constraint-system variable-name value)
+
+         o (assert! constraint-system assignment truth-value source)
+         o (unassert! constraint-system assignment truth-value source)
+
+         o (new-constraint constraint-system :source ,source . ,constraint-description)
+         o (insert-constraint constraint-system constraint) 
+
+         o (consistent-with? constraint-system &optional &key 
+                 added-constraints added-assignments source initialize?
+                 perform-search? save-learned-clauses? return-conflict?
+                 &allow-other-keys)
+              
+         o (inconsistent-with? constraint-system &optional &key
+                 added-constraints added-assignments source initialize?
+                 perform-search? base-constraints-consistent?
+                 save-learned-clauses? return-good?
+                 &allow-other-keys) 
+
+         o (assert-assignments! constraint-system source assignment-description*)
+         o (unassert-assignments! constraint-system source  assignment-description* source)
+            where assignment-description = (variable-name value &optional (truth-value +true+)).
+
+Note: remove-constraint consistent? and inconsistent? are not called directly by OpSat, 
+but are used to implement consistent-with? and inconsistent-with?.
+See Appendix B and C.
+
+
+Appendix B: Interface Methods supported by ESSENTIAL-CONSTRAINT-SYSTEM
+
+The interface methods defined in essential-constraint-system are roughly
+those required by OpSat above, and, as of this
+writing (6/23/15), are listed below.  The definitive list is in
+essential-constraint-system-interface-specification.txt.
+
+         o (make-instance constraint-system-type  &key name &allow-other-keys)
+         o (new-constraint constraint-system &key source
+              &rest  constraint-description &allow-other-keys) 
+
+         o (insert-constraint constraint-system constraint) 
+         o (remove-constraint constraint-system constraint) 
+
+         o (consistent? constraint-system &key initialize? perform-search?
+               return-conflict? save-learned-clauses?
+               &allow-other-keys)
+         o (inconsistent? constraint-system &key initialize? perform-search?
+               base-constraints-consistent?
+               return-good? save-learned-clauses? &allow-other-keys)
+
+         o (externalize-conflict constraint-system conflict &key &allow-other-keys)
+
+         o (consistent-with? constraint-system &key :added-constraints 
+             :source :perform-search? :return-conflict? &allow-other-keys) 
+         o (inconsistent-with? constraint-system &key :added-constraints
+             :base-constraints-consistent?
+             :source :perform-search? :return-good? &allow-other-keys) 
+
+         o (assert-assignments! constraint-system source assignment-description*)
+         o (unassert-assignments! constraint-system source  assignment-description* source)
+            where assignment-description = (variable-name value &optional (truth-value +true+)).
+
+
+Appendix C: Implementing Specializations of Essential-Constraint-System
+
+To support Essential-Constraint-System's interface, one or more subclasses
+of Essential-Constraint-System must implement constraints
+that are a subclass of  Essential-Constraint.
+
+The constraint-system subclass must then be associated with its
+constraint subclass(es) as is described above in Section 5.  This includes
+specifying a mapping from a mnemonic constraint type name to its corresponding class,
+and specifying the name of the default type in slot DEFAULT-CONSTRAINT-TYPE-NAME:
+
+           (default-constraint-type-name :initform <default-sub-class-constraint-type-name>)
+
+In the definition of the constraint-system subclass.
+
+This is used by method new-constraint to instantiate a new constraint.
+
+A parallel approach is taken for implementing variable types,
+which are then instantiated using new-variable.  This is in progress.
+See state-constraint-system-interface-specification for details.
+
+In addition, the subclass of Essential-Constraint-System
+must provide implementations of the methods specified in
+in the ESSENTIAL-CONSTRAINT-SYSTEM document within
+constraint-system/documentation/.
+
+As of this writing, 6/23/15, the list of methods consists of:
+
+         o (make-instance constraint-system-type  :name name)
+
+         o (insert-constraint constraint-system constraint) 
+         o (remove-constraint constraint-system constraint)
+
+         o (initialize! constraint-system)
+         o (update-consistent? constraint-system &key perform-search?
+               derive-conflict? save-learned-clauses?
+                &allow-other-keys) 
+         o (update-inconsistent? constraint-system &key perform-search?
+               derive-good? save-learned-clauses?
+                &allow-other-keys) 
+
+         o (lookup-inconsistent? constraint-system)
+         o (extract-conflict constraint-system) 
+         o (extract-good constraint-system) 
+
+An :around method for CONSISTENT? and INCONSISTENT? calls
+EXTERNALIZE-CONFLICT, on any conflict returned:
+
+         o (externalize-conflict constraint-system conflict &key &allow-other-keys)
+
+EXTERNALIZE-CONFLICT can be tailored by specializing methods:
+   - EXTERNALIZE-CONFLICT-ELEMENT, which returns  
+     a list of elements representing the externalization 
+     of a constraint object, or +true+.  
+
+   - EQUIVALENT-EXTERNALIZED-CONSTRAINTS which returns true iff  
+     two externalized elements are equivalent  
+ 
+Alternatively, the subclass can provide its own specialization of EXTERNALIZE-CONFLICT.  
+ 
+When subclass is used to implement an OpSat constraint-system,
+it must also implement the following methods, not implemented
+all or in part by Essential-Constraint-System:
+
+         o (make-instance constraint-system-type :name name) 
+         o (new-variable constraint-system &rest variable-description-plist 
+              &key name  type source &allow-other-keys) 
+         o (get-variable constraint-system variable-name) 
+         o (get-assignment constraint-system variable-name value)
+
+         o (assert! constraint-system assignment truth-value source)
+         o (unassert! constraint-system assignment truth-value source)
+
+Conditional-Constraint-System assists in implementing each of these
+missing OpSat methods, as well as providing partial implementations
+for several of the additional methods required by Essential-Constraint-System.

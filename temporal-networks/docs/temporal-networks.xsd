@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema
+
+    xmlns:xs="http://www.w3.org/2001/XMLSchema"
+    targetNamespace="temporal-networks" xmlns:tn="temporal-networks">
+
+  <xs:simpleType name="TemporalNetworkDomainType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="continuous"/>
+      <xs:enumeration value="discrete"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="TemporalNetworkFeatureType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="simple-temporal-constraints"/>
+      <xs:enumeration value="contingent-temporal-constraints"/>
+      <xs:enumeration value="simple-contingent-temporal-constraints"/>
+      <xs:enumeration value="probabilistic-temporal-constraints"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:complexType name="temporal-network-member">
+    <xs:sequence>
+      <xs:element name="id" type="xs:ID"></xs:element>
+      <xs:element name="name" type="xs:string"></xs:element>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="temporal-event">
+    <xs:complexContent>
+      <xs:extension base="tn:temporal-network-member"></xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+
+  <xs:complexType name="temporal-constraint">
+    <xs:complexContent>
+      <xs:extension base="tn:temporal-network-member">
+        <xs:sequence>
+          <xs:element name="to-event" type="xs:IDREF"></xs:element>
+          <xs:element name="from-event" type="xs:IDREF"></xs:element>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+
+  <xs:complexType name="simple-temporal-constraint">
+    <xs:complexContent>
+      <xs:extension base="tn:temporal-constraint">
+        <xs:sequence>
+          <xs:element name="lower-bound" type="xs:double" minOccurs="0" maxOccurs="1"></xs:element>
+          <xs:element name="upper-bound" type="xs:double" minOccurs="0" maxOccurs="1"></xs:element>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+
+  <xs:complexType name="simple-contingent-temporal-constraint">
+    <xs:complexContent>
+      <xs:extension base="tn:simple-temporal-constraint">
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+
+  <xs:complexType name="probabilistic-temporal-constraint">
+    <xs:complexContent>
+      <xs:extension base="tn:temporal-constraint">
+        <xs:sequence>
+          <xs:element name="type" type="xs:string"></xs:element>
+          <xs:element name="parameters">
+            <xs:complexType>
+              <xs:sequence>
+                <xs:element name="parameter" type="xs:string" minOccurs="0" maxOccurs="unbounded"></xs:element>
+              </xs:sequence>
+            </xs:complexType>
+          </xs:element>
+        </xs:sequence>
+      </xs:extension>
+    </xs:complexContent>
+  </xs:complexType>
+  <xs:complexType name="temporal-network">
+    <xs:sequence>
+      <xs:element name="name" type="xs:string"></xs:element>
+      <xs:element name="time-domain" type="tn:TemporalNetworkDomainType"></xs:element>
+      <xs:element name="features">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="feature" type="tn:TemporalNetworkFeatureType" minOccurs="0" maxOccurs="unbounded"></xs:element>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+
+      <xs:element name="events">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:element name="event" type="tn:temporal-event" minOccurs="0" maxOccurs="unbounded"></xs:element>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+
+      <xs:element name="constraints">
+        <xs:complexType>
+          <xs:sequence>
+            <xs:choice minOccurs="0" maxOccurs="unbounded">
+              <xs:element name="simple-temporal-constraint" type="tn:simple-temporal-constraint" ></xs:element>
+              <xs:element name="simple-contingent-temporal-constraint" type="tn:simple-contingent-temporal-constraint"></xs:element>
+            </xs:choice>
+          </xs:sequence>
+        </xs:complexType>
+      </xs:element>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:element name="network" type="tn:temporal-network"></xs:element>
+</xs:schema>

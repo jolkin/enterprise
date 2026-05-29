@@ -1,0 +1,40 @@
+;;;; =*- Mode: common-lisp; -*-
+
+(defpackage #:loop-test)
+
+(in-package #:loop-test)
+
+
+(defclass move-counter ()
+  ((moves
+    :initarg :moves
+    :type boolean
+    :accessor moves
+    :documentation
+    "counts how many times we have moved")))
+
+(define-control-program move-ahead (counter)
+  (declare (primitive)
+           (requires (at :start (odo:equal (moves counter) nil)))
+           (duration (simple :lower-bound 10 :upper-bound 20))
+           (effect (at :end (odo:equal (moves counter) t)))))
+
+(define-control-program sample ()
+  (declare (primitive)
+           (duration (simple :lower-bound 5 :upper-bound 10))))
+
+(define-control-program main (counter)
+
+    ;;(with-temporal-constraint (simple-temporal :upper-bound 50
+  ;;                                           )
+  (let* ((next-act (choose-one (sample) (main counter))))
+      (sequence (:slack t)
+                (move-ahead counter)
+                ;;(sample)
+                (next-act))))
+
+
+(define-model test-model () "test/directory")
+
+(define-initial-state start-state ()
+  (:objects (counter (make-instance 'move-counter :state-space-name "move-counter" :moves nil))))

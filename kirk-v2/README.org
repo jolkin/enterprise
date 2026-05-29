@@ -1,0 +1,77 @@
+#+TITLE: Kirk-v2
+
+** TODO Getting Started
+
+user and developer
+
+** ~kirk~ CLI
+
+Kirk can be run as a standalone command line program
+
+*** CLI Usage
+~kirk~ (base command)
+
+| Long      | Short  | Default | Description                        |
+|-----------+--------+---------+------------------------------------|
+| [none]    | [none] |         | Show help and exit                 |
+| --help    | -h     |         | Show help and exit                 |
+| --env     | -e     | ./.env  | Path to .env file to load varibles |
+| --verbose | -v     |         | Verbose output                     |
+
+~kirk serve~
+
+Open a port and respond to HTTP commands following the Enterprise API
+
+| Long   | Short | Default | Description         |
+|--------+-------+---------+---------------------|
+| --port | -p    |    8000 | Port number to open |
+
+~kirk run [path/to/plan.rmpl]~
+
+Spin up Kirk and dispatch a plan. You must include a path to an RMPL file. If there is no child
+executive, the schedule is simply printed.
+
+| Long        | Short | Default | Description                                                    |
+|-------------+-------+---------+----------------------------------------------------------------|
+| --real-time | -r    | False   | Use a real-time clock to dispatch. Else, use a simulated clock |
+| --child-url | -c    |         | URL to a child executive                                       |
+
+
+**** Environment Variables
+*Note*: CLI arguments will override environment variables.
+
+| Variable       | Default | Description                                                  |
+|----------------+---------+--------------------------------------------------------------|
+| KIRK_PORT      |    8000 | Port number to open                                          |
+| KIRK_CHILD_URL |         | URL to a child executive that responds to the Enterprise API |
+
+**** Examples
+
+*** Build
+Build and run the CLI.
+
+Note that while you usually want to run ~asdf~ operations from SLIME/Sly, it may complain because a
+lot of these build tasks want to exit the REPL when they complete. It's easier to run ~asdf~ build
+operations from a shell.
+
+#+begin_src sh
+sbcl --eval "(asdf:make :kirk-v2)" && ./build/kirk
+#+end_src
+
+The executable will be built to =/build/kirk=
+
+** Building with Docker
+OLD
+
+  #+begin_src shell
+    export DOCKER_BUILDKIT=1
+    docker build -t registry.mers.csail.mit.edu/mars-toolkit/kirk-v2/worker-http-frontend --ssh default -f docker/worker-http-frontend/Dockerfile .
+  #+end_src
+
+** Installation
+
+1. You need ~git.mers.csail.mit.edu/mars-toolkit/mtk-common~ and ~gitlab.com/daewok/asdf-release-ops~ available in your ASDF path
+2. Run ~(load "scripts/dependencies.lisp")~ to collect the remaining dependencies.
+
+** Running Kirk
+https://wiki.mers.csail.mit.edu/enterprise/kirk

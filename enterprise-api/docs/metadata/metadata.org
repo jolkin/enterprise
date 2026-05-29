@@ -1,0 +1,37 @@
+   The metadata functionality exists to allow users of an executive to query
+   information about the executive, including its capabilities and what
+   sub-executives it is configured to use. Currently, this API is meant for
+   informational purposes only and no executive should use it to configure
+   itself.
+
+   The practical reason for this restriction is that we do not currently have a
+   set of clear guidelines nor experience with service discovery, which is what
+   this endpoint would be most useful for. Instead, all configuration is static
+   and must be performed when the executive is instantiated.
+
+   This restriction will be lifted when someone has the motivation to go
+   through and codify the exact information an executive needs to expose via
+   this endpoint so that another executive can sanely configure itself to use
+   it as a sub-executive.
+
+   This functionality consists of a single function:
+
+*** function: =metadata=
+
+**** Arguments
+     None
+
+**** Returns
+
+     + name :: A string naming the executive.
+     + version :: A string containing the version of the executive.
+     + components :: A list of descriptions of notable components used to
+       implement the executive. Each component description contains:
+       + name :: A string naming the component.
+       + version :: The version of the component.
+       + purpose :: What purpose the component serves (optional).
+     + sub-executive configuration :: A list of sub-executives that this
+       executive is configured to use.
+
+     Implementations may extend the return values to provide additional useful
+     information.

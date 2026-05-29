@@ -1,0 +1,775 @@
+;;; -*- Mode:Common-Lisp; -*-
+
+(in-package :newmaap)
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; General Definitions
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; this file includes a set of general relation and value domain
+;;; definitions:
+
+;;;  o standard programing conditionals.
+;;;  o Discrete values and their relations.
+;;;  o Continuous values and their relations.
+
+;;;   See the file mpl.doc for a summary of the constructs provided by
+;;;   Livingston's Model-based Programming Language.
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Conditionals
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;; Discrete Values, Relations and Connections
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Device Ready Signals
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; Power status of controllers and drive units.
+;;; **Added the no-data value - PN**
+(defvalues status-values (ready none no-data))
+
+;; TODO: added by us
+(defrelation status-values-equal (?var1 ?var2)
+  (and
+   (iff (ready ?var1) (ready ?var2))
+   (iff (no-data ?var1) (no-data ?var2))))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; ON-OFF Signals, Commands and Relations
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; Continuous signals that maintain a device on or off.
+(defvalues on-off-values (on off))
+
+;;; Discrete command that latches a device on or off.
+(defvalues on-off-command (on off no-command))
+
+;;; Makes two on/off signals or commands equivalent.
+;;; For a command note that the system infers the equivalence of
+;;; no-command by the process of elimination.
+(defrelation of-equal (?var1 ?var2)
+  (and
+   (iff (on ?var1) (on ?var2))
+   (iff (off ?var1) (off ?var2))))
+
+;; TODO: added by us
+(defrelation on-off-command-equal (?var1 ?var2)
+  (of-equal ?var1 ?var2))
+
+(defrelation of-next-equal (?var1 ?var2)
+  (and
+   (mpl-when (on ?var1) (rmpl/lib/automata/shared-meta:next (on ?var2)))
+   (mpl-when (off ?var1) (rmpl/lib/automata/shared-meta:next (off ?var2)))))
+
+(defrelation of-sustain (?var1)
+  (of-next-equal ?var1 ?var1))
+
+;;; Latch an on/off command into state variable.
+(defrelation of-latch-command (?var ?command)
+  (mpl-if (no-command ?command)
+          (of-sustain ?var)
+          (of-next-equal ?command ?var)))
+
+;;; Makes two on/off commands equivalent.
+;; (defcomponent on-off-connection (?term1 ?term2)
+;;   ;; Connects two power on/off command or signal terminals.
+;;   ;; Note declaration specifies type, but doesn't assert
+;;   ;; definition of the type into the domain theory.
+;;   (:declarations (and (on-off-command ?term1)
+;; 		      (on-off-command ?term2)))
+;;   (ok
+;;    :type :ok-mode
+;;    :model (of-equal ?term1 ?term2)))
+
+(defcomponent on-off-connection (?self)
+  ;; Connects two power on/off command or signal terminals.
+  ;; Note declaration specifies type, but doesn't assert
+  ;; definition of the type into the domain theory.
+  (:interface
+   (term1
+    :type on-off-command)
+   (term2
+    :type on-off-command))
+
+  (:modes
+   (ok
+    :type :ok-mode
+    :model (of-equal (term1 ?self) (term2 ?self)))))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; OPEN-CLOSE Commands, Relations and Connections
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; Continuous signals that maintain a valve open or closed.
+(defvalues open-close-values (open close))
+
+;;; Discrete command that latches a device (e.g., valve) open or closed.
+;;; Note: might want to add in a fourth value of INVALID-DATA.
+(defvalues open-close-command (open close no-command))
+
+;;; Makes two open/close signals or commands equivalent.
+(defrelation oc-equal (?var1 ?var2)
+  (and
+   (iff (open ?var1) (open ?var2))
+   (iff (close ?var1) (close ?var2))))
+
+;; TODO: added by us
+(defrelation open-close-command-equal (?var1 ?var2)
+  (oc-equal ?var1 ?var2))
+
+(defrelation oc-next-equal (?var1 ?var2)
+  (and
+   (mpl-when (open ?var1) (rmpl/lib/automata/shared-meta:next (open ?var2)))
+   (mpl-when (open ?var1) (rmpl/lib/automata/shared-meta:next (close ?var2)))))
+
+(defrelation oc-sustain (?var1)
+  (oc-next-equal ?var1 ?var1))
+
+;;; Latch an open/close command into state variable.
+(defrelation oc-latch-command (?var ?command)
+  (mpl-if (no-command ?command)
+          (oc-sustain ?var)
+          (oc-next-equal ?command ?var)))
+
+;; (defcomponent open-close-connection (?term1 ?term2)
+  
+;;   ;; Connects two valve open/close terminals (commands OR SIGNALS).
+;;   ;; Note declaration specifies type, but doesn't assert
+;;   ;; definition of the type into the domain theory.
+;;   (:declarations (and (open-close-command ?term1)
+;; 		      (open-close-command ?term2)))  
+;;   (ok
+;;    :type :ok-mode
+;;    :model (oc-equal ?term1 ?term2)))
+
+(defcomponent open-close-connection (?self)
+  
+  ;; Connects two valve open/close terminals (commands OR SIGNALS).
+  ;; Note declaration specifies type, but doesn't assert
+  ;; definition of the type into the domain theory.
+  (:interface
+   (term1
+    :type open-close-command)
+   (term2
+    :type open-close-command))
+
+  (:modes
+   (ok
+    :type :ok-mode
+    :model (oc-equal (term1 ?self) (term2 ?self)))))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; OPEN-CLOSED Sensing, Relations and Connections
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; specifies current valve positions.
+(defvalues open-closed-values (open closed))
+
+;;; Continuous sensor data on a valve's position.
+;;; When used also must declare the valid-data predicate.
+(defvalues open-closed-data (open closed))
+
+(defstructure valid-open-closed-data (self)
+  ((open-closed-value
+    :type open-closed-data)
+
+   (valid-data-value
+    :type boolean)))
+
+(defmethod valid-data ((self valid-open-closed-data))
+  (= (valid-data-value self) t))
+
+(defmethod open ((self valid-open-closed-data))
+  (= (open-closed-value self) 'open))
+
+(defmethod closed ((self valid-open-closed-data))
+  (= (open-closed-value self) 'closed))
+
+(defstructure valid-open-closed-values (self)
+  ((open-closed-value
+    :type open-closed-data)
+
+   (valid-data-value
+    :type boolean)))
+
+(defmethod valid-data ((self valid-open-closed-values))
+  (= (valid-data-value self) t))
+
+(defmethod open ((self valid-open-closed-values))
+  (= (open-closed-value self) 'open))
+
+(defmethod closed ((self valid-open-closed-values))
+  (= (open-closed-value self) 'closed))
+
+;;; Makes two open/closed signals equivalent.
+(defrelation ocd-equal (?var1 ?var2)
+  (and
+   (iff (open ?var1) (open ?var2))
+   (iff (closed ?var1) (closed ?var2))))
+
+;;; equate the open-closed values only when there is valid data on ?arg1.
+;;; Transfer the data validity in any case.
+(defmethod valid-open-closed-values-equal (?arg1 ?arg2)
+  (and (iff (valid-data ?arg1) (valid-data ?arg2))
+       (mpl-when (valid-data ?arg1)
+                 ;; (open-closed-values-equal ?arg1 ?arg2)
+                 (ocd-equal ?arg1 ?arg2))))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; ASSERT-VALUES says whether a given signal is ASSERTED or NOT-ASSERTED 
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; To specify whether signals such as reset are asserted or not
+(defvalues assert-values (asserted not-asserted))
+
+;; TODO: added by us
+(defmethod assert-values-equal (?arg1 ?arg2)
+  (and
+   (iff (asserted ?arg1) (asserted ?arg2))
+   (iff (not-asserted ?arg1) (not-asserted ?arg2))))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; LEGAL-VALUES says whether a given signal is LEGAL or ILLEGAL
+;;;  Note that this is different from VALID-DATA in that ILLEGAL
+;;;  signals that the data is incorrect, where (not (valid-data...))
+;;;  signals that there is no valid data on the line.
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; To specify whether signals are legal or illegal
+(defvalues legal-values (legal illegal))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Devices that have a powered-off mode and a powered-off-and-failed mode
+;;;   can have the relation that says COMPONENT-OFF
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;; TODO: component asserts? These are used in facts.
+;; (defrelation component-off (?component)
+  
+;;   (or (powered-off ?component)
+;;       (powered-off-and-failed ?component)))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Continuous Commands, Relations, Terminals and Connections
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; o Continuous quantities are represented by their sign and their
+;;;   relative value (sign of their deviation from nominal).
+
+;;; o Components communicate exclusively through their terminals.
+
+;;; o Terminals have an associated across variable (e.g., pressure,
+;;; temperature...) and through variable (e.g., flow, current ...). 
+
+;;; o Through variables are positive going into a device's terminal.
+
+;;; o Connections model fluid CONTINUITY law.
+
+;;; o Connections DON'T model fluid COMPATIBILITY law.
+
+;;; o models absolute pressures but not pressure differences.
+
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Continous Valued Connections
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;; (defcomponent analog-connection (?term1 ?term2)
+  
+;;   ;; Connects two real valued signals
+;;   ;; Note declaration specifies type, but doesn't assert
+;;   ;; definition of the type into the domain theory.
+;;   (:declarations (and (sr-values ?term1)
+;; 		      (sr-values ?term2)))  
+;;   (ok
+;;    :type :ok-mode
+;;    :model (sr-equal ?term1 ?term2)))
+
+(defcomponent analog-connection (?self)
+  
+  ;; Connects two real valued signals
+  ;; Note declaration specifies type, but doesn't assert
+  ;; definition of the type into the domain theory.
+  (:interface
+   (term1
+    :type sr-values)
+   (term2
+    :type sr-values))
+
+  (:modes
+   (ok
+    :type :ok-mode
+    :model (sr-equal (term1 ?self) (term2 ?self)))))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Commanding Continuous values
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;; (defrelation sr-command (?term)
+;;   ;; ?term also has predicate NO-COMMAND, which for now must
+;;   ;; be separately included as a :declaration (no-command ?term)
+;;   (sr-values ?term))
+
+(defstructure sr-command (self)
+  ((sr-value
+    :type sr-values)
+
+   (no-command-value
+    :type boolean)))
+
+(defmethod positive ((self sr-command))
+  (positive (sr-value self)))
+
+(defmethod negative ((self sr-command))
+  (negative (sr-value self)))
+
+(defmethod zero ((self sr-command))
+  (zero (sr-value self)))
+
+(defmethod low ((self sr-command))
+  (low (sr-value self)))
+
+(defmethod high ((self sr-command))
+  (high (sr-value self)))
+
+(defmethod nominal ((self sr-command))
+  (nominal (sr-value self)))
+
+(defmethod no-command ((self sr-command))
+  (= (no-command-value self) t))
+
+(defrelation sr-command-equal (?term1 ?term2)
+  (and
+   (iff (no-command ?term1) (no-command ?term2))
+   ;; Propagate value only when commanding.
+   (mpl-unless (no-command ?term1)
+     (sr-equal ?term1 ?term2))))
+
+;; (defcomponent analog-command-connection (?term1 ?term2)
+
+;;   ;; Connects `two real valued commands
+;;   ;; Note declaration specifies type, but doesn't assert
+;;   ;; definition of the type into the domain theory.
+;;   (:declarations (and (sr-command ?term1)
+;; 		      (sr-command ?term2)
+;; 		      (no-command ?term1)
+;; 		      (no-command ?term2)))
+;;   (ok
+;;    :type :ok-mode
+;;    :model (sr-command-equal ?term1 ?term2)))
+
+(defcomponent analog-command-connection (self)
+
+  ;; Connects `two real valued commands
+  ;; Note declaration specifies type, but doesn't assert
+  ;; definition of the type into the domain theory.
+  (:interface
+   (term1
+    :type sr-command)
+   (term2
+    :type sr-command))
+
+  (:modes
+   (ok
+    :type :ok-mode
+    :model (sr-command-equal (term1 self) (term2 self)))))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Hydraulic terminals and connections
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; o Terminals of hydraulic components have an associated flow and
+;;;   absolute pressure.
+
+;;; o Flow is positive going into a terminal.
+
+;;; o Pressures are relative to the vacuum of space.
+;;;   Thus, pressures are never negative.
+
+;;; o No pressure differences are explicitly specified.
+
+;; (defrelation hydraulic-terminal (?terminal)
+;;   (and
+;;    (sr-values (flow ?terminal))
+;;    (sr-values (pressure ?terminal))
+;;    (not (negative (pressure ?terminal)))))
+
+(defstructure hydraulic-terminal (self)
+  ((flow
+    :type sr-values)
+
+   (pressure
+    :type sr-values))
+
+  ;; TODO: double check model
+  (:model
+   (not (negative (pressure self)))))
+
+;; (defcomponent flow-connection (?term1 ?term2)
+
+;;   ;; Connects two flow terminals.  By continuity and compatibility,
+;;   ;; Pressures are equal, flows are opposite
+;;   ;; Note declaration specifies type, but doesn't assert
+;;   ;; definition of the type into the domain theory.
+;;   (:declarations (and (hydraulic-terminal ?term1)
+;; 		      (hydraulic-terminal ?term2)))  
+;;   (ok
+;;    :type :ok-mode
+;;    :model (and (sr-equal (pressure ?term1) (pressure ?term2))
+;; 	       (sr-negate (flow ?term1) (flow ?term2)))))
+
+(defcomponent flow-connection (self)
+
+  ;; Connects two flow terminals.  By continuity and compatibility,
+  ;; Pressures are equal, flows are opposite
+  ;; Note declaration specifies type, but doesn't assert
+  ;; definition of the type into the domain theory.
+  (:interface
+   (term1
+    :type hydraulic-terminal)
+   (term2
+    :type hydraulic-terminal))
+
+  (:modes
+   (ok
+    :type :ok-mode
+    :model (and (sr-equal (pressure (term1 self)) (pressure (term2 self)))
+                (sr-negate (flow (term1 self)) (flow (term2 self)))))))
+
+;;; Duplicate of model for main engine.
+;; (defcomponent flow-connection-three (?term1 ?term2 ?term3)
+  
+;;   ;; Connects three flow terminals.  
+;;   ;; By continuity and compatibility, pressures are equal, and
+;;   ;; flows sum to zero, (i.e., either all flows are zero, or two flows have
+;;   ;; opposite signs -- similar for relative values).
+;;   ;; Note declaration specifies type, but doesn't assert
+;;   ;; definition of the type into the domain theory.
+;;   (:declarations (and (hydraulic-terminal ?term1)
+;; 		      (hydraulic-terminal ?term2)
+;; 		      (hydraulic-terminal ?term3)))   
+;;   (ok
+;;    :type :ok-mode
+;;    :model (and (sr-equal (pressure ?term1) (pressure ?term2))
+;; 	       (sr-equal (pressure ?term1) (pressure ?term3))
+;; 	       (sr-confluence (flow ?term1) (flow ?term2) (flow ?term3)))))
+
+(defcomponent flow-connection-three (self)
+  
+  ;; Connects three flow terminals.  
+  ;; By continuity and compatibility, pressures are equal, and
+  ;; flows sum to zero, (i.e., either all flows are zero, or two flows have
+  ;; opposite signs -- similar for relative values).
+  ;; Note declaration specifies type, but doesn't assert
+  ;; definition of the type into the domain theory.
+  (:interface
+   (term1
+    :type hydraulic-terminal)
+   (term2
+    :type hydraulic-terminal)
+   (term3
+    :type hydraulic-terminal))
+
+  (:modes
+   (ok
+    :type :ok-mode
+    :model (and (sr-equal (pressure (term1 self)) (pressure (term2 self)))
+                (sr-equal (pressure (term1 self)) (pressure (term3 self)))
+                (sr-confluence (flow (term1 self))
+                               (flow (term2 self))
+                               (flow (term3 self)))))))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Thermal terminals and connections
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; Note: We do not need to represent heat flow, so we have only
+;;; include the temperature of a terminal, and changed its name from
+;;; thermal-terminal to temperature-terminal.
+;; (defrelation temperature-terminal (?terminal)
+;;   (sr-values (temperature ?terminal)))
+
+(defstructure temperature-terminal (self)
+  ((temperature
+    :type sr-values)))
+
+;; (defcomponent temperature-connection (?term1 ?term2)
+  
+;;   ;; Connects two thermal terminals.  By continuity and compatibility,
+;;   ;; Temperatures are equal, heat-flows are opposite
+;;   ;; Note declaration specifies type, but doesn't assert
+;;   ;; definition of the type into the domain theory.
+;;   (:declarations (and (temperature-terminal ?term1)
+;; 		      (temperature-terminal ?term2)))
+;;   (ok
+;;    :type :ok-mode
+;;    :model (sr-equal (temperature ?term1) (temperature ?term2))))
+
+(defcomponent temperature-connection (self)
+  
+  ;; Connects two thermal terminals.  By continuity and compatibility,
+  ;; Temperatures are equal, heat-flows are opposite
+  ;; Note declaration specifies type, but doesn't assert
+  ;; definition of the type into the domain theory.
+  (:interface
+   (term1
+    :type temperature-terminal)
+   (term2
+    :type temperature-terminal))
+
+  (:modes
+   (ok
+    :type :ok-mode
+    :model (sr-equal (temperature (term1 self)) (temperature (term2 self))))))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Amounts
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; An amount is a quantity, like volume, weight, etc. that cannot be
+;;; negative. 
+
+;; (defrelation amount-values (?quantity)
+;;   (and
+;;    (sr-values ?quantity)
+;;    (not (negative ?quantity))))
+
+(defstructure amount-values (self)
+  ((sr-value
+    :type sr-values))
+
+  (:model
+   (not (negative (sr-value self)))))
+
+(defmethod low ((self amount-values))
+  (low (sr-value self)))
+
+(defmethod high ((self amount-values))
+  (high (sr-value self)))
+
+(defmethod nominal ((self amount-values))
+  (nominal (sr-value self)))
+
+(defmethod positive ((self amount-values))
+  (positive (sr-value self)))
+
+(defmethod negative ((self amount-values))
+  (negative (sr-value self)))
+
+(defmethod zero ((self amount-values))
+  (zero (sr-value self)))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Valid data relations and Connections.
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; **Modified the following relation to transfer sr values only when there
+;;; is valid data - PN**
+;;; equate two sr-values data signals
+;;; (defrelation valid-sr-equal (?a ?b)
+;;;   (and (iff (valid-data ?a)(valid-data ?b))
+;;;        (sr-equal ?a ?b)))
+
+;;; Make ?arg1 and ?arg2 sr-equal only if there is valid data.  Equate the
+;;; valid-data in any case
+
+(defstructure valid-sr-values (self)
+  ((sr-value
+    :type sr-values)
+   (valid-data-value
+    :type boolean)))
+
+(defmethod positive ((self valid-sr-values))
+  (positive (sr-value self)))
+
+(defmethod negative ((self valid-sr-values))
+  (negative (sr-value self)))
+
+(defmethod zero ((self valid-sr-values))
+  (zero (sr-value self)))
+
+(defmethod low ((self valid-sr-values))
+  (low (sr-value self)))
+
+(defmethod high ((self valid-sr-values))
+  (high (sr-value self)))
+
+(defmethod nominal ((self valid-sr-values))
+  (nominal (sr-value self)))
+
+(defmethod valid-data ((self valid-sr-values))
+  (= (valid-data-value self) t))
+
+(defrelation valid-sr-equal (?arg1 ?arg2)
+  
+  (and (iff (valid-data ?arg1) (valid-data ?arg2))
+       (mpl-when (valid-data ?arg1)
+                 (sr-equal ?arg1 ?arg2))))
+
+;; (defcomponent analog-data-connection (?term1 ?term2)
+  
+;;   ;; Connects two real valued signals
+;;   ;; Note declaration specifies type, but doesn't assert
+;;   ;; definition of the type into the domain theory.
+;;   (:declarations (and (sr-values ?term1)
+;; 		      (valid-data ?term1)
+;; 		      (sr-values ?term2)
+;; 		      (valid-data ?term2)))  
+;;   (ok
+;;    :type :ok-mode
+;;    :model (valid-sr-equal ?term1 ?term2)))
+
+(defcomponent analog-data-connection (self)
+  
+  ;; Connects two real valued signals
+  ;; Note declaration specifies type, but doesn't assert
+  ;; definition of the type into the domain theory.
+  (:interface
+   (term1
+    :type valid-sr-values)
+   (term2
+    :type valid-sr-values))
+
+  (:modes
+   (ok
+    :type :ok-mode
+    :model (valid-sr-equal (term1 self) (term2 self)))))
+
+(defstructure valid-open-close-command (self)
+  ((open-close-value
+    :type open-close-command)
+
+   (valid-data-value
+    :type boolean)))
+
+(defmethod valid-data ((self valid-open-close-command))
+  (= (valid-data-value self) t))
+
+(defmethod open ((self valid-open-close-command))
+  (= (open-close-value self) 'open))
+
+(defmethod close ((self valid-open-close-command))
+  (= (open-close-value self) 'close))
+
+(defmethod no-command ((self valid-open-close-command))
+  (= (open-close-value self) 'no-command))
+
+;;; equate two open/close command data signals
+(defrelation valid-oc-equal (?a ?b)
+  (and (iff (valid-data ?a)(valid-data ?b))
+       (oc-equal ?a ?b)))
+
+;;; equate two open/closed data signals
+(defrelation valid-ocd-equal (?a ?b)
+  (and (iff (valid-data ?a) (valid-data ?b))
+       (ocd-equal ?a ?b)))
+
+;; (defcomponent position-data-connection (?term1 ?term2)
+  
+;;   ;; Connects two valve open/closed position data signals.
+;;   ;; Note declaration specifies type, but doesn't assert
+;;   ;; definition of the type into the domain theory.
+;;   (:attributes (and (open-closed-data ?term1)
+;; 		    (open-closed-data ?term2)))
+;;   (:declarations (and (valid-data ?term1)
+;; 		      (valid-data ?term2)))
+;;   (ok
+;;    :type :ok-mode
+;;    :model (valid-ocd-equal ?term1 ?term2)))
+(defcomponent position-data-connection (self)
+  
+  ;; Connects two valve open/closed position data signals.
+  ;; Note declaration specifies type, but doesn't assert
+  ;; definition of the type into the domain theory.
+  (:interface
+   (term1
+    :type valid-open-closed-data)
+   (term2
+    :type valid-open-closed-data))
+
+  (:modes
+   (ok
+    :type :ok-mode
+    :model (valid-ocd-equal (term1 self) (term2 self)))))
+
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+;;;
+;;; Command-acknowledgement predicate, relations and connections
+;;;
+;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;;
+
+;;; Represented instead as a predicate.
+;;(defvalues acknowledge-values (asserted not-asserted))
+;
+;(defcomponent acknowledge-connection (?ack1 ?ack2)
+;  ;; Connects two command acknowledge signals.
+;  (:declarations (and (asserted ?ack1)
+;		      (asserted ?ack2)))
+;  (ok
+;   :type :ok-mode
+;   :model (iff (asserted ?ack1) (asserted ?ack2))))
+;
+;;;; Acknowledges command from command line ?cmd on ?ack, IMMEDIATELY.
+;(defrelation acknowledge-command-next (?cmd ?ack)
+;  (and (implies (no-command ?cmd) (not (next (asserted ?ack))))
+;       (implies (not (no-command ?cmd)) (next (asserted ?ack)))))
+;
+;;;; Sends out not acknowledged on ?ack IMMEDIATELY
+;;;; (e.g., because device is off or failed).
+;(defrelation no-acknowledgement (?ack)
+;  (not (asserted ?ack)))
+;
+;;;; Sends out acknowledged on ?ack IMMEDIATELY
+;(defrelation acknowledge (?ack)
+;  (asserted ?ack))
+;
+;;;; Acknowledges command from command line ?cmd on ?ack, 
+;;;; on the NEXT STATE after acknowledge has been received.
+;;(defrelation acknowledge-command (?cmd ?ack)
+;;  (and (implies (no-command ?cmd) (not (next (asserted ?ack))))
+;;       (implies (not (no-command ?cmd)) (next (asserted ?ack)))))
+;
+;;;; Sends out not acknowledged on ?ack in the NEXT STATE.
+;;;; (e.g., because device is off or failed).
+;;(defrelation no-acknowledgement (?ack)
+;;  (not (next (asserted ?ack))))
+;
+;;;; Sends out acknowledged on ?ack in the NEXT STATE.
+;;(defrelation acknowledge (?ack)
+;;  (next (asserted ?ack)))

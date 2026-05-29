@@ -1,0 +1,134 @@
+============================================================
+OVERVIEW
+
+The collection of "solver" functions mirrors the different levels of the
+hierarchical implementation. Of course, these solvers are available for
+any other implementation to use. Below we present the solvers in the
+same order as we described the hierarchical implementation's levels.
+
+============================================================
+STNU-CONTROLLABILITY.LISP
+
+--------------------------------------------------
+FUNCTION call-stnu-checker
+
+Run an algorithm that checks an STNU's controllability (depending on the
+type specified). If uncontrollable, return a negative cycle.
+
+INPUTS
+
++ stnu
+
+  A `temporal-network` object representing an STNU.
+
++ &key controllability
+
+  A keyword that's either `:strong` or `:dynamic`.
+
+OUTPUTS
+
++ controllablep
+
+  A Boolean value indicating whether the underlying checker found `stnu`
+  to be controllable. Only when `nil` is `negcycle` non-nil and as
+  described below.
+
++ negcycle
+
+  If not `controllablep`, a `cycle` object with negative weight. The
+  object may be of subtype `semi-reducible-cycle` only when
+  `controllability` is `:dynamic`.
+
+============================================================
+NONLINEAR-PROGRAMMING.LISP
+
+--------------------------------------------------
+FUNCTION call-nonlinear-solver
+
+Accept a nonlinear program (with initial point) in Rubato's format,
+translate it into the input format for a third-party solver, and
+translate the solver's output back into Rubato's format. When the
+program is infeasible (or realistically, when the solver finds no
+solution), make some effort to figure out the conflicting constraints.
+
+INPUTS
+
++ variables
+
+  A list of continuous variables, in the format provided by `rubato/
+  utilities`.
+
++ constraints
+
+  A list of constraints in terms of `variables`, in the format provided
+  by `rubato/utilities`. The constraints may include linear and
+  nonlinear arithmetic, but no logic.
+
++ initial-point-ht
+
+  A hash table mapping each element of `variables` to an assignment
+  (i.e., a real number), thus representing an the initial point for the
+  solver.
+
+OUTPUTS
+
++ solutionp
+
+  A Boolean value indicating whether the underlying solver found a
+  solution.
+
++ assignment-ht
+
+  If `solutionp`, a hash table mapping each element of `variables` to an
+  assignment, in the manner of `initial-point-ht`.
+
++ infeasible-constraints
+
+  If not `solutionp`, a list that is a subset of `constraints`. This
+  subset should have no solution, according to the solver, and therefore
+  represents a conflict.
+
+  Currently, `infeasible-constraints` is just the entire set of
+  `constraints`. In the future, it would be better to find an
+  irreducible subset, making a stronger conflict.
+
+============================================================
+VARIABLE-ENUMERATION.LISP
+
+--------------------------------------------------
+FUNCTION call-variable-enumerator
+
+Given a current (and possibly partial) assignment to a set of (discrete)
+search variables with finite domains, return the next full assignment,
+or indicate if there are no further assignments. Assignment ordering is
+based on a depth-first search tree as follows:
+
++ The variable ordering going down any branch of the tree is determined
+  by the ordering in the `variables` list.
++ Each variable branches on its domain values from smallest to largest.
+
+INPUTS
+
++ variables
+
+  A list of search variables, in the format provided by `rubato/
+  utilities`. Any unassigned variables must appear only at the end of
+  the list.
+
++ current-assignment-ht
+
+  A hash table mapping elements of `variables` to their assignments
+  (i.e., integers). The mapping may be partial, meaning that certain
+  variables aren't assigned, and hence don't have entries in the hash
+  table.
+
+OUTPUTS
+
++ next-assignment-p
+
+  A Boolean value indicating whether a next assignment exists.
+
++ next-assignment-ht
+
+  If `next-assignment-p`, a hash table mapping all elements of
+  `variables` to their assignments (i.e., integers).

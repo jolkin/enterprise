@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<network xmlns="http://mers.csail.mit.edu/temporal-network" xsi:schemaLocation="http://mers.csail.mit.edu/temporal-network http://mers.csail.mit.edu/temporal-network-1.0.xsd" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <name>run()</name>
+  <time-domain>continuous</time-domain>
+  <features>
+    <feature>simple-temporal-constraints</feature>
+    <feature>simple-contingent-temporal-constraints</feature>
+    <feature>contingent-temporal-constraints</feature>
+  </features>
+  <events>
+    <event>
+      <id>ID-1a89c15a-2304-4b91-b67a-6a3d92b8a962</id>
+      <name>ID-1a89c15a-2304-4b91-b67a-6a3d92b8a962</name>
+    </event>
+    <event>
+      <id>ID-7214d28d-8028-4731-b0d3-084fc99fff45</id>
+      <name>ID-7214d28d-8028-4731-b0d3-084fc99fff45</name>
+    </event>
+    <event>
+      <id>ID-878296ff-a664-46e3-9901-d73356c3fe41</id>
+      <name>ID-878296ff-a664-46e3-9901-d73356c3fe41</name>
+    </event>
+    <event>
+      <id>ID-79c055e8-9d0c-4ce3-98c3-06b56c8a59e8</id>
+      <name>ID-79c055e8-9d0c-4ce3-98c3-06b56c8a59e8</name>
+    </event>
+    <event>
+      <id>ID-2a6ad409-d1e9-4a16-8200-b7ac06ea6db6</id>
+      <name>ID-2a6ad409-d1e9-4a16-8200-b7ac06ea6db6</name>
+    </event>
+    <event>
+      <id>ID-318bf3d4-ec56-4f07-840b-482c40e81e23</id>
+      <name>ID-318bf3d4-ec56-4f07-840b-482c40e81e23</name>
+    </event>
+    <event>
+      <id>ID-c85e59d0-5c68-46c2-83b9-e4b131f3b32c</id>
+      <name>ID-c85e59d0-5c68-46c2-83b9-e4b131f3b32c</name>
+    </event>
+    <event>
+      <id>ID-38524d60-791d-45ba-b8ca-487654dbccae</id>
+      <name>ID-38524d60-791d-45ba-b8ca-487654dbccae</name>
+    </event>
+    <event>
+      <id>ID-e7d5cc00-18b0-43ab-a390-6cfb10d23e6e</id>
+      <name>ID-e7d5cc00-18b0-43ab-a390-6cfb10d23e6e</name>
+    </event>
+  </events>
+  <constraints>
+    <simple-contingent-temporal-constraint>
+      <id>ID-356079ae-01af-4eb2-a527-0170b497eeb1</id>
+      <name>1-start -&gt; 1-end</name>
+      <to-event>ID-79c055e8-9d0c-4ce3-98c3-06b56c8a59e8</to-event>
+      <from-event>ID-e7d5cc00-18b0-43ab-a390-6cfb10d23e6e</from-event>
+      <lower-bound>3.0</lower-bound>
+      <upper-bound>10000.0</upper-bound>
+    </simple-contingent-temporal-constraint>
+    <simple-contingent-temporal-constraint>
+      <id>ID-6122bf56-5321-4d15-b65e-4e68239475fd</id>
+      <name>7-start -&gt; 7-end</name>
+      <to-event>ID-318bf3d4-ec56-4f07-840b-482c40e81e23</to-event>
+      <from-event>ID-7214d28d-8028-4731-b0d3-084fc99fff45</from-event>
+      <lower-bound>10.0</lower-bound>
+      <upper-bound>10000.0</upper-bound>
+    </simple-contingent-temporal-constraint>
+    <simple-contingent-temporal-constraint>
+      <id>ID-5af39390-3dba-450c-8741-df0cd48581c1</id>
+      <name>10-start -&gt; 10-end</name>
+      <to-event>ID-1a89c15a-2304-4b91-b67a-6a3d92b8a962</to-event>
+      <from-event>ID-878296ff-a664-46e3-9901-d73356c3fe41</from-event>
+      <lower-bound>1.0</lower-bound>
+      <upper-bound>10000.0</upper-bound>
+    </simple-contingent-temporal-constraint>
+    <simple-temporal-constraint>
+      <id>ID-36baf999-720b-499a-af58-2489219b9640</id>
+      <name>10-end -&gt; 7-start</name>
+      <to-event>ID-7214d28d-8028-4731-b0d3-084fc99fff45</to-event>
+      <from-event>ID-1a89c15a-2304-4b91-b67a-6a3d92b8a962</from-event>
+      <lower-bound>0.0</lower-bound>
+      <upper-bound>INF</upper-bound>
+    </simple-temporal-constraint>
+    <simple-temporal-constraint>
+      <id>ID-151e7d75-1af5-4ad3-9de1-7586f5a964eb</id>
+      <name>1-end -&gt; 10-start</name>
+      <to-event>ID-878296ff-a664-46e3-9901-d73356c3fe41</to-event>
+      <from-event>ID-79c055e8-9d0c-4ce3-98c3-06b56c8a59e8</from-event>
+      <lower-bound>-1.0</lower-bound>
+      <upper-bound>INF</upper-bound>
+    </simple-temporal-constraint>
+    <simple-temporal-constraint>
+      <id>ID-1f0c70a0-99a6-47bf-8740-e1b67955b929</id>
+      <name>1-end -&gt; 8-start</name>
+      <to-event>ID-c85e59d0-5c68-46c2-83b9-e4b131f3b32c</to-event>
+      <from-event>ID-79c055e8-9d0c-4ce3-98c3-06b56c8a59e8</from-event>
+      <lower-bound>5.0</lower-bound>
+      <upper-bound>19.0</upper-bound>
+    </simple-temporal-constraint>
+    <simple-temporal-constraint>
+      <id>ID-bb3c1d4f-7948-4655-a699-6e4f6b7c73de</id>
+      <name>8-start -&gt; end</name>
+      <to-event>ID-2a6ad409-d1e9-4a16-8200-b7ac06ea6db6</to-event>
+      <from-event>ID-c85e59d0-5c68-46c2-83b9-e4b131f3b32c</from-event>
+      <lower-bound>0.0</lower-bound>
+      <upper-bound>INF</upper-bound>
+    </simple-temporal-constraint>
+    <simple-temporal-constraint>
+      <id>ID-fe233597-6a94-4d35-81cd-d9434bb9643d</id>
+      <name>7-end -&gt; 8-start</name>
+      <to-event>ID-c85e59d0-5c68-46c2-83b9-e4b131f3b32c</to-event>
+      <from-event>ID-318bf3d4-ec56-4f07-840b-482c40e81e23</from-event>
+      <lower-bound>0.0</lower-bound>
+      <upper-bound>INF</upper-bound>
+    </simple-temporal-constraint>
+    <simple-temporal-constraint>
+      <id>ID-9aab26b7-336b-479f-bc8c-447c2f38c0d7</id>
+      <name>start -&gt; 1-start</name>
+      <to-event>ID-e7d5cc00-18b0-43ab-a390-6cfb10d23e6e</to-event>
+      <from-event>ID-38524d60-791d-45ba-b8ca-487654dbccae</from-event>
+      <lower-bound>0.0</lower-bound>
+      <upper-bound>INF</upper-bound>
+    </simple-temporal-constraint>
+  </constraints>
+</network>
